@@ -119,6 +119,12 @@ const PedalSpec kPedals[] = {
     "A wall of gain: scooped mids, huge lows, a fizzing top. Modern metal",
     "Transistors: flat, wide and spotless at any volume. Jazz, clean chorus sounds, synths",
     "300 watts of tubes for bass: the lows go through whole, the mids growl when pushed"}},
+  {37, "PITCH", "Pitch Shifter", 0xffb3202a, 0xff6e1118, true, 0xff1d1b18, {"Shift", "Smooth", "Level", "Fine"},
+   {"Drop", "Shift", "Glide", "Detune"},
+   {"Tunes the instrument down, up to an octave: drop tunings without retuning. Mix at 100%",
+    "An octave down to an octave up in semitones. Mix at 50% plays a harmony with you",
+    "The same range without steps: put an LFO on Shift, or record the knob, for dives and sirens",
+    "A few cents up or down. Mix at 50% sounds like two guitars playing the same part"}},
 };
 // What knob `i` of a pedal is called on a given character. "" = this knob does nothing there.
 const char* knobName(const PedalSpec& sp, int voice, int i) {
@@ -142,10 +148,10 @@ const char* knobName(const PedalSpec& sp, int voice, int i) {
 // What the pedal does to a wave, as a little scope trace: x 0 .. 1, result -1 .. 1.
 // How old each pedal's kind is: the look follows. 0: analog (a painted metal box, screws, round knobs, a glowing
 // tube scope). 1: digital (a flat box with grooves, a ring of lights round each dial, an LCD).
-const int kFxEra[ld::kNumFxTypes] = {0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0};
+const int kFxEra[ld::kNumFxTypes] = {0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1};
 const char* const kFxYear[ld::kNumFxTypes] = {"", "1977", "1998", "1976", "1974", "1972", "1975", "1978", "1966", "1965", "1963", "1968", "1977", "1967",
                                               "1967", "1972", "1982", "1971", "1983", "1974", "1986", "1985", "1996", "1999", "2001", "1984", "1980",
-                                              "2005", "1979", "1973", "1972", "1994", "2008", "1957", "1962", "1975", "1981"};
+                                              "2005", "1979", "1973", "1972", "1994", "2008", "1957", "1962", "1975", "1981", "1989"};
 float pedalTrace(int type, float x);
 // What the pedal's display shows right now: its picture, bent by where the knobs stand and by the character that is
 // chosen, and moving if the pedal moves. x: 0 .. 1 across the display; secs: a clock.
@@ -216,6 +222,7 @@ float pedalTrace(int type, float x) {
     case 32: return (std::sin(t * 5.0f) * (1.0f - x) + std::sin(t * 10.0f) * x) * (0.4f + 0.5f * std::sin(juce::MathConstants<float>::pi * x));
     case 33: return std::tanh(std::sin(t * 3.0f) * 4.0f + 0.3f) * 0.8f;                        // an amp: the wave pressed flat
     case 36: return std::tanh(std::sin(t * 3.0f) * 9.0f) * 0.75f;                                 // a hot amp: nearly square
+    case 37: return 0.7f * std::sin(t * 2.0f + 6.0f * x * x);                                    // a pitch shifter: the wave squeezed
     case 34: return 0.75f * std::sin(t * 2.0f) + 0.1f * std::sin(t * 6.0f);                    // a speaker: round
     case 35: return 0.5f * std::sin(t * 2.0f) + 0.3f * std::sin(t * 7.0f);                      // a tone control: lows and highs
     default: return 0.0f;
@@ -232,7 +239,7 @@ const PedalFamily kPedalFamilies[] = {
   {"Drive", {1, 7, 8, 9, 2, 0, 0, 0}},
   {"Dynamics", {6, 21, 0, 0, 0, 0, 0, 0}},
   {"Modulation", {3, 12, 4, 10, 11, 13, 17, 0}},
-  {"Filter and pitch", {5, 14, 15, 16, 0, 0, 0, 0}},
+  {"Filter and pitch", {5, 14, 15, 16, 37, 0, 0, 0}},
   {"Echo and space", {18, 19, 29, 20, 25, 32, 0, 0}},
   {"For drums", {22, 23, 24, 26, 0, 0, 0, 0}},
   {"Textures", {27, 28, 30, 31, 0, 0, 0, 0}},

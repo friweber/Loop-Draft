@@ -1616,6 +1616,21 @@ static void testPedalChain() {
   slots[0].type = FxType::Amp; slots[0].voice = 1; slots[0].amount = 0.3f;   // the blackface: clean
   fill(200.0, 0.2f); chain->process(l.data(), r.data(), n, slots, kBoardSlots, 120.0f, false, 0.0);
   std::printf("      amp clean %.3f lead soft %.3f cab mid %.3f\n", rms(), soft, mid);
+  {  // the pitch shifter: an octave up doubles the note, DROP by five semitones lowers it by a fourth
+    const auto strength = [&](double hz) { double re = 0.0, im = 0.0; for (int i = n / 2; i < n; ++i) { re += double(l[size_t(i)]) * std::sin(6.283185307 * hz * double(i) / sr); im += double(l[size_t(i)]) * std::cos(6.283185307 * hz * double(i) / sr); } return std::sqrt(re * re + im * im) / double(n / 2) * 2.0; };
+    FxSlot ps[kBoardSlots];
+    ps[0].type = FxType::Pitch; ps[0].voice = 1; ps[0].amount = 1.0f; ps[0].rate = 0.5f; ps[0].p3 = 0.5f; ps[0].p4 = 0.5f;
+    fill(200.0, 0.3f); chain->process(l.data(), r.data(), n, ps, kBoardSlots, 120.0f, false, 0.0);
+    std::printf("      pitch up: 400 Hz %.3f, 200 Hz %.3f\n", strength(400.0), strength(200.0));
+    CHECK(strength(400.0) > 0.08 && strength(200.0) < 0.03);
+    ps[0].voice = 0; ps[0].amount = 5.0f / 12.0f;
+    fill(200.0, 0.3f); chain->process(l.data(), r.data(), n, ps, kBoardSlots, 120.0f, false, 0.0);
+    const double fourthDown = 200.0 * std::pow(2.0, -5.0 / 12.0);
+    CHECK(strength(fourthDown) > 0.2 && strength(200.0) < 0.03);
+    ps[0].amount = 0.0f;                                       // DROP at zero: the note as it is
+    fill(200.0, 0.3f); chain->process(l.data(), r.data(), n, ps, kBoardSlots, 120.0f, false, 0.0);
+    CHECK(std::fabs(strength(200.0) - 0.3) < 0.01);
+  }
   CHECK(rms() > 0.08 && rms() < 0.6);
 }
 

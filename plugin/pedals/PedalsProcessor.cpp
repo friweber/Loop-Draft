@@ -217,6 +217,7 @@ void LoopPedalsProcessor::loadFactory(int index) {
     if (f.type <= 0 || f.type >= ld::kNumFxTypes) continue;
     { const juce::ScopedLock sl(lock_); layout_.type[s] = f.type; layout_.voice[s] = juce::jlimit(0, int(ld::kFxVoices[f.type]) - 1, f.voice); layout_.flags[s] = f.flags & 3; }
     setKnob(s, 0, f.a); setKnob(s, 1, f.r); setKnob(s, 2, f.p3); setKnob(s, 3, f.p4); setKnob(s, 4, f.mix);
+    if (f.flags & 4) setOn(s, false);                           // there to be stepped on
   }
   boardName = fb.name;
 }

@@ -780,6 +780,35 @@ struct Pedal {
         amp((type == FxType::Amp2 ? 4 : 0) + v, ch, a, rt, level, p4);
         break;
       }
+      case FxType::Pitch: {                        // SHIFT, SMOOTH, LEVEL, FINE
+        // voices: 0 DROP (the knob tunes down, 0 to 12 semitones), 1 SHIFT (12 down to 12 up, in semitones),
+        // 2 GLIDE (the same range without steps: for dives with an LFO or by hand), 3 DETUNE (up to 50 cents either way)
+        // Two readers run through the last few hundredths of a second faster or slower than it was played and
+        // take turns, each fading out before it has to jump back.
+        if (moved || k[7] == 0.0f) {
+          float semis;
+          switch (voice) {
+            case 0: semis = -std::floor(a * 12.0f + 0.5f); break;
+            case 1: semis = std::floor((a - 0.5f) * 24.0f + (a >= 0.5f ? 0.5f : -0.5f)); break;
+            case 2: semis = (a - 0.5f) * 24.0f; break;
+            default: semis = (a - 0.5f); break;
+          }
+          if (voice != 3) semis += (p4 - 0.5f);                    // FINE: half a semitone either way
+          k[0] = std::pow(2.0f, semis / 12.0f);
+          k[1] = (0.015f + rt * 0.045f) * fs;                       // SMOOTH: a short window answers at once, a long one is calmer on chords and low notes
+          k[7] = 1.0f;
+        }
+        write(l, r);
+        if (std::fabs(k[0] - 1.0f) < 1e-5f) { l = read(bufL, 1.0f) * level; r = read(bufR, 1.0f) * level; break; }   // no shift: nothing to do
+        ph += (1.0f - k[0]) / k[1];
+        ph -= std::floor(ph);
+        const float ph1 = ph, phB = ph + 0.5f - std::floor(ph + 0.5f);
+        const float w1 = 0.5f - 0.5f * sinTurns(ph1 + 0.25f), w2 = 1.0f - w1;
+        const float d1 = 2.0f + ph1 * k[1], d2 = 2.0f + phB * k[1];
+        l = (read(bufL, d1) * w1 + read(bufL, d2) * w2) * level;
+        r = (read(bufR, d1) * w1 + read(bufR, d2) * w2) * level;
+        break;
+      }
       case FxType::Cab: {                          // SIZE, MIC, LEVEL, THUMP
         // voices: 0 4x12 (closed, big), 1 2x12 OPEN (airy, less low end), 2 1x10 (small, boxy), 3 BASS 8x10
         static const float kLow[4] = {85.0f, 110.0f, 150.0f, 45.0f}, kTop[4] = {4600.0f, 5600.0f, 3800.0f, 3200.0f}, kRes[4] = {110.0f, 135.0f, 190.0f, 70.0f};

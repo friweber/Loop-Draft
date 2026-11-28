@@ -24,8 +24,8 @@ Turn **In** up until the IN light turns yellow when you play hard, never red.
   foot switch.
 - Most pedals have up to four knobs, a row of characters (the same effect built another way), **Mix**, **KEEP SUB**
   (lows below about 120 Hz go round the pedal: for bass) and, where it makes sense, **SYNC** to the tempo.
-- 36 pedals: everything from Loop Master, and four made for instruments plugged straight in: two amp pedals with four
-  amplifiers each, **Cab** (4x12, 2x12 open, 1x10, bass 8x10) and **Tone Control** (three bands).
+- 37 pedals: everything from Loop Master, and five made for instruments plugged straight in: two amp pedals with four
+  amplifiers each, a **Pitch Shifter** (drop tunings, harmonies, dives, detune), **Cab** (4x12, 2x12 open, 1x10, bass 8x10) and **Tone Control** (three bands).
   A guitar straight into an interface sounds thin and harsh through a drive alone: put an Amp and a Cab on the board.
 
 ### The amplifiers
@@ -55,7 +55,9 @@ with 4x12, Bass Tube with Bass 8x10.
 
 ## Boards
 
-The menu at the top holds ready-made boards for electric guitar, bass guitar and synth. **SAVE AS...** stores the
+The menu at the top holds 52 ready-made boards: basics for electric guitar, bass guitar and synth, and boards by style
+for guitar (Nu Metal, 70s Rock, Alternative, Woodstock, Jazz) and bass. On "Quiet / Loud" the distortion starts
+switched off: it is there to be stepped on. **SAVE AS...** stores the
 board as it stands under "My boards" (files in `Documents/Loop Pedals/Boards`, shared by plugin and app);
 **DELETE** removes the loaded one of yours; **NEW** clears the floor.
 
@@ -68,5 +70,6 @@ board as it stands under "My boards" (files in `Documents/Loop Pedals/Boards`, s
 
 ## Not there yet
 
-No MIDI foot controller, no looper, no impulse responses for the Cab, no stereo routing options beyond the input
+The pitch shifter is a simple one: single notes and small shifts work best, chords and big shifts warble, and it
+adds a few hundredths of a second of delay. No MIDI foot controller, no looper, no impulse responses for the Cab, no stereo routing options beyond the input
 choice. The amps and the cab are models built from typical circuit behaviour, not captures of particular amplifiers, and they have been tuned by measurement, not yet by ear.
