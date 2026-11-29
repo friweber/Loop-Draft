@@ -1,0 +1,118 @@
+ok    boards for guitar, bass and synth come with it
+      Clean Sparkle          rms 0.305 peak 0.56
+ok    Electric guitar / Clean Sparkle: a note comes out, not too loud
+      Edge of Breakup        rms 0.280 peak 0.47
+ok    Electric guitar / Edge of Breakup: a note comes out, not too loud
+      Rock Crunch            rms 0.401 peak 0.63
+ok    Electric guitar / Rock Crunch: a note comes out, not too loud
+      Heavy Lead             rms 0.302 peak 0.48
+ok    Electric guitar / Heavy Lead: a note comes out, not too loud
+      Fuzz Garden            rms 0.352 peak 0.64
+ok    Electric guitar / Fuzz Garden: a note comes out, not too loud
+      Funk Wah               rms 0.073 peak 0.46
+ok    Electric guitar / Funk Wah: a note comes out, not too loud
+      Ambient Wash           rms 0.201 peak 0.36
+ok    Electric guitar / Ambient Wash: a note comes out, not too loud
+      Surf Tremolo           rms 0.158 peak 0.31
+ok    Electric guitar / Surf Tremolo: a note comes out, not too loud
+      Tweed Blues            rms 0.228 peak 0.58
+ok    Electric guitar / Tweed Blues: a note comes out, not too loud
+      Chime Jangle           rms 0.304 peak 0.56
+ok    Electric guitar / Chime Jangle: a note comes out, not too loud
+      Eighties Riff          rms 0.443 peak 0.77
+ok    Electric guitar / Eighties Riff: a note comes out, not too loud
+      Jazz Clean Chorus      rms 0.166 peak 0.27
+ok    Electric guitar / Jazz Clean Chorus: a note comes out, not too loud
+      Drop Wall              rms 0.321 peak 0.56
+ok    Guitar: Nu Metal / Drop Wall: a note comes out, not too loud
+      Clean Creep            rms 0.248 peak 0.41
+ok    Guitar: Nu Metal / Clean Creep: a note comes out, not too loud
+      Sub Riff               rms 0.223 peak 0.40
+ok    Guitar: Nu Metal / Sub Riff: a note comes out, not too loud
+      DJ Scratch             rms 0.036 peak 0.16
+ok    Guitar: Nu Metal / DJ Scratch: a note comes out, not too loud
+      Stack Crunch           rms 0.365 peak 0.60
+ok    Guitar: 70s Rock / Stack Crunch: a note comes out, not too loud
+      Phased Arena           rms 0.368 peak 0.63
+ok    Guitar: 70s Rock / Phased Arena: a note comes out, not too loud
+      Southern Slide         rms 0.331 peak 0.68
+ok    Guitar: 70s Rock / Southern Slide: a note comes out, not too loud
+      Talking Wah Solo       rms 0.325 peak 0.55
+ok    Guitar: 70s Rock / Talking Wah Solo: a note comes out, not too loud
+      Quiet / Loud           rms 0.195 peak 0.32
+ok    Guitar: Alternative / Quiet / Loud: a note comes out, not too loud
+      Shoegaze               rms 0.272 peak 0.65
+ok    Guitar: Alternative / Shoegaze: a note comes out, not too loud
+      Jangle Indie           rms 0.283 peak 0.56
+ok    Guitar: Alternative / Jangle Indie: a note comes out, not too loud
+      Octave Fuzz Riff       rms 0.244 peak 0.55
+ok    Guitar: Alternative / Octave Fuzz Riff: a note comes out, not too loud
+      Star Spangled          rms 0.333 peak 0.55
+ok    Guitar: Woodstock / Star Spangled: a note comes out, not too loud
+      Rotary Soul            rms 0.362 peak 0.68
+ok    Guitar: Woodstock / Rotary Soul: a note comes out, not too loud
+      Latin Sustain          rms 0.274 peak 0.72
+ok    Guitar: Woodstock / Latin Sustain: a note comes out, not too loud
+      Festival Strum         rms 0.121 peak 0.24
+ok    Guitar: Woodstock / Festival Strum: a note comes out, not too loud
+      Warm Archtop           rms 0.199 peak 0.29
+ok    Guitar: Jazz / Warm Archtop: a note comes out, not too loud
+      Fusion Lead            rms 0.187 peak 0.32
+ok    Guitar: Jazz / Fusion Lead: a note comes out, not too loud
+      Organ Trio             rms 0.295 peak 0.69
+ok    Guitar: Jazz / Organ Trio: a note comes out, not too loud
+      Smoky Tweed            rms 0.209 peak 0.44
+ok    Guitar: Jazz / Smoky Tweed: a note comes out, not too loud
+      Clean Bass             rms 0.220 peak 0.37
+ok    Bass guitar / Clean Bass: a note comes out, not too loud
+      Growl                  rms 0.300 peak 0.41
+ok    Bass guitar / Growl: a note comes out, not too loud
+      Fuzz Bass              rms 0.242 peak 0.45
+ok    Bass guitar / Fuzz Bass: a note comes out, not too loud
+      Synth Bass             rms 0.116 peak 0.33
+ok    Bass guitar / Synth Bass: a note comes out, not too loud
+      Dub Bass               rms 0.251 peak 0.56
+ok    Bass guitar / Dub Bass: a note comes out, not too loud
+      Nu Metal Clank         rms 0.329 peak 0.49
+ok    Bass: by style / Nu Metal Clank: a note comes out, not too loud
+      Low Drop               rms 0.251 peak 0.41
+ok    Bass: by style / Low Drop: a note comes out, not too loud
+      70s Pick & Grit        rms 0.269 peak 0.38
+ok    Bass: by style / 70s Pick & Grit: a note comes out, not too loud
+      Flatwound Thump        rms 0.223 peak 0.41
+ok    Bass: by style / Flatwound Thump: a note comes out, not too loud
+      Chorus Bass            rms 0.206 peak 0.34
+ok    Bass: by style / Chorus Bass: a note comes out, not too loud
+      Wall Fuzz Bass         rms 0.177 peak 0.26
+ok    Bass: by style / Wall Fuzz Bass: a note comes out, not too loud
+      Wah Jam                rms 0.174 peak 0.30
+ok    Bass: by style / Wah Jam: a note comes out, not too loud
+      Jazz Walk              rms 0.255 peak 0.42
+ok    Bass: by style / Jazz Walk: a note comes out, not too loud
+      Fretless Sing          rms 0.235 peak 0.38
+ok    Bass: by style / Fretless Sing: a note comes out, not too loud
+      Wide Pad               rms 0.185 peak 0.29
+ok    Synth / Wide Pad: a note comes out, not too loud
+      Dub Chords             rms 0.125 peak 0.22
+ok    Synth / Dub Chords: a note comes out, not too loud
+      Lo-Fi Keys             rms 0.107 peak 0.21
+ok    Synth / Lo-Fi Keys: a note comes out, not too loud
+      Acid Driver            rms 0.183 peak 0.31
+ok    Synth / Acid Driver: a note comes out, not too loud
+      Space Lead             rms 0.133 peak 0.27
+ok    Synth / Space Lead: a note comes out, not too loud
+      Drum Machine Crush     rms 0.155 peak 0.24
+ok    Synth / Drum Machine Crush: a note comes out, not too loud
+ok    an empty board changes nothing
+ok    pedals switched off let the sound through untouched
+ok    every knob and switch is a parameter the host can record
+ok    a board comes back from the saved state: pedals, characters, knobs, LFOs
+ok    an LFO on a knob is heard
+      tuner: 41.20 Hz played, 41.20 Hz shown
+      tuner: 82.41 Hz played, 82.41 Hz shown
+      tuner: 110.00 Hz played, 110.00 Hz shown
+      tuner: 329.63 Hz played, 329.63 Hz shown
+ok    the tuner reads a bass's low E, a guitar's low E, A and high E within a few cents
+ok    the output is silent while the tuner is on
+
+Loop Pedals self-test passed
