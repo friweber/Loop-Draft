@@ -78,6 +78,39 @@ target_link_libraries(LoopMaster
   PRIVATE loopdraft_engine LoopMasterData LoopMasterTechno juce::juce_audio_utils
   PUBLIC juce::juce_recommended_config_flags)
 
+# Loop Live: Loop Master with the hardware on the table wired in (a bass synth played by MIDI, two inputs, a looper).
+# The same sources, built with LOOP_LIVE=1; an effect, so a DAW gives it the inputs.
+juce_add_plugin(LoopLive
+  PRODUCT_NAME "Loop Live"
+  COMPANY_NAME "Loop Draft"
+  BUNDLE_ID com.loopdraft.looplive
+  PLUGIN_MANUFACTURER_CODE Lpdr
+  PLUGIN_CODE Lpli
+  FORMATS ${LM_FORMATS}
+  IS_SYNTH FALSE
+  NEEDS_MIDI_INPUT TRUE
+  NEEDS_MIDI_OUTPUT TRUE
+  IS_MIDI_EFFECT FALSE
+  EDITOR_WANTS_KEYBOARD_FOCUS TRUE
+  COPY_PLUGIN_AFTER_BUILD FALSE
+  MICROPHONE_PERMISSION_ENABLED TRUE
+  MICROPHONE_PERMISSION_TEXT "Loop Live needs the audio inputs to hear your instruments."
+  VST3_CATEGORIES Fx Instrument
+  AU_MAIN_TYPE kAudioUnitType_MusicEffect
+  LV2URI "https://github.com/friweber/Loop-Draft/loop-live")
+target_sources(LoopLive PRIVATE src/Processor.cpp src/Editor.cpp)
+target_include_directories(LoopLive PUBLIC src)
+target_compile_definitions(LoopLive PUBLIC
+  LOOP_LIVE=1
+  JUCE_WEB_BROWSER=0
+  JUCE_USE_CURL=0
+  JUCE_VST3_CAN_REPLACE_VST2=0
+  JUCE_DISPLAY_SPLASH_SCREEN=0
+  JUCE_REPORT_APP_USAGE=0)
+target_link_libraries(LoopLive
+  PRIVATE loopdraft_engine LoopMasterData LoopMasterTechno juce::juce_audio_utils
+  PUBLIC juce::juce_recommended_config_flags)
+
 # Loop Pedals: only the pedals, as an effect for sound that comes in (a guitar, a bass, a synth), and as an app.
 juce_add_plugin(LoopPedals
   PRODUCT_NAME "Loop Pedals"
@@ -116,6 +149,10 @@ if(LOOPMASTER_SELFTEST)
   target_include_directories(LoopMasterSelfTest PRIVATE $<TARGET_PROPERTY:LoopMaster,INCLUDE_DIRECTORIES>)
   target_compile_definitions(LoopMasterSelfTest PRIVATE $<TARGET_PROPERTY:LoopMaster,COMPILE_DEFINITIONS>)
   target_link_libraries(LoopMasterSelfTest PRIVATE LoopMaster)
+  add_executable(LoopLiveSelfTest tests/LiveSelfTest.cpp)
+  target_include_directories(LoopLiveSelfTest PRIVATE $<TARGET_PROPERTY:LoopLive,INCLUDE_DIRECTORIES>)
+  target_compile_definitions(LoopLiveSelfTest PRIVATE $<TARGET_PROPERTY:LoopLive,COMPILE_DEFINITIONS>)
+  target_link_libraries(LoopLiveSelfTest PRIVATE LoopLive)
   add_executable(LoopPedalsSelfTest tests/PedalsSelfTest.cpp)
   target_include_directories(LoopPedalsSelfTest PRIVATE $<TARGET_PROPERTY:LoopPedals,INCLUDE_DIRECTORIES>)
   target_compile_definitions(LoopPedalsSelfTest PRIVATE $<TARGET_PROPERTY:LoopPedals,COMPILE_DEFINITIONS>)

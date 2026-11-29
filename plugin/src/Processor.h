@@ -18,6 +18,11 @@ struct LibraryEntry {
   int size = 0;
 };
 
+// Loop Live is Loop Master with the instruments on the table wired in: built from the same sources with LOOP_LIVE=1.
+#ifndef LOOP_LIVE
+#define LOOP_LIVE 0
+#endif
+
 class LoopMasterProcessor : public juce::AudioProcessor, private juce::Timer {
  public:
   LoopMasterProcessor();
@@ -31,9 +36,9 @@ class LoopMasterProcessor : public juce::AudioProcessor, private juce::Timer {
 
   juce::AudioProcessorEditor* createEditor() override;
   bool hasEditor() const override { return true; }
-  const juce::String getName() const override { return "Loop Master"; }
+  const juce::String getName() const override { return LOOP_LIVE ? "Loop Live" : "Loop Master"; }
   bool acceptsMidi() const override { return true; }
-  bool producesMidi() const override { return false; }
+  bool producesMidi() const override { return LOOP_LIVE != 0; }
   bool isMidiEffect() const override { return false; }
   double getTailLengthSeconds() const override { return 3.0; }
   int getNumPrograms() override { return 1; }
@@ -87,6 +92,19 @@ class LoopMasterProcessor : public juce::AudioProcessor, private juce::Timer {
   void liveForget(int target);
   juce::String liveMapName(int target) const;          // "CC 21", "C#2", or nothing
   int skin = 0;                                        // which look the synths wear (see kSkins in the editor)
+  // ---- Loop Live: the hardware around the computer ----
+  // Track 1 is a bass synth outside (a TD-3): its notes leave as MIDI, its sound comes back through an input and runs
+  // through the track's pedals. Track 4 is a synth played by hand (a MiniFreak) on the other input, with a looper.
+  struct Rig {
+    std::atomic<int> bassMode{1};        // 0 not connected (track 1 is its own synth), 1 Loop Live plays it, 2 its own sequencer follows our clock
+    std::atomic<int> channel{1};         // the MIDI channel of the notes
+    std::atomic<bool> clock{true};       // clock, start and stop go out
+    std::atomic<bool> swapped{false};    // the bass synth is on input 2, the hand-played one on input 1
+    std::atomic<bool> freakOn{true};     // track 4 takes the other input
+    std::atomic<float> gainA{0.0f}, gainB{0.0f}, peakA{0.0f}, peakB{0.0f};   // dB; peaks for the lights
+    std::atomic<int> loopBars{4}, loopState{0}, loopAsk{0};   // state: 0 empty, 1 waits for the bar, 2 records, 3 plays, 4 plays and adds. ask: 1 record/add, 2 clear
+    std::atomic<float> loopPos{0.0f}, loopLevel{1.0f};
+  } rig;
   bool liveMode = false, guideSeen = false, fewerControls = false;   // editor settings kept with the project
   juce::String midiFolder;                             // where the pattern browser looks for .mid files (editor thread)
   // The control the user is holding right now, so its movement can be written into the groove (editor thread).
@@ -139,6 +157,15 @@ class LoopMasterProcessor : public juce::AudioProcessor, private juce::Timer {
   std::atomic<bool> songMode_{false}, songLoop_{false}, hostLeads_{false}, hostPlays_{false};
   std::atomic<double> shownBpm_{120.0};
 
+  void rigBefore(juce::AudioBuffer<float>& buffer, int frames);
+  void rigAfter(juce::MidiBuffer& midi, int frames);
+  std::vector<float> inA_, inB_, loop_;
+  int loopLen_ = 0, loopAt_ = 0, barsLeft_ = 0, evN_ = 0, pendN_ = 0, rigFrames_ = 0;
+  bool wasPlaying_ = false;
+  struct Pending { juce::int64 at; juce::uint8 d[3]; };
+  Pending pend_[512];
+  juce::int64 blockPos_ = 0;
+  ld::Engine::OutEvent evs_[512];
   std::vector<float> scratch_;                         // for track outputs the host did not connect
   static constexpr int kScratchFrames = 2048;
   std::vector<LibraryEntry> library_;

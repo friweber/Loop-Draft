@@ -5,7 +5,11 @@
 #include "Techno.h"
 
 namespace {
+#if LOOP_LIVE
+const char* const kTrackNames[ld::kNumTracks] = {"Drums", "TD-3", "Lead", "Syn 3", "MiniFreak"};
+#else
 const char* const kTrackNames[ld::kNumTracks] = {"Drums", "Bass", "Lead", "Syn 3", "Syn 4"};
+#endif
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout LoopMasterProcessor::createLayout() {
@@ -36,6 +40,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout LoopMasterProcessor::createL
 
 LoopMasterProcessor::LoopMasterProcessor()
     : juce::AudioProcessor(BusesProperties()
+#if LOOP_LIVE
+          .withInput("Instruments", juce::AudioChannelSet::stereo(), true)
+#endif
           .withOutput("Main", juce::AudioChannelSet::stereo(), true)
           .withOutput("Drums", juce::AudioChannelSet::stereo(), false)
           .withOutput("Bass", juce::AudioChannelSet::stereo(), false)
@@ -46,6 +53,10 @@ LoopMasterProcessor::LoopMasterProcessor()
   session_ = std::make_unique<ld::Session>(rate_);
   session_->loadStartPreset();
   scratch_.assign(size_t(ld::kNumTracks) * 2 * kScratchFrames, 0.0f);
+#if LOOP_LIVE
+  inA_.assign(16384, 0.0f); inB_.assign(16384, 0.0f);
+  loop_.assign(size_t(48000) * 34, 0.0f);                      // eight bars at 60 BPM, with room for 48 kHz; resized in prepareToPlay
+#endif
 
   const auto add = [this](const juce::String& id, int pid, int index) {
     maps_.push_back({id, pid, index});
@@ -181,6 +192,9 @@ void LoopMasterProcessor::prepareToPlay(double sampleRate, int) {
 
 bool LoopMasterProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
   if (layouts.getMainOutputChannelSet() != juce::AudioChannelSet::stereo()) return false;
+#if LOOP_LIVE
+  { const auto in = layouts.getMainInputChannelSet(); if (!in.isDisabled() && in != juce::AudioChannelSet::stereo() && in != juce::AudioChannelSet::mono()) return false; }
+#endif
   for (int b = 1; b < layouts.outputBuses.size(); ++b) {
     const auto& set = layouts.outputBuses.getReference(b);
     if (!set.isDisabled() && set != juce::AudioChannelSet::stereo()) return false;
@@ -243,7 +257,15 @@ void LoopMasterProcessor::renderSpan(juce::AudioBuffer<float>& buffer, int start
       }
     }
     e.setTrackOutputs(tl, tr);
+#if LOOP_LIVE
+    const bool reach = start + n <= rigFrames_;                // the instruments outside, for exactly these samples
+    e.setExternal(0, reach && rig.bassMode.load(std::memory_order_relaxed) != 0 ? inA_.data() + start : nullptr);
+    e.setExternal(3, reach && rig.freakOn.load(std::memory_order_relaxed) ? inB_.data() + start : nullptr);
+#endif
     e.render(mainBus.getWritePointer(0) + start, mainBus.getWritePointer(1) + start, n);
+#if LOOP_LIVE
+    { const int got = e.takeEvents(evs_ + evN_, 512 - evN_); for (int i = 0; i < got; ++i) evs_[evN_ + i].frame += start; evN_ += got; }
+#endif
     start += n;
     count -= n;
   }
@@ -258,6 +280,9 @@ void LoopMasterProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     return;
   }
   ld::Engine& e = session_->engine();
+#if LOOP_LIVE
+  rigBefore(buffer, frames);
+#endif
 
   // host clock
   bool leads = false, plays = false;
@@ -293,7 +318,109 @@ void LoopMasterProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
   }
   if (frames > done) renderSpan(buffer, done, frames - done);
   midi.clear();
+#if LOOP_LIVE
+  rigAfter(midi, frames);
+#endif
 }
+
+#if LOOP_LIVE
+// Before the engine runs: what comes in from the two instruments, at their gains, and the looper on the second.
+void LoopMasterProcessor::rigBefore(juce::AudioBuffer<float>& buffer, int frames) {
+  ld::Engine& e = session_->engine();
+  const auto in = getBusBuffer(buffer, true, 0);
+  const int nIn = in.getNumChannels();
+  rigFrames_ = juce::jmin(frames, int(inA_.size()));
+  const bool sw = rig.swapped.load(std::memory_order_relaxed) && nIn > 1;
+  const float* a = nIn > 0 ? in.getReadPointer(sw ? 1 : 0) : nullptr;
+  const float* b = nIn > 1 ? in.getReadPointer(sw ? 0 : 1) : nullptr;
+  const float ga = juce::Decibels::decibelsToGain(rig.gainA.load(std::memory_order_relaxed)), gb = juce::Decibels::decibelsToGain(rig.gainB.load(std::memory_order_relaxed));
+  const int state = rig.loopState.load(std::memory_order_relaxed);
+  const float lvl = rig.loopLevel.load(std::memory_order_relaxed);
+  const bool run = wasPlaying_;
+  float pa = 0.0f, pb = 0.0f;
+  for (int i = 0; i < rigFrames_; ++i) {
+    const float x = a ? a[i] * ga : 0.0f;
+    float y = b ? b[i] * gb : 0.0f;
+    pa = juce::jmax(pa, std::fabs(x)); pb = juce::jmax(pb, std::fabs(y));
+    if (run) {
+      if (state == 2) { if (loopAt_ < int(loop_.size())) loop_[size_t(loopAt_++)] = y; }
+      else if (state >= 3 && loopLen_ > 0) {
+        const float was = loop_[size_t(loopAt_)];
+        if (state == 4) loop_[size_t(loopAt_)] = was + y;
+        y += was * lvl;
+        if (++loopAt_ >= loopLen_) loopAt_ = 0;
+      }
+    }
+    inA_[size_t(i)] = x; inB_[size_t(i)] = y;
+  }
+  rig.peakA.store(juce::jmax(pa, rig.peakA.load(std::memory_order_relaxed) * 0.9f), std::memory_order_relaxed);
+  rig.peakB.store(juce::jmax(pb, rig.peakB.load(std::memory_order_relaxed) * 0.9f), std::memory_order_relaxed);
+  if (loopLen_ > 0) rig.loopPos.store(float(loopAt_) / float(loopLen_), std::memory_order_relaxed);
+  e.setMidiOut(0, rig.bassMode.load(std::memory_order_relaxed) == 1);
+  evN_ = 0;
+}
+
+// After it: the looper follows the bars, and clock, start, stop and the bass synth's notes go out as MIDI.
+void LoopMasterProcessor::rigAfter(juce::MidiBuffer& midi, int frames) {
+  ld::Engine& e = session_->engine();
+  const bool playing = e.isPlaying();
+  const bool clock = rig.clock.load(std::memory_order_relaxed);
+  const int mode = rig.bassMode.load(std::memory_order_relaxed);
+  const int ch = juce::jlimit(1, 16, rig.channel.load(std::memory_order_relaxed)) - 1;
+  int state = rig.loopState.load(std::memory_order_relaxed);
+  switch (rig.loopAsk.exchange(0, std::memory_order_relaxed)) {
+    case 1: state = state == 0 ? 1 : (state == 1 ? 0 : (state == 3 ? 4 : (state == 4 ? 3 : state))); break;
+    case 2: state = 0; loopLen_ = 0; loopAt_ = 0; rig.loopPos.store(0.0f, std::memory_order_relaxed); break;
+    default: break;
+  }
+  const auto later = [this](juce::int64 at, int a, int b, int c) {
+    if (pendN_ < 512) pend_[pendN_++] = Pending{at, {juce::uint8(a), juce::uint8(b), juce::uint8(c)}};
+  };
+  if (playing && !wasPlaying_) {
+    if (clock) later(blockPos_ + (evN_ > 0 ? evs_[0].frame : 0), 0xFA, 0, 0);           // start
+    if (state >= 3) loopAt_ = 0;                               // the loop begins with the song
+  }
+  for (int i = 0; i < evN_; ++i) {
+    const ld::Engine::OutEvent& ev = evs_[i];
+    const juce::int64 at = blockPos_ + ev.frame;
+    if (ev.synth < 0) {
+      if (clock) for (int k = 0; k < 6; ++k) later(at + juce::int64(k) * ev.gate / 6, 0xF8, 0, 0);   // six ticks to a sixteenth
+      if (ev.midi % 16 == 0) {                                 // a bar begins
+        if (state == 1) { state = 2; loopAt_ = 0; barsLeft_ = juce::jlimit(1, 8, rig.loopBars.load(std::memory_order_relaxed)); }
+        else if (state == 2 && --barsLeft_ <= 0) { loopLen_ = loopAt_; loopAt_ = 0; state = loopLen_ > 0 ? 3 : 0; }
+      }
+    } else if (mode == 1 && ev.synth == 0) {
+      const int note = juce::jlimit(0, 127, int(ev.midi));
+      later(at, 0x90 | ch, note, ev.vel >= 2 ? 127 : 84);      // an accent is a hard hit
+      later(at + juce::jmax(1, int(ev.gate)), 0x80 | ch, note, 0);   // a note that is slid into is held past the next one's start: that is the slide
+    }
+  }
+  if (!playing && wasPlaying_) {                               // stop: every note off now, the clock stops
+    int kept = 0;
+    for (int i = 0; i < pendN_; ++i) if ((pend_[i].d[0] & 0xF0) == 0x80) { pend_[i].at = blockPos_; pend_[kept++] = pend_[i]; }
+    pendN_ = kept;
+    if (clock) later(blockPos_, 0xFC, 0, 0);
+    if (state == 2) { state = 0; loopLen_ = 0; }
+  }
+  // what is due in this block goes out; note-offs before note-ons that fall on the same sample
+  const juce::int64 end = blockPos_ + frames;
+  for (int pass = 0; pass < 2; ++pass)
+    for (int i = 0; i < pendN_; ++i) {
+      const Pending& pe = pend_[i];
+      const bool off = (pe.d[0] & 0xF0) == 0x80;
+      if (pe.at >= end || off != (pass == 0)) continue;
+      const int f = int(juce::jlimit<juce::int64>(0, frames - 1, pe.at - blockPos_));
+      if (pe.d[0] >= 0xF8) midi.addEvent(juce::MidiMessage(int(pe.d[0])), f);
+      else midi.addEvent(juce::MidiMessage(int(pe.d[0]), int(pe.d[1]), int(pe.d[2])), f);
+    }
+  int kept = 0;
+  for (int i = 0; i < pendN_; ++i) if (pend_[i].at >= end) pend_[kept++] = pend_[i];
+  pendN_ = kept;
+  blockPos_ = end;
+  wasPlaying_ = playing;
+  rig.loopState.store(state, std::memory_order_relaxed);
+}
+#endif
 
 juce::AudioProcessorEditor* LoopMasterProcessor::createEditor() { return new LoopMasterEditor(*this); }
 
@@ -334,6 +461,14 @@ void LoopMasterProcessor::getStateInformation(juce::MemoryBlock& destData) {
   root.setProperty("guideSeen", guideSeen, nullptr);
   root.setProperty("fewerControls", fewerControls, nullptr);
   root.setProperty("skin", skin, nullptr);
+  root.setProperty("rigBass", rig.bassMode.load(), nullptr);
+  root.setProperty("rigChannel", rig.channel.load(), nullptr);
+  root.setProperty("rigClock", rig.clock.load(), nullptr);
+  root.setProperty("rigSwapped", rig.swapped.load(), nullptr);
+  root.setProperty("rigFreak", rig.freakOn.load(), nullptr);
+  root.setProperty("rigGainA", double(rig.gainA.load()), nullptr);
+  root.setProperty("rigGainB", double(rig.gainB.load()), nullptr);
+  root.setProperty("rigLoopBars", rig.loopBars.load(), nullptr);
   {
     juce::String map;
     for (const auto& lm : liveMap_) map << lm.kind << ":" << lm.ch << ":" << lm.num << ",";
@@ -366,6 +501,14 @@ void LoopMasterProcessor::setStateInformation(const void* data, int sizeInBytes)
   guideSeen = bool(root.getProperty("guideSeen", false));
   fewerControls = bool(root.getProperty("fewerControls", false));
   skin = int(root.getProperty("skin", 0));
+  rig.bassMode = juce::jlimit(0, 2, int(root.getProperty("rigBass", 1)));
+  rig.channel = juce::jlimit(1, 16, int(root.getProperty("rigChannel", 1)));
+  rig.clock = bool(root.getProperty("rigClock", true));
+  rig.swapped = bool(root.getProperty("rigSwapped", false));
+  rig.freakOn = bool(root.getProperty("rigFreak", true));
+  rig.gainA = float(double(root.getProperty("rigGainA", 0.0)));
+  rig.gainB = float(double(root.getProperty("rigGainB", 0.0)));
+  rig.loopBars = juce::jlimit(1, 8, int(root.getProperty("rigLoopBars", 4)));
   {
     juce::StringArray parts;
     parts.addTokens(root.getProperty("liveMap", juce::String()).toString(), ",", "");

@@ -389,6 +389,7 @@ void Engine::fireStep() {
       }
     }
   }
+  if (outCount_ < 512) out_[outCount_++] = OutEvent{renderDone_, -1, int16_t(step_), 0, 0, int32_t(std::llround(sl))};   // midi: which step of the groove
   for (int s = 0; s < kNumSynths; ++s) {
     const SynthPattern& pat = sc.synth[s];
     const int count = pat.count > kMaxNotes ? kMaxNotes : pat.count;
@@ -402,6 +403,9 @@ void Engine::fireStep() {
       for (int j = 0; j < count; ++j)
         if (int(pat.notes[j].step) == int(nt.step) + int(nt.len) && (pat.notes[j].flags & kNoteSlide)) gate = std::llround((double(nt.len) + 0.25) * sl);
       if (gate < 1) gate = 1;
+      if (midiOut_[s])
+        for (int i = 0; i < n && outCount_ < 512; ++i) out_[outCount_++] = OutEvent{renderDone_, int16_t(s), int16_t(m[i]), int16_t(nt.vel), int16_t((nt.flags & kNoteSlide) ? 1 : 0), int32_t(gate)};
+      if (midiOut_[s] || ext_[s]) continue;                    // the instrument outside plays it
       for (int i = 0; i < n; ++i) synth_[s].noteOn(m[i], nt.vel, gate, n, nt.degree, (nt.flags & kNoteSlide) != 0);
     }
   }
@@ -618,7 +622,8 @@ void Engine::renderAudio(float* l, float* r, int n) {
   sampler_.process(tb[0][0], tb[0][1], n);
   for (int s = 0; s < kNumSynths; ++s) {
     std::memset(mono, 0, sizeof(float) * size_t(n));
-    synth_[s].process(mono, n, effSynth[s]);
+    if (ext_[s]) std::memcpy(mono, ext_[s] + extOff_, sizeof(float) * size_t(n));       // the sound comes from outside
+    else synth_[s].process(mono, n, effSynth[s]);
     std::memcpy(tb[1 + s][0], mono, sizeof(float) * size_t(n));
     std::memcpy(tb[1 + s][1], mono, sizeof(float) * size_t(n));
   }
@@ -773,9 +778,11 @@ void Engine::renderAudio(float* l, float* r, int n) {
 void Engine::render(float* outL, float* outR, int frames) {
   processCommands();
   int done = 0;
+  extOff_ = 0; outCount_ = 0;
   while (done < frames) {
     int n = frames - done;
     if (playing_) {
+      renderDone_ = done;
       while (nextFire_ <= frame_) fireStep();           // every step starts on its exact sample
       for (int pad = 0; pad < kNumPads; ++pad) {
         Ratchet& rt = ratchets_[pad];
@@ -806,6 +813,7 @@ void Engine::render(float* outL, float* outR, int frames) {
     if (n > kBlock) n = kBlock;
     trkOff_ = done;
     renderAudio(outL + done, outR + done, n);
+    extOff_ += n;
     frame_ += n; done += n;
   }
   for (int t = 0; t < kNumTracks; ++t) { trkL_[t] = nullptr; trkR_[t] = nullptr; }   // the pointers were for this call

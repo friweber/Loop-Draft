@@ -1634,6 +1634,36 @@ static void testPedalChain() {
   CHECK(rms() > 0.08 && rms() < 0.6);
 }
 
+static void testOutsideInstruments() {
+  const double sr = 48000.0;
+  const int block = 256;
+  Session a(sr);
+  { Scene only; only.bars = 1; only.synth[0].count = 2; only.synth[0].notes[0] = Note(); only.synth[0].notes[0].step = 0; only.synth[0].notes[0].len = 2; only.synth[0].notes[0].vel = 2;
+    only.synth[0].notes[1] = Note(); only.synth[0].notes[1].step = 4; only.synth[0].notes[1].len = 1; only.synth[0].notes[1].flags = kNoteSlide; a.putScene(0, only); }
+  std::vector<float> l(static_cast<size_t>(block)), r(static_cast<size_t>(block)), in(static_cast<size_t>(block));
+  Engine& e = a.engine();
+  e.setMidiOut(0, true);
+  e.play(0);
+  int steps = 0, notes = 0, accents = 0, slides = 0, firstNote = -1; double heard = 0.0, own = 0.0;
+  Engine::OutEvent ev[64];
+  for (int b = 0; b < 400; ++b) {                              // a little over two seconds: more than one bar at any tempo of the start project
+    for (int i = 0; i < block; ++i) in[size_t(i)] = 0.2f * float(std::sin(6.283185307 * 220.0 * double(b * block + i) / sr));
+    e.setExternal(0, b >= 200 ? in.data() : nullptr);
+    e.render(l.data(), r.data(), block);
+    for (float x : l) (b >= 200 ? heard : own) += double(x) * double(x);
+    const int n = e.takeEvents(ev, 64);
+    for (int i = 0; i < n; ++i) {
+      CHECK(ev[i].frame >= 0 && ev[i].frame < block);
+      if (ev[i].synth < 0) { ++steps; CHECK(ev[i].gate > 100); }
+      else { ++notes; accents += ev[i].vel >= 2; slides += ev[i].slide; if (firstNote < 0) firstNote = ev[i].midi; CHECK(ev[i].synth == 0 && ev[i].midi > 20 && ev[i].midi < 110 && ev[i].gate > 0); }
+    }
+  }
+  CHECK(steps >= 16 && notes >= 2 && accents >= 1 && slides >= 1 && firstNote > 0);
+  CHECK(own < 1e-9);                                           // its notes go out as MIDI: its own voice stays silent
+  CHECK(heard > 1.0);                                          // the sound from outside comes through the track
+  e.setExternal(0, nullptr); e.setMidiOut(0, false);
+}
+
 static void testLfos() {
   const double sr = 48000.0;
   const int block = 256;
@@ -2214,6 +2244,7 @@ int main() {
     {"the stompbox collection", testPedalCollection},
     {"grooves, bar loop, knob movements, song with a host, preview", testGroovesLanesLoopAndPreview},
     {"three LFOs on knobs of your choice", testLfos},
+    {"a synth track played by an instrument outside: MIDI out, sound in", testOutsideInstruments},
     {"a pedal board for sound from outside; amp, cab and tone control", testPedalChain},
   };
   int failedTests = 0;

@@ -87,6 +87,17 @@ class Engine {
   void setSongLoop(bool on) { aSongLoop_.store(on, std::memory_order_relaxed); }
   int  queuedScene() const  { return aPending_.load(std::memory_order_relaxed); }
   // For meters: the loudest sample of a track lately (it falls back on its own), after its strip and pedals.
+  // ---- instruments outside the computer (audio thread, around render) ----
+  // A synth track can take its sound from outside (a hardware synth plugged into the audio interface) instead of
+  // from its own voice: the sound then runs through the track's pedals, fader and sends like any other.
+  // l: as many samples as the next render() call will ask for, or null for the track's own voice again.
+  void setExternal(int synth, const float* l) { if (synth >= 0 && synth < kNumSynths) ext_[synth] = l; }
+  // The notes of that track can leave as MIDI instead (the hardware synth plays them).
+  void setMidiOut(int synth, bool on) { if (synth >= 0 && synth < kNumSynths) midiOut_[synth] = on; }
+  // What happened during the last render(): every step that began (synth -1, gate: its length in samples) and
+  // every note of a MIDI-out track (midi note, vel 1 or 2, gate in samples, slide).
+  struct OutEvent { int32_t frame; int16_t synth; int16_t midi; int16_t vel; int16_t slide; int32_t gate; };
+  int takeEvents(OutEvent* dst, int max) { const int n = outCount_ < max ? outCount_ : max; for (int i = 0; i < n; ++i) dst[i] = out_[i]; outCount_ = 0; return n; }
   float lfoValue(int i) const { return i >= 0 && i < kNumLfos ? aLfo_[i].load(std::memory_order_relaxed) : 0.0f; }   // -1 .. 1, for the display
   float trackPeak(int track) const { return track >= 0 && track < kNumTracks ? aTrackPeak_[track].load(std::memory_order_relaxed) : 0.0f; }
 
@@ -180,6 +191,10 @@ class Engine {
   std::atomic<int> aStep_{-1}, aScene_{0}, aChainPos_{0}, aPending_{-1};
   std::atomic<float> aTrackPeak_[kNumTracks] = {};
   std::atomic<float> aLfo_[kNumLfos] = {};
+  const float* ext_[kNumSynths] = {};
+  bool midiOut_[kNumSynths] = {};
+  OutEvent out_[512];
+  int outCount_ = 0, renderDone_ = 0, extOff_ = 0;
   double lfoPhase_[kNumLfos] = {};
   float lfoRand_[kNumLfos] = {};
   uint32_t lfoSeed_ = 0x1234567u;

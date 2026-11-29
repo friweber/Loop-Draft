@@ -8,7 +8,11 @@ namespace {
 #include "Look.inc"
 
 const char* const kPadNames[8] = {"Kick", "Snare", "Clap", "CH", "OH", "Rim", "Tom", "Perc"};
+#if LOOP_LIVE
+const char* const kTrackNames[5] = {"Drums", "TD-3", "Lead", "Syn 3", "MiniFreak"};
+#else
 const char* const kTrackNames[5] = {"Drums", "Bass", "Lead", "Syn 3", "Syn 4"};
+#endif
 const char* const kSceneNames[8] = {"A", "B", "C", "D", "E", "F", "G", "H"};
 const char* const kKits[10] = {"808 Classic", "909 Punch", "Lo-Fi Acoustic", "FM Industrial", "Jungle Break", "Hardcore Gabber",
                                "Warehouse Rumble", "Neuro Techstep", "EBM Electro", "Glitch Breakcore"};
@@ -222,6 +226,9 @@ juce::String fmtPan(float v) {
 #include "LiveAndGuide.inc"
 #include "SoundPanel.inc"
 #include "LfoStrip.inc"
+#if LOOP_LIVE
+#include "RigStrip.inc"
+#endif
 
 }  // namespace
 
@@ -313,6 +320,11 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
   juce::TextButton soundBtn{"EDIT SOUND"}, listenBtn{"LISTEN"}, lfoBtn{"LFOS"};
   std::unique_ptr<LfoStrip> lfos;
   bool lfoOpen = false;
+#if LOOP_LIVE
+  std::unique_ptr<RigStrip> rig;
+  juce::TextButton rigBtn{"RIG"};
+  bool rigOpen = true;
+#endif
   bool soundView = false, listenOn = false;
   int libInst[ld::kNumSynths] = {}, libKit = 0;                // the library preset that was chosen last, as its menu id
   // knob movements: the one that is open in the big editor
@@ -432,6 +444,13 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     lfos->say = [this](const juce::String& t) { message = t; };
     lfos->nameOf = [this](int pid, int index) { ld::SceneLane ln; ln.paramId = int16_t(pid); ln.index = int16_t(index); return laneName(ln); };
     addChildComponent(*lfos);
+#if LOOP_LIVE
+    rig = std::make_unique<RigStrip>(p);
+    rig->say = [this](const juce::String& t) { message = t; };
+    addAndMakeVisible(*rig);
+    button(rigBtn, [this] { rigOpen = !rigOpen; rig->setVisible(rigOpen); resized(); });
+    help(rigBtn, "RIG: the instruments on the table. The TD-3 (track 1), the MiniFreak (track 4) and its looper.");
+#endif
     button(lfoBtn, [this] { lfoOpen = !lfoOpen; lfos->setVisible(lfoOpen); if (!lfoOpen) lfos->armed = -1; resized(); });
     help(lfoBtn, "LFOS: three slow waves that each keep moving one knob. Click an LFO, then touch the knob it should move.");
     if (juce::SystemStats::getEnvironmentVariable("LOOPMASTER_GENRE", "").isNotEmpty()) {   // for screenshots: a genre built into a song, the browser open
@@ -1226,12 +1245,19 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     recBtn.setBounds(row2.removeFromRight(104));
     row2.removeFromRight(6);
     lfoBtn.setBounds(row2.removeFromRight(64));
+#if LOOP_LIVE
+    row2.removeFromRight(6);
+    rigBtn.setBounds(row2.removeFromRight(52));
+#endif
     r.removeFromTop(8);
     auto tabs = r.removeFromTop(30);
     const int tw = (tabs.getWidth() - 20) / 6;
     for (auto& b : tabBtn) { b.setBounds(tabs.removeFromLeft(tw)); tabs.removeFromLeft(4); }
     r.removeFromTop(8);
     r.removeFromBottom(22);                                    // the message line, painted
+#if LOOP_LIVE
+    if (rigOpen) { rig->setBounds(r.removeFromBottom(60)); r.removeFromBottom(6); }
+#endif
     if (lfoOpen) { lfos->setBounds(r.removeFromBottom(60)); r.removeFromBottom(6); }
     pageArea = r;
 
@@ -1449,7 +1475,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     g.setColour(col::silk);
     g.drawText("LOOP", 10, 10, 60, 30, juce::Justification::centredLeft);
     g.setColour(col::orange);
-    g.drawText("MASTER", 66, 10, 100, 30, juce::Justification::centredLeft);
+    g.drawText(LOOP_LIVE ? "LIVE" : "MASTER", 66, 10, 100, 30, juce::Justification::centredLeft);
 
     // tempo
     const auto tempoBox = juce::Rectangle<int>(bpmDown.getRight() + 4, bpmDown.getY(), 76, bpmDown.getHeight());
@@ -2077,6 +2103,10 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
         lfoBtn.setToggleState(lfoOpen || any, juce::dontSendNotification);
       }
       if (lfoOpen) lfos->tick();
+#if LOOP_LIVE
+      rigBtn.setToggleState(rigOpen, juce::dontSendNotification);
+      if (rigOpen) rig->tick();
+#endif
       loopBtn.setToggleState(loopBar, juce::dontSendNotification);
       barAdd.setEnabled(bars < ld::kMaxBars); barDel.setEnabled(bars > 1); barDouble.setEnabled(bars < ld::kMaxBars);
       browseBtn.setToggleState(browse, juce::dontSendNotification);

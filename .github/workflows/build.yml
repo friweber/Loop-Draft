@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, looplive]
     paths: ['engine/**', 'android/**', 'ios/**', 'content/**', 'plugin/**', '.github/workflows/build.yml']
   workflow_dispatch:
 
@@ -282,10 +282,15 @@ jobs:
           }
           pack LoopMaster "Loop Master" LoopMaster plugin/README.md
           pack LoopPedals "Loop Pedals" LoopPedals plugin/pedals/README.md
+          pack LoopLive "Loop Live" LoopLive plugin/live/README.md
       - uses: actions/upload-artifact@v4
         with:
           name: LoopPedals-${{ matrix.name }}
           path: LoopPedals-${{ matrix.name }}.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LoopLive-${{ matrix.name }}
+          path: LoopLive-${{ matrix.name }}.zip
       - uses: actions/upload-artifact@v4
         with:
           name: LoopMaster-${{ matrix.name }}
@@ -302,6 +307,8 @@ jobs:
           elif [ "${{ runner.os }}" = "macOS" ]; then unzip -q pv.zip; PV=./pluginval.app/Contents/MacOS/pluginval; RUN="";
           else unzip -q pv.zip; PV=./pluginval; RUN="xvfb-run -a"; fi
           set +e
+          $RUN "$PV" --strictness-level 5 --validate-in-process --timeout-ms 180000 "plugin/build/LoopLive_artefacts/Release/VST3/Loop Live.vst3" > report/pluginval-live-${{ matrix.name }}.txt 2>&1 || { tail -40 report/pluginval-live-${{ matrix.name }}.txt; echo "pluginval failed on Loop Live"; exit 1; }
+          tail -4 report/pluginval-live-${{ matrix.name }}.txt
           $RUN "$PV" --strictness-level 5 --validate-in-process --timeout-ms 180000 "plugin/build/LoopPedals_artefacts/Release/VST3/Loop Pedals.vst3" > report/pluginval-pedals-${{ matrix.name }}.txt 2>&1 || { tail -40 report/pluginval-pedals-${{ matrix.name }}.txt; echo "pluginval failed on Loop Pedals"; exit 1; }
           tail -4 report/pluginval-pedals-${{ matrix.name }}.txt
           $RUN "$PV" --strictness-level 5 --validate-in-process --timeout-ms 180000 "$A/VST3/Loop Master.vst3" > report/pluginval-${{ matrix.name }}.txt 2>&1
@@ -317,6 +324,7 @@ jobs:
           set -o pipefail
           xvfb-run -a plugin/build/LoopMasterSelfTest | tee report/selftest.txt
           xvfb-run -a plugin/build/LoopPedalsSelfTest | tee report/selftest-pedals.txt
+          xvfb-run -a plugin/build/LoopLiveSelfTest | tee report/selftest-live.txt
       - name: Pictures of the editor
         if: runner.os == 'Linux'
         continue-on-error: true
@@ -337,6 +345,10 @@ jobs:
           shot() { xvfb-run -a -s "-screen 0 1080x740x24" bash -c '"$0" > "$2" 2>&1 & sleep 8; import -window root "$1"; kill $! 2>/dev/null' "$A/Standalone/Loop Master" "report/$1.png" "report/$1.log" || true; }
           P="plugin/build/LoopPedals_artefacts/Release/Standalone/Loop Pedals"
           pshot() { xvfb-run -a -s "-screen 0 1200x760x24" bash -c '"$0" > "$2" 2>&1 & sleep 8; import -window root "$1"; kill $! 2>/dev/null' "$P" "report/$1.png" "report/$1.log" || true; }
+          L="plugin/build/LoopLive_artefacts/Release/Standalone/Loop Live"
+          lshot() { xvfb-run -a -s "-screen 0 1080x800x24" bash -c '"$0" > "$2" 2>&1 & sleep 8; import -window root "$1"; kill $! 2>/dev/null' "$L" "report/$1.png" "report/$1.log" || true; }
+          LOOPMASTER_TAB=1 LOOPMASTER_GENRE=2 lshot live-rig &
+          LOOPMASTER_TAB=2 LOOPMASTER_DEMO=1 lshot live-pedals &
           LOOPPEDALS_BOARD=3 pshot board-heavy-lead &
           LOOPPEDALS_BOARD=3 LOOPPEDALS_FIRST=4 LOOPPEDALS_LFO=1 pshot board-heavy-lead-2 &
           LOOPPEDALS_BOARD=32 LOOPPEDALS_TUNER=1 pshot board-bass-tuner &
@@ -389,4 +401,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           ls -l
-          gh release upload latest LoopMaster-*.zip LoopPedals-*.zip --clobber
+          gh release upload latest LoopMaster-*.zip LoopPedals-*.zip LoopLive-*.zip --clobber
