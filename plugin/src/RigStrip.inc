@@ -84,7 +84,7 @@ class RigStrip : public juce::Component {
     gainA.setBounds(left);
     auto m1 = mid.removeFromTop(h); mid.removeFromTop(2);
     m1.removeFromLeft(86);                                      // "MINIFREAK", painted
-    swap.setBounds(m1.removeFromRight(96)); m1.removeFromRight(3);
+    swap.setBounds(m1.removeFromRight(104)); m1.removeFromRight(3);
     freak.setBounds(m1);
     mid.removeFromLeft(86);
     meterB = mid.removeFromRight(70).reduced(0, 6); mid.removeFromRight(4);
@@ -149,7 +149,7 @@ class RigStrip : public juce::Component {
   }
 
   LoopMasterProcessor& p;
-  juce::TextButton mode, chan, clock{"CLOCK OUT"}, swap{"INPUTS SWAPPED"}, freak{"FROM THE INPUT"}, bars, rec{"REC"}, clear{"CLEAR"};
+  juce::TextButton mode, chan, clock{"CLOCK OUT"}, swap{"SWAP INPUTS"}, freak{"INPUT ON"}, bars, rec{"REC"}, clear{"CLEAR"};
   juce::Slider gainA, gainB, level;
   juce::Rectangle<int> area[3], meterA, meterB, wheel;
   float pa = 0.0f, pb = 0.0f, pos = 0.0f;

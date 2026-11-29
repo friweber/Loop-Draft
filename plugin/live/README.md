@@ -18,7 +18,7 @@ through the same pedals as everything else. See the Loop Master README for all o
 
 ## Wiring
 
-1. TD-3 audio out into **input 1** of the audio interface, MiniFreak into **input 2** (INPUTS SWAPPED turns that round).
+1. TD-3 audio out into **input 1** of the audio interface, MiniFreak into **input 2** (SWAP INPUTS turns that round).
 2. MIDI from the computer to the TD-3: the interface's MIDI out into the TD-3's MIDI in, or the TD-3 by USB.
 3. In the app: `Options > Audio/MIDI Settings`. Choose the interface for input and output, a small buffer (128 or
    less), and the **MIDI output** that leads to the TD-3. Switch off "mute audio input" in the Options menu.
@@ -36,7 +36,7 @@ the TD-3. How that is done differs from DAW to DAW; the app is the simpler way.
   - **OWN PATTERNS**: the TD-3 plays what is programmed on it; Loop Live only sends clock, start and stop.
   - **TD-3 OFF**: track 1 is an ordinary Loop Master synth.
 - **CLOCK OUT**: MIDI clock, start and stop for everything on the cable.
-- **MiniFreak / FROM THE INPUT**: track 4 takes the input. Off: an ordinary synth.
+- **MiniFreak / INPUT ON**: track 4 takes the input. Off: an ordinary synth.
 - **LOOPER**: set 1, 2, 4 or 8 bars. REC waits for the next bar line, records that many bars of the MiniFreak and
   plays them round; ADD lays more on top; CLEAR empties it. The loop sits before the track's pedals, so turning a
   pedal changes the loop too.
