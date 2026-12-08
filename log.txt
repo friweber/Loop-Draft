@@ -1,0 +1,40 @@
+2026-12-08 19:58:30.937 A  LoopDraft[24493:11df3] (RunningBoardServices) didChangeInheritances
+2026-12-08 19:58:30.939 Df LoopDraft[24493:11dec] [com.apple.UIKit:EventDeferring] [0x105e25030] Scene target of event deferring environments did update: scene: 0x104d6e030; current systemShellManagesKeyboardFocus: 1; systemShellManagesKeyboardFocusForScene: 1; eligibleForRecordRemoval: 1;
+2026-12-08 19:58:30.939 Df LoopDraft[24493:11dec] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x104d6e030; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.loopdraft.app-default
+2026-12-08 19:58:30.940 Df LoopDraft[24493:11dec] [com.apple.Accessibility:AXCommon] Read Per-App on Init: Smart invert = (null)
+2026-12-08 19:58:30.941 A  LoopDraft[24493:11df3] (RunningBoardServices) didChangeInheritances
+2026-12-08 19:58:30.945 Df LoopDraft[24493:11dec] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x104d6e030> (42AA6FC2-834C-4885-822A-E753D6E002BF)
+2026-12-08 19:58:30.948 Df LoopDraft[24493:11dec] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:com.loopdraft.app-default  persistentID: 42AA6FC2-834C-4885-822A-E753D6E002BF
+2026-12-08 19:58:30.948 Df LoopDraft[24493:11dec] [com.apple.UIKit:Application] Deactivation reason removed: 12; deactivation reasons: 4128 -> 32; animating application lifecycle event: 1
+2026-12-08 19:58:30.948 Df LoopDraft[24493:11dec] [com.apple.KeyboardArbiter:Client] Send setDeactivating: N (-DeactivationReason:SuspendedEventsOnly)
+2026-12-08 19:58:30.948 Df LoopDraft[24493:11dec] [com.apple.UIKit:Application] Deactivation reason removed: 5; deactivation reasons: 32 -> 0; animating application lifecycle event: 0
+2026-12-08 19:58:30.949 Df LoopDraft[24493:11dec] [com.apple.KeyboardArbiter:Client] startConnection
+2026-12-08 19:58:30.950 Df LoopDraft[24493:11dec] [com.apple.xpc:connection] [0x10be32580] activating connection: mach=true listener=false peer=false name=com.apple.UIKit.KeyboardManagement.hosted
+2026-12-08 19:58:30.992 Df LoopDraft[24493:11dec] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:com.loopdraft.app-default  persistentID: 42AA6FC2-834C-4885-822A-E753D6E002BF
+2026-12-08 19:58:30.992 Df LoopDraft[24493:11dec] [com.apple.UIKit:InterfaceStyle] Scene did update interface style to 1, <UIWindowScene: 0x104d6e030> (42AA6FC2-834C-4885-822A-E753D6E002BF)
+2026-12-08 19:58:30.992 Df LoopDraft[24493:11dec] [com.apple.UIKit:InterfaceStyle] Push traits update to screen for new style 1, <UIWindowScene: 0x104d6e030> (42AA6FC2-834C-4885-822A-E753D6E002BF)
+2026-12-08 19:58:30.993 Df LoopDraft[24493:11dec] [com.apple.KeyboardArbiter:Client] handleKeyboardChange: set currentKeyboard:N (wasKeyboard:N)
+2026-12-08 19:58:31.007 Df LoopDraft[24493:11dec] [com.apple.UIKit:KeyboardSceneDelegate] forceReloadInputViews
+2026-12-08 19:58:31.007 Df LoopDraft[24493:11dec] [com.apple.UIKit:KeyboardSceneDelegate] Reloading input views for key-window scene responder: <(null): 0x0; > force:Y
+2026-12-08 19:58:31.008 Df LoopDraft[24493:11dec] [com.apple.UIKit:KeyboardArbiterClientLog] isWritingToolsHandlingKeyboardTracking:Y (WT ready:Y, Arbiter ready:Y)
+2026-12-08 19:58:31.063 Df LoopDraft[24493:11dec] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:com.loopdraft.app-default] Sending action(s) in update: <_UIOrientationRequestAction: 0x5fad0000>
+2026-12-08 19:58:31.165 Df LoopDraft[24493:11dec] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:com.loopdraft.app-default  persistentID: 42AA6FC2-834C-4885-822A-E753D6E002BF
+2026-12-08 19:58:31.165 Df LoopDraft[24493:11dec] [com.apple.UIKit:InterfaceStyle] Scene did update interface style to 2, <UIWindowScene: 0x104d6e030> (42AA6FC2-834C-4885-822A-E753D6E002BF)
+2026-12-08 19:58:31.165 Df LoopDraft[24493:11dec] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x104d6e030> (42AA6FC2-834C-4885-822A-E753D6E002BF)
+2026-12-08 19:58:31.175 A  LoopDraft[24493:11df2] (RunningBoardServices) didChangeInheritances
+2026-12-08 19:58:31.272 Df LoopDraft[24493:11dec] [com.apple.UIKit:InterfaceStyle] Push traits update to screen for new style 2, <UIWindowScene: 0x104d6e030> (42AA6FC2-834C-4885-822A-E753D6E002BF)
+2026-12-08 19:58:31.272 Df LoopDraft[24493:11dec] [com.apple.UIKit:Orientation] <UIWindowScene: 0x104d6e030> (42AA6FC2-834C-4885-822A-E753D6E002BF) Scene will change interface orientation: landscapeRight (3)
+2026-12-08 19:58:31.508 Df LoopDraft[24493:11dec] [com.apple.UIKit:InterfaceStyle] Should send trait collection or coordinate space update, interface style 2 -> 2, <UIWindowScene: 0x104d6e030> (42AA6FC2-834C-4885-822A-E753D6E002BF)
+2026-12-08 19:58:31.553 Df LoopDraft[24493:11dec] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:com.loopdraft.app-default  persistentID: 42AA6FC2-834C-4885-822A-E753D6E002BF
+2026-12-08 19:58:31.553 Df LoopDraft[24493:11dec] [com.apple.UIKit:InterfaceStyle] Scene did update interface style to 1, <UIWindowScene: 0x104d6e030> (42AA6FC2-834C-4885-822A-E753D6E002BF)
+2026-12-08 19:58:31.554 Df LoopDraft[24493:11dec] [com.apple.UIKit:InterfaceStyle] Push traits update to screen for new style 1, <UIWindowScene: 0x104d6e030> (42AA6FC2-834C-4885-822A-E753D6E002BF)
+2026-12-08 19:58:31.767 Df LoopDraft[24493:11dec] [com.apple.FrontBoard:SceneClient] [(FBSceneManager):sceneID:com.loopdraft.app-default] Sending action(s) in update: <_UIOrientationRequestAction: 0x5fad0001>
+2026-12-08 19:58:31.881 Df LoopDraft[24493:11dec] [com.apple.UIKit:EventEnvironment] Enqueuing clear events of window: <_UIWindowSceneUserInterfaceStyleAnimationSnapshotWindow: 0x105d91000>; contextId: 0x1D58C75F
+2026-12-08 19:58:31.882 Df LoopDraft[24493:11dec] [com.apple.UIKit:EventEnvironment] Performing clear events of window: <_UIWindowSceneUserInterfaceStyleAnimationSnapshotWindow: 0x105d91000>; contextId: 0x0
+2026-12-08 19:58:44.202 Df LoopDraft[24493:11dec] [com.apple.app_launch_measurement:General] Bailing responsive launch check as reached maximum count
+2026-12-08 19:58:44.208 Df LoopDraft[24493:11dec] [com.apple.network:activity] <nw_activity 50:1 [04BD2B32-64C6-4D43-A464-62FA92C8870B] (global parent) (reporting strategy default) complete (reason failure)> complete with reason 3 (failure), duration 20388ms
+2026-12-08 19:58:44.208 Df LoopDraft[24493:11dec] [com.apple.network:activity] <nw_activity 50:2 [56770F49-661C-4CF4-AE12-0B20C2873D6A] (reporting strategy default) complete (reason failure)> complete with reason 3 (failure), duration 20388ms
+2026-12-08 19:58:44.208 Df LoopDraft[24493:11dec] [com.apple.network:activity] Unsetting the global parent activity <nw_activity 50:1 [04BD2B32-64C6-4D43-A464-62FA92C8870B] (global parent) (reporting strategy default) complete (reason failure)>
+2026-12-08 19:58:44.208 Df LoopDraft[24493:11dec] [com.apple.network:activity] Unset the global parent activity
+2026-12-08 19:58:44.208 Df LoopDraft[24493:11dec] [com.apple.app_launch_measurement:ApplicationLaunch] alm_release_pageins_recording_assertion: releasing pageins recording assertion
+2026-12-08 19:58:44.244 Df LoopDraft[24493:11dec] [com.apple.app_launch_measurement:General] Bailing responsive launch check as reached maximum count
