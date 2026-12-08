@@ -1,0 +1,157 @@
+starting with the Warehouse 303 preset (first start, earlier project kept=0)
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+selftest export midi=true wav=true share=true
+selftest playing=true step=4 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), out 97 ms, load 1% peak 48%, dropouts 0
+selftest playing=true step=7 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 4360 (91 ms), out 161 ms, load 2% peak 13%, dropouts 1
+selftest playing=true step=11 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 4360 (91 ms), out 167 ms, load 2% peak 9%, dropouts 1
+selftest playing=true step=14 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 4360 (91 ms), out 147 ms, load 4% peak 88%, dropouts 1
+selftest playing=true step=1 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 4360 (91 ms), out 127 ms, load 13% peak 521%, dropouts 1
+selftest playing=true step=4 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 4360 (91 ms), out -4 ms, load 9% peak 24%, dropouts 1
+selftest playing=true step=7 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 4360 (91 ms), out 141 ms, load 6% peak 16%, dropouts 1
+first frame after 3535 ms
+selftest playing=true step=11 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 4360 (91 ms), out 157 ms, load 4% peak 10%, dropouts 1
+selftest playing=true step=14 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 4360 (91 ms), out 164 ms, load 3% peak 3%, dropouts 1
+selftest playing=true step=2 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 4360 (91 ms), out 175 ms, load 2% peak 11%, dropouts 1
+selftest playing=true step=6 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 4360 (91 ms), out 171 ms, load 4% peak 63%, dropouts 1
+selftest playing=true step=9 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 4360 (91 ms), out 163 ms, load 3% peak 5%, dropouts 1
+project restored
+boot audio=true bpm=131 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+first frame after 2948 ms
+project restored
+boot audio=true bpm=131 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+first frame after 2168 ms
+project restored
+boot audio=true bpm=131 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+first frame after 2206 ms
+project restored
+boot audio=true bpm=131 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+first frame after 1955 ms
+project restored
+boot audio=true bpm=131 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+first frame after 2024 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=4 ownBreak=false
+first frame after 2161 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=4 ownBreak=false
+first frame after 1856 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=4 ownBreak=false
+first frame after 2598 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=4 ownBreak=false
+first frame after 2140 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=4 ownBreak=false
+first frame after 2207 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=4 ownBreak=false
+kit bounce ok=true
+first frame after 2033 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=4 ownBreak=true
+first frame after 1147 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=4 ownBreak=true
+first frame after 1358 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+kit back in slicer ownBreak=true
+first frame after 1194 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+project reopened mode=3 list=1 msg=Opened "CI test". UNDO goes back to what was open before.
+first frame after 1133 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+first frame after 1410 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+first frame after 2269 ms
+lib items=132 bad=0 groove=[Loaded "Rolling Acid 136". UNDO takes it back.] own=[Loaded "CI bass". UNDO takes it back.] bpm=136
+project restored
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+autopick bass=23,81 drums=62 msg=Cutoff is already automated here.
+first frame after 1348 ms
+project restored
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+autopick bass=23,81 drums=62 msg=Cutoff is already automated here.
+first frame after 1635 ms
+project restored
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+dsyn engine=5 pad0=true
+first frame after 1347 ms
+project restored
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+dsyn after restart engine=5 pad0=true
+first frame after 1343 ms
+project restored
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+first frame after 1528 ms
+project restored
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+first frame after 1128 ms
+project restored
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+first frame after 1219 ms
+project restored
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+first frame after 1260 ms
+project restored
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+first frame after 1351 ms
+project restored
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+first frame after 1353 ms
+project restored
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+first frame after 1573 ms
+project restored
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+first frame after 2303 ms
+project restored
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+first frame after 1964 ms
