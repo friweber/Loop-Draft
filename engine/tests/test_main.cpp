@@ -1664,6 +1664,48 @@ static void testOutsideInstruments() {
   e.setExternal(0, nullptr); e.setMidiOut(0, false);
 }
 
+static void testRecordingToNotes() {
+  const double sr = 48000.0;
+  Session a(sr);
+  const Project& p = a.project();
+  const double stepLen = sr * 60.0 / double(p.bpm) / 4.0;
+  // a bass line as a plucked string would play it: (step, length, midi note, loud, struck)
+  struct Play { int step, len, midi; bool loud, struck; };
+  const int rootMidi = 28 + ((p.root - 4) % 12 + 12) % 12;      // the project's root, somewhere on a bass's lowest string
+  const std::vector<Play> line = {{0, 2, rootMidi, true, true}, {2, 1, rootMidi, false, true}, {4, 2, rootMidi + 12, false, true}, {6, 2, rootMidi + 7, false, false},
+                                  {10, 1, rootMidi, false, true}, {12, 4, rootMidi + 12, true, true}, {16, 3, rootMidi + 7, false, true}, {24, 2, rootMidi, false, true}};
+  const size_t lead = 9000;                                    // some silence before the first note
+  std::vector<float> rec(lead + size_t(stepLen * 34.0), 0.0f);
+  double phase = 0.0;
+  for (size_t k = 0; k < line.size(); ++k) {
+    const Play& pl = line[k];
+    const double hz = 440.0 * std::pow(2.0, double(pl.midi - 69) / 12.0);
+    const bool into = k + 1 < line.size() && !line[k + 1].struck;       // the next note is slid into: this one rings right up to it
+    const size_t from = lead + size_t(double(pl.step) * stepLen), n = size_t(double(pl.len) * stepLen * (into ? 1.0 : 0.97));
+    for (size_t i = 0; i < n && from + i < rec.size(); ++i) {
+      const double t = double(i) / sr;
+      const double env = pl.struck ? std::exp(-t * 2.5) * std::min(1.0, t * 400.0) : std::exp(-(t + 0.12) * 2.5);
+      phase += 6.283185307 * hz / sr;
+      rec[from + i] += float((pl.loud ? 0.5 : 0.25) * env * (std::sin(phase) + 0.4 * std::sin(2.0 * phase) + 0.2 * std::sin(3.0 * phase)));
+    }
+  }
+  for (size_t i = 0; i < rec.size(); ++i) rec[i] += 0.0008f * float(std::sin(double(i) * 0.0065));   // a little hum
+  SynthPattern pat;
+  const HeardNotes h = audioToNotes(rec.data(), rec.size(), sr, p, 0, pat);
+  std::printf("      heard %d notes over %d bars, MIDI %d to %d, %d slides, %d accents\n", h.notes, h.bars, h.lowest, h.highest, h.slides, h.accents);
+  CHECK_EQ(h.notes, int(line.size()));
+  CHECK_EQ(h.bars, 2);
+  CHECK_EQ(h.lowest, rootMidi); CHECK_EQ(h.highest, rootMidi + 12);
+  CHECK(h.slides == 1 && h.accents >= 1 && h.accents <= 3);
+  bool right = pat.count == int(line.size());
+  for (int i = 0; right && i < pat.count; ++i)
+    right = int(pat.notes[i].step) == line[size_t(i)].step && int(pat.notes[i].degree) == midiToDegree(p, 0, line[size_t(i)].midi) && std::abs(int(pat.notes[i].len) - line[size_t(i)].len) <= 1;
+  CHECK(right);
+  CHECK(pat.count > 3 && (pat.notes[3].flags & kNoteSlide) != 0);
+  std::vector<float> silence(48000, 0.0f);
+  CHECK_EQ(audioToNotes(silence.data(), silence.size(), sr, p, 0, pat).notes, 0);
+}
+
 static void testLfos() {
   const double sr = 48000.0;
   const int block = 256;
@@ -2244,6 +2286,7 @@ int main() {
     {"the stompbox collection", testPedalCollection},
     {"grooves, bar loop, knob movements, song with a host, preview", testGroovesLanesLoopAndPreview},
     {"three LFOs on knobs of your choice", testLfos},
+    {"a recorded bass line becomes notes", testRecordingToNotes},
     {"a synth track played by an instrument outside: MIDI out, sound in", testOutsideInstruments},
     {"a pedal board for sound from outside; amp, cab and tone control", testPedalChain},
   };

@@ -30,6 +30,15 @@ bool applyContent(const std::string& json, Project& p, const ContentTarget& targ
 // The scale degree a synth track would play nearest to a MIDI note, in the project's key.
 int midiToDegree(const Project& p, int synth, int midi);
 
+// A recording of one instrument playing one note at a time (a bass guitar, a voice, a synth line) as a note pattern.
+// The recording is read at the project's tempo, and its first note is taken as the first beat of bar 1. Every
+// sixteenth is listened to: is something sounding, at which pitch, was the string struck again. Notes are moved
+// to the nearest notes of the project's scale; a loud note becomes an accent, a new pitch without a new attack
+// (a hammer-on, a slide) a slide. Returns the number of notes; bars: how long the pattern is; lowest/highest: the
+// MIDI notes that were heard (before the scale), for the message.
+struct HeardNotes { int notes = 0, bars = 1, lowest = 0, highest = 0, slides = 0, accents = 0; bool cut = false; };
+HeardNotes audioToNotes(const float* mono, size_t frames, double rate, const Project& p, int synth, SynthPattern& out);
+
 // Only reads the header (kind, name, style) and checks the whole file against an empty project.
 bool checkContent(const std::string& json, std::string& error, ContentInfo* info = nullptr);
 

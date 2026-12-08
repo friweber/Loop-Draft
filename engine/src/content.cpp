@@ -778,3 +778,116 @@ std::string grooveToJson(const Project& p, int scene, const std::string& name, c
 }
 
 }  // namespace ld
+
+// ---- a recording as notes ----
+
+namespace ld {
+namespace {
+// The pitch in one stretch of sound, in Hz, or 0: the strongest repeat between 27 Hz and 1 kHz.
+float pitchOf(const float* x, int n, double rate, float& clarity) {
+  clarity = 0.0f;
+  const int minLag = int(rate / 1000.0), maxLag = std::min(n / 2, int(rate / 27.0));
+  if (maxLag <= minLag + 2) return 0.0f;
+  const int win = n - maxLag;
+  std::vector<float> nsdf(size_t(maxLag + 2), 0.0f);
+  float best = 0.0f;
+  for (int lag = minLag - 1; lag <= maxLag + 1; ++lag) {
+    double ac = 0.0, m = 0.0;
+    for (int i = 0; i < win; i += 2) { ac += double(x[i]) * double(x[i + lag]); m += double(x[i]) * double(x[i]) + double(x[i + lag]) * double(x[i + lag]); }
+    nsdf[size_t(lag)] = m > 1e-12 ? float(2.0 * ac / m) : 0.0f;
+    if (lag >= minLag && lag <= maxLag && nsdf[size_t(lag)] > best) best = nsdf[size_t(lag)];
+  }
+  if (best < 0.5f) return 0.0f;
+  bool below = false;
+  for (int lag = minLag; lag <= maxLag; ++lag) {
+    const float v = nsdf[size_t(lag)];
+    if (v < 0.0f) below = true;
+    if (below && v > best * 0.88f && v >= nsdf[size_t(lag - 1)] && v >= nsdf[size_t(lag + 1)]) {
+      const float a = nsdf[size_t(lag - 1)], c = nsdf[size_t(lag + 1)], d = a - 2.0f * v + c;
+      const float shift = std::fabs(d) > 1e-9f ? 0.5f * (a - c) / d : 0.0f;
+      clarity = v;
+      return float(rate) / (float(lag) + (shift < -1.0f ? -1.0f : (shift > 1.0f ? 1.0f : shift)));
+    }
+  }
+  return 0.0f;
+}
+double rmsOf(const float* x, int n) { double s = 0.0; for (int i = 0; i < n; ++i) s += double(x[i]) * double(x[i]); return n > 0 ? std::sqrt(s / double(n)) : 0.0; }
+}  // namespace
+
+HeardNotes audioToNotes(const float* mono, size_t frames, double rate, const Project& p, int synth, SynthPattern& out) {
+  HeardNotes h;
+  out = SynthPattern();
+  if (!mono || frames < 2048 || rate < 8000.0 || synth < 0 || synth >= kNumSynths) return h;
+  const double stepLen = rate * 60.0 / double(p.bpm > 20.0f ? p.bpm : 120.0f) / 4.0;
+  // how loud the recording gets, and where its first note begins
+  double peak = 0.0;
+  const int hop = int(rate / 200.0);                           // 5 ms
+  for (size_t at = 0; at + size_t(hop) <= frames; at += size_t(hop)) peak = std::max(peak, rmsOf(mono + at, hop));
+  if (peak < 1e-4) return h;
+  const double floorLevel = peak * 0.06;                       // 24 dB under the loudest moment: below that it is silence, hum or a ringing string
+  size_t start = 0;
+  for (size_t at = 0; at + size_t(hop) <= frames; at += size_t(hop)) if (rmsOf(mono + at, hop) > peak * 0.15) { start = at; break; }
+  const int steps = std::min(kMaxSteps, int(double(frames - start) / stepLen));
+  if (steps < 1) return h;
+  h.cut = double(frames - start) / stepLen > double(kMaxSteps) + 1.0;
+  // every sixteenth: loudness at its start and over its length, and its pitch from the part after the attack
+  std::vector<int> midi(static_cast<size_t>(steps), -1);
+  std::vector<double> level(static_cast<size_t>(steps), 0.0), head(static_cast<size_t>(steps), 0.0), tail(static_cast<size_t>(steps), 0.0);
+  const int need = int(rate * 0.085);                          // long enough for two swings of a low E
+  for (int st = 0; st < steps; ++st) {
+    const size_t a = start + size_t(double(st) * stepLen), len = size_t(stepLen);
+    if (a + len > frames) break;
+    level[size_t(st)] = rmsOf(mono + a, int(len));
+    head[size_t(st)] = rmsOf(mono + a, int(len / 3));
+    tail[size_t(st)] = rmsOf(mono + a + len * 2 / 3, int(len / 3));
+    if (level[size_t(st)] < floorLevel) continue;
+    const size_t from = a + len / 6;                           // past the pick or the finger
+    const int n = int(std::min(frames - from, size_t(std::max(need, int(len)))));
+    float clarity = 0.0f;
+    const float hz = pitchOf(mono + from, n, rate, clarity);
+    if (hz > 0.0f) midi[size_t(st)] = int(std::lround(69.0 + 12.0 * std::log2(double(hz) / 440.0)));
+  }
+  // steps into notes
+  double sum = 0.0; int voiced = 0;
+  for (int st = 0; st < steps; ++st) if (midi[size_t(st)] >= 0) { sum += level[size_t(st)]; ++voiced; }
+  if (voiced == 0) return h;
+  const double usual = sum / double(voiced);
+  int last = -1;                                               // the index in out of the note that is sounding
+  for (int st = 0; st < steps && out.count < kMaxNotes; ++st) {
+    const int m = midi[size_t(st)];
+    if (m < 0) { last = -1; continue; }
+    // Struck again? Around the start of the step the sound dips (the finger stops the string) and jumps up (the pluck),
+    // or it simply gets much louder than it was.
+    bool struck = st == 0 || midi[size_t(st - 1)] < 0 || head[size_t(st)] > tail[size_t(st - 1)] * 1.5 + floorLevel * 0.5;
+    if (!struck) {
+      const size_t edge = start + size_t(double(st) * stepLen);
+      double low = 1e9, high = 0.0;
+      for (int k = -6; k < 8; ++k) {                           // 30 ms before to 40 ms after, in 5 ms pieces
+        const size_t at = edge + size_t(k * hop);
+        if (at + size_t(hop) > frames) break;
+        const double r = rmsOf(mono + at, hop);
+        if (k < 3) low = std::min(low, r);
+        if (k >= 0 && r > high && low < 1e8) high = r;
+      }
+      struck = high > low * 2.2 + floorLevel;
+    }
+    const bool same = last >= 0 && midi[size_t(st - 1)] == m;
+    if (same && !struck && out.notes[last].len < 255) { ++out.notes[last].len; continue; }
+    Note nt;
+    nt.step = uint16_t(st);
+    nt.degree = int8_t(std::max(-21, std::min(35, midiToDegree(p, synth, m))));
+    nt.vel = level[size_t(st)] > usual * 1.35 ? 2 : 1;
+    if (last >= 0 && !struck) { nt.flags = kNoteSlide; ++h.slides; }      // a new pitch on a string that was not struck again
+    if (nt.vel == 2) ++h.accents;
+    if (h.notes == 0 || m < h.lowest) h.lowest = m;
+    if (h.notes == 0 || m > h.highest) h.highest = m;
+    last = out.count;
+    out.notes[out.count++] = nt;
+    ++h.notes;
+  }
+  int end = 0;
+  for (int i = 0; i < out.count; ++i) end = std::max(end, int(out.notes[i].step) + int(out.notes[i].len));
+  h.bars = std::max(1, std::min(kMaxBars, (end + 15) / 16));
+  return h;
+}
+}  // namespace ld

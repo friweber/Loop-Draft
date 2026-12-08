@@ -157,3 +157,20 @@ JUCE is fetched while configuring. It is dual-licensed under the AGPLv3 and the 
   or worn paint, screws, round knobs and a glowing scope; digital ones are flat with grooves, dials inside a ring of
   lights and an LCD.
 - The display on a pedal now follows its knobs, its character and its on/off switch.
+
+## New in 0.9: a recording becomes a bassline
+
+Record a line on your bass guitar (or sing it, or play it on any instrument that sounds one note at a time), save it as
+a WAV file, and Loop Master reads it as notes for a synth track:
+
+1. Set the project's **tempo** to the tempo you played at, and its key and scale to the ones you played in.
+2. SYNTH page, choose the track, PATTERNS, and in the menu at the top **My MIDI files and recordings**.
+   MIDI / WAV FOLDER... points it at the folder with the recording.
+3. Click the recording: the line at the bottom says how many notes were heard, over how many bars, from which note
+   to which. LISTEN plays them with the track's sound; A to H puts them into a groove, where the note grid edits them.
+
+How it listens: the first note counts as beat 1 of bar 1, so cut silence is no problem but play in time from there
+(a click track helps). Every sixteenth is checked for pitch, loudness and whether the string was struck again.
+A loud note becomes an accent; a new pitch without a new attack (hammer-on, slide) becomes a slide; notes are moved to
+the nearest notes of the project's scale. It hears one note at a time: chords and two strings ringing together
+confuse it. Up to 16 bars. In Loop Live the result on track 1 goes out to the TD-3 like any other bassline.

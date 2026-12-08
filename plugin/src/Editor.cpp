@@ -2,6 +2,7 @@
 // Everything that touches the session holds the processor's lock.
 #include "Editor.h"
 #include "Techno.h"
+#include <loopdraft/voices.h>
 
 namespace {
 
@@ -63,6 +64,25 @@ bool midiToScene(const juce::File& file, const ld::Project& pr, int part, ld::Sc
 }
 
 juce::String noteName(int midi) { return juce::String(kNoteNames[((midi % 12) + 12) % 12]) + juce::String(midi / 12 - 1); }
+
+// A recording of one instrument (a bass guitar, a voice, a synth line) as the notes of a synth track.
+// about: what was heard, or why nothing was.
+bool wavToScene(const juce::File& file, const ld::Project& pr, int part, ld::Scene& out, juce::String& about) {
+  if (part < 1) return false;
+  const auto smp = ld::loadWav(file.getFullPathName().toRawUTF8());
+  if (!smp || smp->frames() < 2048) { about = "This file could not be read as a WAV recording (16 or 24 bit, or float)."; return false; }
+  std::vector<float> mono(smp->l);
+  if (smp->r.size() == mono.size()) for (size_t i = 0; i < mono.size(); ++i) mono[i] = 0.5f * (mono[i] + smp->r[i]);
+  out = ld::Scene();
+  const ld::HeardNotes h = ld::audioToNotes(mono.data(), mono.size(), smp->rate, pr, part - 1, out.synth[part - 1]);
+  if (h.notes == 0) { about = "No notes were found: the recording is too quiet, or more than one note sounds at a time."; return false; }
+  out.bars = h.bars;
+  about = juce::String(h.notes) + " notes over " + juce::String(h.bars) + (h.bars == 1 ? " bar" : " bars") + " heard at " + juce::String(juce::roundToInt(pr.bpm)) + " BPM, from "
+          + noteName(h.lowest) + " to " + noteName(h.highest) + ", with " + juce::String(h.accents) + " accents and " + juce::String(h.slides) + " slides; moved to the project's scale."
+          + (h.cut ? " The recording is longer than 16 bars: the rest is left out." : "")
+          + " The first note counts as beat 1. Another tempo gives other notes: set the tempo you played at first.";
+  return true;
+}
 
 
 // One control of the project: a bar with its name and value. Controls the host can automate go through the host's
@@ -250,7 +270,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
   juce::TextButton barAdd{"+ BAR"}, barDel{"- BAR"}, barDouble{"x2"}, loopBtn{"LOOP BAR"}, recBtn{"REC KNOBS"}, browseBtn{"PATTERNS"};
 
   // the pattern browser beside the two editors: the library's grooves and .mid files from a folder
-  struct Pattern { juce::String name, about, tag; bool midi = false; juce::File file; std::shared_ptr<ld::Scene> scene; int off = -1, size = 0, energy = 0; };
+  struct Pattern { juce::String name, about, tag; bool midi = false, wav = false; float wavBpm = 0.0f; juce::File file; std::shared_ptr<ld::Scene> scene; int off = -1, size = 0, energy = 0; };
   struct PatternModel : public juce::ListBoxModel {
     Body* b = nullptr;
     int getNumRows() override { return int(b->patterns.size()); }
@@ -277,7 +297,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
   std::vector<Pattern> patterns;
   std::vector<std::shared_ptr<ld::Scene>> grooveScenes;      // one per library entry (null where it is not a groove)
   juce::ListBox patternList;
-  juce::TextButton putBtn[8], folderBtn{"MIDI FOLDER..."}, catBtn[7], setupBtn{"SET UP SOUNDS"}, buildBtn{"BUILD SONG"};
+  juce::TextButton putBtn[8], folderBtn{"MIDI / WAV FOLDER..."}, catBtn[7], setupBtn{"SET UP SOUNDS"}, buildBtn{"BUILD SONG"};
   juce::ComboBox collectionBox;
   int collection = 1, catFilter = -1;     // 0 the library's grooves, 1..10 a techno genre, 11 the starter songs, 12 the MIDI folder
   juce::Rectangle<int> browseArea;
@@ -483,7 +503,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
       addChildComponent(putBtn[i]);
     }
     folderBtn.onClick = [this] {
-      chooser = std::make_unique<juce::FileChooser>("A folder with MIDI files", juce::File(p.midiFolder));
+      chooser = std::make_unique<juce::FileChooser>("A folder with MIDI files and WAV recordings", juce::File(p.midiFolder));
       chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories, [this](const juce::FileChooser& fc) {
         const juce::File f = fc.getResult();
         if (f == juce::File()) return;
@@ -500,7 +520,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
       collectionBox.addItem("Starter songs (finished)", 12);
       collectionBox.addSeparator();
       collectionBox.addItem("Library grooves, all styles", 1);
-      collectionBox.addItem("My MIDI folder", 13);
+      collectionBox.addItem("My MIDI files and recordings", 13);
       collectionBox.setSelectedId(1 + collection, juce::dontSendNotification);
       collectionBox.onChange = [this] {
         collection = juce::jlimit(0, 12, collectionBox.getSelectedId() - 1);
@@ -865,7 +885,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     help(barPaste, "Puts the copied bar here: on DRUMS its drums, on SYNTH the notes of the track that is open.");
     help(browseBtn, "Shows or hides the list of patterns on the right.");
     help(patternList, "Patterns: a click plays one in place of the groove without changing anything; a second click stops it.");
-    help(folderBtn, "Choose a folder on your disk; its MIDI files appear in the list.");
+    help(folderBtn, "Choose a folder on your disk. Its MIDI files appear in the list, and on a synth track its WAV recordings too: a recording of one instrument (a bass guitar, say) is read as notes.");
     for (int i = 0; i < 8; ++i) help(putBtn[i], juce::String("Puts the selected pattern into groove ") + kSceneNames[i] + ".");
     help(accentBtn, "ACCENT: lit, the hits or notes you set are loud ones.");
     help(kitBox, "The drum kit: eight sounds that belong together."); help(instBox, "The synth's sound, as a ready-made instrument.");
@@ -1062,6 +1082,15 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
         pt.name = files[i].getFileNameWithoutExtension(); pt.midi = true; pt.file = files[i]; pt.tag = "MIDI file";
         patterns.push_back(pt);
       }
+      if (part > 0) {                                           // recordings: one instrument, one note at a time, read as notes
+        juce::Array<juce::File> wavs = dir.findChildFiles(juce::File::findFiles, true, "*.wav;*.WAV;*.wave");
+        wavs.sort();
+        for (int i = 0; i < wavs.size() && i < 500; ++i) {
+          Pattern pt;
+          pt.name = wavs[i].getFileNameWithoutExtension(); pt.wav = true; pt.file = wavs[i]; pt.tag = "RECORDING  -  becomes notes";
+          patterns.push_back(pt);
+        }
+      }
     }
     patternList.deselectAllRows();
     patternList.updateContent();
@@ -1072,6 +1101,16 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
   std::shared_ptr<ld::Scene> patternScene(int row) {
     if (row < 0 || row >= int(patterns.size())) return {};
     Pattern& pt = patterns[size_t(row)];
+    if (pt.wav) {                                               // a recording: its notes depend on the tempo it is read at
+      const juce::ScopedLock sl(p.lock());
+      const ld::Project& pr = p.session().project();
+      if (!pt.scene || pt.wavBpm != pr.bpm) {
+        auto sc = std::make_shared<ld::Scene>();
+        pt.wavBpm = pr.bpm;
+        pt.scene = wavToScene(pt.file, pr, patternsFor, *sc, pt.about) ? sc : nullptr;
+      }
+      return pt.scene;
+    }
     if (!pt.scene && (pt.midi || pt.off >= 0)) {
       auto sc = std::make_shared<ld::Scene>();
       const juce::ScopedLock sl(p.lock());
@@ -1083,8 +1122,10 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
   // A click selects. Only while LISTEN is lit does it also play, so nothing starts on its own.
   void rowClicked(int row) {
     if (listenOn) { listen(row); return; }
-    if (row >= 0 && row < int(patterns.size()))
+    if (row >= 0 && row < int(patterns.size())) {
+      if (patterns[size_t(row)].wav) patternScene(row);        // listen to the recording now, so the line below says what was heard
       message = patterns[size_t(row)].name + (patterns[size_t(row)].about.isNotEmpty() ? ": " + patterns[size_t(row)].about : juce::String(" is selected.")) + " LISTEN plays it; A to H puts it into a groove.";
+    }
   }
 
   // Plays the pattern in place of the groove, without changing the project. The same row again stops it.
