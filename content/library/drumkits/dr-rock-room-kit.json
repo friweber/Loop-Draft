@@ -1,0 +1,88 @@
+{
+  "kind": "drumkit",
+  "format": 1,
+  "name": "DR - Rock Room Kit",
+  "style": "rock / indie",
+  "comment": "A live kit in a room: full kick, loud snare, long toms, and the open hat rings long enough to stand in for a crash.",
+  "kit": "Lo-Fi Acoustic",
+  "hardness": 0.45,
+  "track": {
+    "level": 0.84,
+    "drive": 0.0,
+    "eqLow": 2.0,
+    "eqHigh": 2.0,
+    "delay": 0.0,
+    "reverb": 0.2,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.6,
+        "rate": 0.3
+      },
+      {
+        "type": "punch",
+        "amount": 0.45,
+        "rate": 0.6,
+        "mix": 0.6
+      }
+    ]
+  },
+  "pads": {
+    "kick": {
+      "vol": 0.96,
+      "pan": 0.0,
+      "pitch": -1,
+      "decay": 0.42,
+      "choke": 0
+    },
+    "snare": {
+      "vol": 0.96,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.36,
+      "choke": 0
+    },
+    "clap": {
+      "vol": 0.6,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.25,
+      "choke": 0
+    },
+    "ch": {
+      "vol": 0.6,
+      "pan": -0.25,
+      "pitch": 0.0,
+      "decay": 0.08,
+      "choke": 1
+    },
+    "oh": {
+      "vol": 0.62,
+      "pan": 0.25,
+      "pitch": -1,
+      "decay": 0.9,
+      "choke": 1
+    },
+    "rim": {
+      "vol": 0.7,
+      "pan": 0.1,
+      "pitch": 0.0,
+      "decay": 0.1,
+      "choke": 0
+    },
+    "tom": {
+      "vol": 0.86,
+      "pan": -0.2,
+      "pitch": -3,
+      "decay": 0.55,
+      "choke": 0
+    },
+    "perc": {
+      "vol": 0.8,
+      "pan": 0.3,
+      "pitch": -8,
+      "decay": 0.6,
+      "choke": 0
+    }
+  }
+}

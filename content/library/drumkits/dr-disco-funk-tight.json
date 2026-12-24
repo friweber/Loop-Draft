@@ -1,0 +1,108 @@
+{
+  "kind": "drumkit",
+  "format": 1,
+  "name": "DR - Disco Funk Tight",
+  "style": "disco / funk",
+  "comment": "A damped studio kit: short kick, cracking snare, bright hats, with a cowbell and a conga on the last two pads.",
+  "kit": "Lo-Fi Acoustic",
+  "hardness": 0.18,
+  "track": {
+    "level": 0.82,
+    "drive": 0.0,
+    "eqLow": 1.0,
+    "eqHigh": 3.0,
+    "delay": 0.0,
+    "reverb": 0.1,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.45,
+        "rate": 0.3
+      }
+    ]
+  },
+  "pads": {
+    "kick": {
+      "vol": 0.94,
+      "pan": 0.0,
+      "pitch": 1,
+      "decay": 0.22,
+      "choke": 0
+    },
+    "snare": {
+      "vol": 0.9,
+      "pan": 0.0,
+      "pitch": 2,
+      "decay": 0.2,
+      "choke": 0
+    },
+    "clap": {
+      "vol": 0.72,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.22,
+      "choke": 0
+    },
+    "ch": {
+      "vol": 0.62,
+      "pan": -0.2,
+      "pitch": 2,
+      "decay": 0.05,
+      "choke": 1
+    },
+    "oh": {
+      "vol": 0.58,
+      "pan": 0.2,
+      "pitch": 1,
+      "decay": 0.28,
+      "choke": 1
+    },
+    "rim": {
+      "vol": 0.7,
+      "pan": 0.15,
+      "pitch": 0.0,
+      "decay": 0.08,
+      "choke": 0
+    },
+    "tom": {
+      "vol": 0.74,
+      "pan": -0.25,
+      "pitch": 0.0,
+      "decay": 0.22,
+      "choke": 0,
+      "synth": {
+        "pitch": 230,
+        "drop": 40,
+        "dropTime": 0.03,
+        "length": 0.2,
+        "tone": 0.95,
+        "noise": 0.08,
+        "noiseFreq": 3000,
+        "fm": 0.3,
+        "fmRatio": 1.6,
+        "drive": 0.15,
+        "click": 0.35
+      }
+    },
+    "perc": {
+      "vol": 0.6,
+      "pan": 0.3,
+      "pitch": 0.0,
+      "decay": 0.24,
+      "choke": 0,
+      "synth": {
+        "pitch": 560,
+        "drop": 0,
+        "dropTime": 0.01,
+        "length": 0.22,
+        "tone": 0.9,
+        "noise": 0.05,
+        "noiseFreq": 5000,
+        "fm": 2.2,
+        "fmRatio": 1.48,
+        "drive": 0.3,
+        "click": 0.2
+      }
+    }
+  }
+}

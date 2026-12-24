@@ -1,0 +1,43 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "BS - Disco Octave Bass",
+  "style": "bass",
+  "comment": "Short and bright enough to bounce between a note and its octave all night.",
+  "engine": "subtractive",
+  "osc1": "saw",
+  "osc2": "square",
+  "detune": 4,
+  "cutoff": 1150,
+  "res": 2.5,
+  "attack": 0.002,
+  "decay": 0.24,
+  "sustain": 0.55,
+  "release": 0.05,
+  "level": 0.8,
+  "lfo": {
+    "target": "off",
+    "rate": 3.0,
+    "depth": 0.4
+  },
+  "slideTime": 0.04,
+  "warmth": 0.6,
+  "motion": 0.1,
+  "octave": -2,
+  "track": {
+    "level": 0.8,
+    "drive": 0.0,
+    "eqLow": 1.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.0,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.5,
+        "rate": 0.3,
+        "p3": 1.0
+      }
+    ]
+  }
+}

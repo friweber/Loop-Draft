@@ -1,0 +1,55 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "BS - Rock Pick Bass",
+  "style": "bass",
+  "comment": "A picked string through a tube bass amp and a big cabinet. For straight eighth notes under guitars.",
+  "engine": "pluck",
+  "cutoff": 2600,
+  "res": 1.0,
+  "attack": 0.001,
+  "decay": 0.5,
+  "sustain": 0.0,
+  "release": 0.08,
+  "level": 0.82,
+  "lfo": {
+    "target": "off",
+    "rate": 3.0,
+    "depth": 0.4
+  },
+  "pluckBright": 0.7,
+  "warmth": 0.55,
+  "motion": 0.05,
+  "octave": -1,
+  "track": {
+    "level": 0.8,
+    "drive": 0.0,
+    "eqLow": 1.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.0,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.5,
+        "rate": 0.3
+      },
+      {
+        "type": "amp2",
+        "amount": 0.45,
+        "rate": 0.5,
+        "voice": 3,
+        "p3": 0.75,
+        "p4": 0.45
+      },
+      {
+        "type": "cab",
+        "amount": 0.6,
+        "rate": 0.5,
+        "voice": 3,
+        "p3": 1.0,
+        "p4": 0.5
+      }
+    ]
+  }
+}

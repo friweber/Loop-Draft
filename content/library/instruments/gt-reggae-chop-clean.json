@@ -1,0 +1,61 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "GT - Reggae Chop Clean",
+  "style": "guitar & amps",
+  "comment": "A clean guitar cut off at once. Every note plays a chord of the scale: the off-beat 'skank'.",
+  "engine": "pluck",
+  "cutoff": 5200,
+  "res": 0.8,
+  "attack": 0.001,
+  "decay": 0.1,
+  "sustain": 0.0,
+  "release": 0.04,
+  "level": 0.76,
+  "lfo": {
+    "target": "off",
+    "rate": 3.0,
+    "depth": 0.4
+  },
+  "pluckBright": 0.55,
+  "warmth": 0.5,
+  "motion": 0.05,
+  "octave": 0,
+  "chord": true,
+  "track": {
+    "level": 0.7,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.14,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.4,
+        "rate": 0.3
+      },
+      {
+        "type": "amp",
+        "amount": 0.22,
+        "rate": 0.6,
+        "voice": 1,
+        "p3": 0.5,
+        "p4": 0.5
+      },
+      {
+        "type": "cab",
+        "amount": 0.5,
+        "rate": 0.6,
+        "voice": 1,
+        "p3": 1.0
+      },
+      {
+        "type": "reverb",
+        "amount": 0.3,
+        "rate": 0.4,
+        "mix": 0.2
+      }
+    ]
+  }
+}

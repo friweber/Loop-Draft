@@ -1,0 +1,103 @@
+{
+  "kind": "drumkit",
+  "format": 1,
+  "name": "DR - Boom Bap Crate",
+  "style": "boom bap / hip-hop",
+  "comment": "A dusty acoustic kit pitched down a little and pressed onto tape: thick kick, cracking snare, short hats.",
+  "kit": "Lo-Fi Acoustic",
+  "hardness": 0.42,
+  "track": {
+    "level": 0.84,
+    "drive": 0.0,
+    "eqLow": 2.0,
+    "eqHigh": -1.0,
+    "delay": 0.0,
+    "reverb": 0.08,
+    "fx": [
+      {
+        "type": "lofi",
+        "amount": 0.18,
+        "rate": 0.55,
+        "voice": 2,
+        "p3": 0.45,
+        "p4": 0.2
+      },
+      {
+        "type": "compressor",
+        "amount": 0.55,
+        "rate": 0.3
+      }
+    ]
+  },
+  "pads": {
+    "kick": {
+      "vol": 0.96,
+      "pan": 0.0,
+      "pitch": -2,
+      "decay": 0.36,
+      "choke": 0
+    },
+    "snare": {
+      "vol": 0.92,
+      "pan": 0.0,
+      "pitch": -1,
+      "decay": 0.3,
+      "choke": 0
+    },
+    "clap": {
+      "vol": 0.7,
+      "pan": 0.0,
+      "pitch": -2,
+      "decay": 0.25,
+      "choke": 0
+    },
+    "ch": {
+      "vol": 0.72,
+      "pan": -0.2,
+      "pitch": 0.0,
+      "decay": 0.06,
+      "choke": 1
+    },
+    "oh": {
+      "vol": 0.6,
+      "pan": 0.2,
+      "pitch": 0.0,
+      "decay": 0.25,
+      "choke": 1
+    },
+    "rim": {
+      "vol": 0.72,
+      "pan": 0.15,
+      "pitch": 0.0,
+      "decay": 0.1,
+      "choke": 0
+    },
+    "tom": {
+      "vol": 0.78,
+      "pan": 0.0,
+      "pitch": -3,
+      "decay": 0.4,
+      "choke": 0
+    },
+    "perc": {
+      "vol": 0.55,
+      "pan": -0.3,
+      "pitch": 0.0,
+      "decay": 0.12,
+      "choke": 0,
+      "synth": {
+        "pitch": 900,
+        "drop": 0,
+        "dropTime": 0.01,
+        "length": 0.1,
+        "tone": 0.04,
+        "noise": 0.96,
+        "noiseFreq": 6800,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.1,
+        "click": 0.0
+      }
+    }
+  }
+}

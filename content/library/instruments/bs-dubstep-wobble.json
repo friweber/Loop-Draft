@@ -1,0 +1,51 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "BS - Dubstep Wobble",
+  "style": "bass",
+  "comment": "A filter that opens and shuts about four times a second. Change the LFO rate to change the wobble; hold long notes.",
+  "engine": "subtractive",
+  "osc1": "saw",
+  "osc2": "square",
+  "detune": 11,
+  "cutoff": 520,
+  "res": 6.5,
+  "attack": 0.004,
+  "decay": 0.5,
+  "sustain": 0.9,
+  "release": 0.08,
+  "level": 0.78,
+  "lfo": {
+    "target": "cutoff",
+    "rate": 4.67,
+    "depth": 0.85
+  },
+  "fold": 0.22,
+  "slideTime": 0.06,
+  "warmth": 0.55,
+  "motion": 0.2,
+  "octave": -1,
+  "track": {
+    "level": 0.78,
+    "drive": 0.3,
+    "eqLow": 1.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.0,
+    "fx": [
+      {
+        "type": "distortion",
+        "amount": 0.35,
+        "rate": 0.55,
+        "voice": 1,
+        "mix": 0.6,
+        "keepSub": true
+      },
+      {
+        "type": "compressor",
+        "amount": 0.5,
+        "rate": 0.3
+      }
+    ]
+  }
+}

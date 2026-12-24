@@ -1,0 +1,45 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "LD - Melodica Dub",
+  "style": "lead & acid",
+  "comment": "A reedy little keyboard you blow into, with a dub echo that answers every phrase.",
+  "engine": "subtractive",
+  "osc1": "square",
+  "osc2": "square",
+  "detune": 5,
+  "cutoff": 2300,
+  "res": 2.0,
+  "attack": 0.03,
+  "decay": 0.3,
+  "sustain": 0.85,
+  "release": 0.1,
+  "level": 0.7,
+  "lfo": {
+    "target": "volume",
+    "rate": 5.0,
+    "depth": 0.12
+  },
+  "warmth": 0.55,
+  "motion": 0.15,
+  "octave": 0,
+  "track": {
+    "level": 0.7,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.16,
+    "fx": [
+      {
+        "type": "dubdelay",
+        "amount": 0.4,
+        "rate": 0.55,
+        "p3": 0.5,
+        "p4": 0.45,
+        "mix": 0.35,
+        "sync": true
+      }
+    ]
+  }
+}

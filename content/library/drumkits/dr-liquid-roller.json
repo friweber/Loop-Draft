@@ -1,0 +1,127 @@
+{
+  "kind": "drumkit",
+  "format": 1,
+  "name": "DR - Liquid Roller",
+  "style": "liquid drum & bass",
+  "comment": "Clean and quick for 174 BPM: a short kick with a clear front, a crisp snare with body, light hats, a soft ride.",
+  "kit": "909 Punch",
+  "hardness": 0.2,
+  "track": {
+    "level": 0.84,
+    "drive": 0.0,
+    "eqLow": 1.5,
+    "eqHigh": 2.5,
+    "delay": 0.0,
+    "reverb": 0.12,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.5,
+        "rate": 0.3
+      },
+      {
+        "type": "punch",
+        "amount": 0.4,
+        "rate": 0.45,
+        "mix": 0.5
+      }
+    ]
+  },
+  "pads": {
+    "kick": {
+      "vol": 0.95,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.24,
+      "choke": 0,
+      "synth": {
+        "pitch": 62,
+        "drop": 180,
+        "dropTime": 0.018,
+        "length": 0.22,
+        "tone": 0.95,
+        "noise": 0.05,
+        "noiseFreq": 3000,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.3,
+        "click": 0.6
+      }
+    },
+    "snare": {
+      "vol": 0.94,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.24,
+      "choke": 0,
+      "synth": {
+        "pitch": 225,
+        "drop": 70,
+        "dropTime": 0.012,
+        "length": 0.22,
+        "tone": 0.55,
+        "noise": 0.75,
+        "noiseFreq": 5200,
+        "fm": 0.5,
+        "fmRatio": 2.3,
+        "drive": 0.3,
+        "click": 0.5
+      }
+    },
+    "clap": {
+      "vol": 0.6,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.18,
+      "choke": 0
+    },
+    "ch": {
+      "vol": 0.756,
+      "pan": -0.2,
+      "pitch": 2,
+      "decay": 0.04,
+      "choke": 1
+    },
+    "oh": {
+      "vol": 0.672,
+      "pan": 0.2,
+      "pitch": 2,
+      "decay": 0.16,
+      "choke": 1
+    },
+    "rim": {
+      "vol": 0.6,
+      "pan": 0.15,
+      "pitch": 2,
+      "decay": 0.07,
+      "choke": 0
+    },
+    "tom": {
+      "vol": 0.7,
+      "pan": -0.2,
+      "pitch": 0.0,
+      "decay": 0.25,
+      "choke": 0
+    },
+    "perc": {
+      "vol": 0.63,
+      "pan": 0.3,
+      "pitch": 0.0,
+      "decay": 0.5,
+      "choke": 0,
+      "synth": {
+        "pitch": 460,
+        "drop": 0,
+        "dropTime": 0.01,
+        "length": 0.45,
+        "tone": 0.3,
+        "noise": 0.55,
+        "noiseFreq": 9000,
+        "fm": 3.8,
+        "fmRatio": 3.4,
+        "drive": 0.05,
+        "click": 0.1
+      }
+    }
+  }
+}

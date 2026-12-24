@@ -1,0 +1,45 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "PL - Marimba Wood",
+  "style": "pluck & arp",
+  "comment": "A short wooden mallet note. For busy off-beat patterns in afro house and for melodies.",
+  "engine": "fm",
+  "cutoff": 4600,
+  "res": 0.8,
+  "attack": 0.001,
+  "decay": 0.35,
+  "sustain": 0.0,
+  "release": 0.25,
+  "level": 1.0,
+  "lfo": {
+    "target": "off",
+    "rate": 3.0,
+    "depth": 0.4
+  },
+  "fm": {
+    "ratio": 4.0,
+    "index": 1.6,
+    "decay": 0.06,
+    "feedback": 0.0
+  },
+  "warmth": 0.7,
+  "motion": 0.05,
+  "octave": 0,
+  "track": {
+    "level": 0.92,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.1,
+    "reverb": 0.16,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.25,
+        "rate": 0.3,
+        "p3": 0.565
+      }
+    ]
+  }
+}

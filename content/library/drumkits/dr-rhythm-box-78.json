@@ -1,0 +1,188 @@
+{
+  "kind": "drumkit",
+  "format": 1,
+  "name": "DR - Rhythm Box 78",
+  "style": "vintage drum machine",
+  "comment": "The preset rhythm box of an old home organ, all synthesized: soft thud, tick, a clave, a bongo and a cowbell.",
+  "kit": "808 Classic",
+  "hardness": 0.05,
+  "track": {
+    "level": 0.92,
+    "drive": 0.0,
+    "eqLow": 1.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.1,
+    "fx": [
+      {
+        "type": "lofi",
+        "amount": 0.1,
+        "rate": 0.35,
+        "p3": 0.25,
+        "p4": 0.15
+      }
+    ]
+  },
+  "pads": {
+    "kick": {
+      "vol": 0.94,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.24,
+      "choke": 0,
+      "synth": {
+        "pitch": 62,
+        "drop": 60,
+        "dropTime": 0.03,
+        "length": 0.22,
+        "tone": 1.0,
+        "noise": 0.0,
+        "noiseFreq": 2000,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.1,
+        "click": 0.15
+      }
+    },
+    "snare": {
+      "vol": 0.8,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.16,
+      "choke": 0,
+      "synth": {
+        "pitch": 190,
+        "drop": 20,
+        "dropTime": 0.01,
+        "length": 0.14,
+        "tone": 0.55,
+        "noise": 0.6,
+        "noiseFreq": 3800,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.1,
+        "click": 0.1
+      }
+    },
+    "clap": {
+      "vol": 0.6,
+      "pan": 0.2,
+      "pitch": 0.0,
+      "decay": 0.14,
+      "choke": 0,
+      "synth": {
+        "pitch": 900,
+        "drop": 0,
+        "dropTime": 0.01,
+        "length": 0.12,
+        "tone": 0.1,
+        "noise": 0.9,
+        "noiseFreq": 6500,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.05,
+        "click": 0.0
+      }
+    },
+    "ch": {
+      "vol": 0.72,
+      "pan": -0.2,
+      "pitch": 0.0,
+      "decay": 0.06,
+      "choke": 1,
+      "synth": {
+        "pitch": 1000,
+        "drop": 0,
+        "dropTime": 0.01,
+        "length": 0.05,
+        "tone": 0.05,
+        "noise": 0.95,
+        "noiseFreq": 9000,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.0,
+        "click": 0.0
+      }
+    },
+    "oh": {
+      "vol": 0.624,
+      "pan": 0.2,
+      "pitch": 0.0,
+      "decay": 0.26,
+      "choke": 1,
+      "synth": {
+        "pitch": 1000,
+        "drop": 0,
+        "dropTime": 0.01,
+        "length": 0.25,
+        "tone": 0.05,
+        "noise": 0.95,
+        "noiseFreq": 9000,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.0,
+        "click": 0.0
+      }
+    },
+    "rim": {
+      "vol": 0.74,
+      "pan": 0.15,
+      "pitch": 0.0,
+      "decay": 0.07,
+      "choke": 0,
+      "synth": {
+        "pitch": 760,
+        "drop": 0,
+        "dropTime": 0.005,
+        "length": 0.06,
+        "tone": 1.0,
+        "noise": 0.0,
+        "noiseFreq": 3000,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.1,
+        "click": 0.3
+      }
+    },
+    "tom": {
+      "vol": 0.76,
+      "pan": -0.2,
+      "pitch": 0.0,
+      "decay": 0.16,
+      "choke": 0,
+      "synth": {
+        "pitch": 280,
+        "drop": 40,
+        "dropTime": 0.02,
+        "length": 0.14,
+        "tone": 1.0,
+        "noise": 0.03,
+        "noiseFreq": 3000,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.1,
+        "click": 0.3
+      }
+    },
+    "perc": {
+      "vol": 0.62,
+      "pan": 0.3,
+      "pitch": 0.0,
+      "decay": 0.18,
+      "choke": 0,
+      "synth": {
+        "pitch": 540,
+        "drop": 0,
+        "dropTime": 0.01,
+        "length": 0.16,
+        "tone": 0.9,
+        "noise": 0.0,
+        "noiseFreq": 3000,
+        "fm": 1.6,
+        "fmRatio": 1.48,
+        "drive": 0.25,
+        "click": 0.1
+      }
+    }
+  }
+}

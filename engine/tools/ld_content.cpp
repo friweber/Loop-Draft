@@ -35,7 +35,7 @@ int main(int argc, char** argv) {
     }
     return bad ? 1 : 0;
   }
-  if ((cmd == "render" || cmd == "midi") && argc == 4) {
+  if ((cmd == "render" && (argc == 4 || argc == 5)) || (cmd == "midi" && argc == 4)) {
     std::string text, err;
     ld::ContentInfo info;
     if (!readFile(argv[2], text)) { std::printf("ERROR %s: cannot open\n", argv[2]); return 1; }
@@ -56,6 +56,13 @@ int main(int argc, char** argv) {
     o.songMode = false; o.scene = 0; o.tailSeconds = 1.5;
     if (info.kind == "instrument") o.soloTrack = 1;  // hear the instrument alone, playing the start project's bass line
     if (info.kind == "drumkit") o.soloTrack = 0;
+    if (argc == 5) {                                 // one track of a groove alone: to balance its parts
+      const std::string names[5] = {"drums", "bass", "lead", "syn3", "syn4"};
+      int solo = -1;
+      for (int i = 0; i < 5; ++i) if (names[i] == argv[4]) solo = i;
+      if (solo < 0) { std::printf("ERROR the track is one of: drums, bass, lead, syn3, syn4\n"); return 2; }
+      o.soloTrack = solo;
+    }
     const ld::RenderResult rr = ld::renderOffline(*p, o);
     float pk = 0;
     for (size_t i = 0; i < rr.l.size(); ++i) pk = std::fmax(pk, std::fmax(std::fabs(rr.l[i]), std::fabs(rr.r[i])));
@@ -63,6 +70,6 @@ int main(int argc, char** argv) {
     std::printf("wrote %s: %s \"%s\", %.1f s, peak %.2f\n", argv[3], info.kind.c_str(), info.name.c_str(), double(rr.l.size()) / rr.sampleRate, double(pk));
     return 0;
   }
-  std::printf("usage:\n  ld_content check <file.json>...\n  ld_content render <file.json> <out.wav>\n  ld_content midi <file.json> <out.mid>\n");
+  std::printf("usage:\n  ld_content check <file.json>...\n  ld_content render <file.json> <out.wav> [drums|bass|lead|syn3|syn4]\n  ld_content midi <file.json> <out.mid>\n");
   return 2;
 }

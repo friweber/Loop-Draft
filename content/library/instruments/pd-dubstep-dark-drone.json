@@ -1,0 +1,36 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "PD - Dubstep Dark Drone",
+  "style": "pads & vector",
+  "comment": "A low drone that slowly breathes. One held note or a fifth under everything.",
+  "engine": "subtractive",
+  "osc1": "saw",
+  "osc2": "square",
+  "detune": 9,
+  "cutoff": 360,
+  "res": 4.0,
+  "attack": 0.8,
+  "decay": 1.0,
+  "sustain": 1.0,
+  "release": 1.5,
+  "level": 0.7,
+  "lfo": {
+    "target": "cutoff",
+    "rate": 0.15,
+    "depth": 0.4
+  },
+  "fold": 0.3,
+  "warmth": 0.7,
+  "motion": 0.5,
+  "octave": -1,
+  "track": {
+    "level": 0.462,
+    "drive": 0.0,
+    "eqLow": 1.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.4,
+    "fx": []
+  }
+}

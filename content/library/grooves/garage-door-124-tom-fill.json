@@ -1,0 +1,741 @@
+{
+  "kind": "groove",
+  "format": 1,
+  "name": "Garage Door 124: Tom Fill",
+  "style": "rock / indie",
+  "comment": "From the style set \"Garage Door 124\" (Rock). Its four grooves: Verse Drive, Chorus Open, Half-Time Bridge, Tom Fill. Suggested order: A D B D C C B D.",
+  "bpm": 124,
+  "swing": 0.0,
+  "root": "E",
+  "scale": "minor",
+  "octave": 3,
+  "bars": 4,
+  "drums": {
+    "drumkit": {
+      "kit": "Lo-Fi Acoustic",
+      "hardness": 0.45,
+      "track": {
+        "level": 0.84,
+        "drive": 0.0,
+        "eqLow": 2.0,
+        "eqHigh": 2.0,
+        "delay": 0.0,
+        "reverb": 0.2,
+        "fx": [
+          {
+            "type": "compressor",
+            "amount": 0.6,
+            "rate": 0.3
+          },
+          {
+            "type": "punch",
+            "amount": 0.45,
+            "rate": 0.6,
+            "mix": 0.6
+          }
+        ]
+      },
+      "pads": {
+        "kick": {
+          "vol": 0.96,
+          "pan": 0.0,
+          "pitch": -1,
+          "decay": 0.42,
+          "choke": 0
+        },
+        "snare": {
+          "vol": 0.96,
+          "pan": 0.0,
+          "pitch": 0.0,
+          "decay": 0.36,
+          "choke": 0
+        },
+        "clap": {
+          "vol": 0.6,
+          "pan": 0.0,
+          "pitch": 0.0,
+          "decay": 0.25,
+          "choke": 0
+        },
+        "ch": {
+          "vol": 0.6,
+          "pan": -0.25,
+          "pitch": 0.0,
+          "decay": 0.08,
+          "choke": 1
+        },
+        "oh": {
+          "vol": 0.62,
+          "pan": 0.25,
+          "pitch": -1,
+          "decay": 0.9,
+          "choke": 1
+        },
+        "rim": {
+          "vol": 0.7,
+          "pan": 0.1,
+          "pitch": 0.0,
+          "decay": 0.1,
+          "choke": 0
+        },
+        "tom": {
+          "vol": 0.86,
+          "pan": -0.2,
+          "pitch": -3,
+          "decay": 0.55,
+          "choke": 0
+        },
+        "perc": {
+          "vol": 0.8,
+          "pan": 0.3,
+          "pitch": -8,
+          "decay": 0.6,
+          "choke": 0
+        }
+      }
+    },
+    "steps": {
+      "kick": "x.....x.x.......|x.....x.x.....x.|x.....x.x.......|x.....x.........",
+      "snare": "....X.......X...|....X.......X...|....X.......X...|....X...x.x.....",
+      "ch": "x.x.x.x.x.x.x.x.|x.x.x.x.x.x.x.x.|x.x.x.x.x.x.x.x.|x.x.x.x.........",
+      "tom": "................|................|................|..........x.xxxx"
+    }
+  },
+  "synths": [
+    {
+      "track": "bass",
+      "instrument": {
+        "engine": "pluck",
+        "cutoff": 2600,
+        "res": 1.0,
+        "attack": 0.001,
+        "decay": 0.5,
+        "sustain": 0.0,
+        "release": 0.08,
+        "level": 0.82,
+        "lfo": {
+          "target": "off",
+          "rate": 3.0,
+          "depth": 0.4
+        },
+        "pluckBright": 0.7,
+        "warmth": 0.55,
+        "motion": 0.05,
+        "octave": -1,
+        "track": {
+          "level": 0.8,
+          "drive": 0.0,
+          "eqLow": 1.0,
+          "eqHigh": 0.0,
+          "delay": 0.0,
+          "reverb": 0.0,
+          "fx": [
+            {
+              "type": "compressor",
+              "amount": 0.5,
+              "rate": 0.3
+            },
+            {
+              "type": "amp2",
+              "amount": 0.45,
+              "rate": 0.5,
+              "voice": 3,
+              "p3": 0.75,
+              "p4": 0.45
+            },
+            {
+              "type": "cab",
+              "amount": 0.6,
+              "rate": 0.5,
+              "voice": 3,
+              "p3": 1.0,
+              "p4": 0.5
+            }
+          ]
+        }
+      },
+      "notes": [
+        {
+          "step": 0,
+          "degree": 0,
+          "accent": true
+        },
+        {
+          "step": 2,
+          "degree": 0
+        },
+        {
+          "step": 4,
+          "degree": 0
+        },
+        {
+          "step": 6,
+          "degree": 0
+        },
+        {
+          "step": 8,
+          "degree": 0,
+          "accent": true
+        },
+        {
+          "step": 10,
+          "degree": 0
+        },
+        {
+          "step": 12,
+          "degree": 0
+        },
+        {
+          "step": 14,
+          "degree": 0
+        },
+        {
+          "step": 16,
+          "degree": -2,
+          "accent": true
+        },
+        {
+          "step": 18,
+          "degree": -2
+        },
+        {
+          "step": 20,
+          "degree": -2
+        },
+        {
+          "step": 22,
+          "degree": -2
+        },
+        {
+          "step": 24,
+          "degree": -2,
+          "accent": true
+        },
+        {
+          "step": 26,
+          "degree": -2
+        },
+        {
+          "step": 28,
+          "degree": -2
+        },
+        {
+          "step": 30,
+          "degree": -2
+        },
+        {
+          "step": 32,
+          "degree": 2,
+          "accent": true
+        },
+        {
+          "step": 34,
+          "degree": 2
+        },
+        {
+          "step": 36,
+          "degree": 2
+        },
+        {
+          "step": 38,
+          "degree": 2
+        },
+        {
+          "step": 40,
+          "degree": 2,
+          "accent": true
+        },
+        {
+          "step": 42,
+          "degree": 2
+        },
+        {
+          "step": 44,
+          "degree": 2
+        },
+        {
+          "step": 46,
+          "degree": 2
+        },
+        {
+          "step": 48,
+          "degree": -1,
+          "accent": true
+        },
+        {
+          "step": 50,
+          "degree": -1
+        },
+        {
+          "step": 52,
+          "degree": -1
+        },
+        {
+          "step": 54,
+          "degree": -1
+        },
+        {
+          "step": 56,
+          "degree": -1,
+          "accent": true
+        },
+        {
+          "step": 58,
+          "degree": -1
+        },
+        {
+          "step": 60,
+          "degree": -1
+        },
+        {
+          "step": 62,
+          "degree": -1
+        }
+      ]
+    },
+    {
+      "track": "lead",
+      "instrument": {
+        "engine": "subtractive",
+        "osc1": "saw",
+        "osc2": "square",
+        "detune": 5,
+        "cutoff": 3400,
+        "res": 1.2,
+        "attack": 0.004,
+        "decay": 0.7,
+        "sustain": 0.78,
+        "release": 0.22,
+        "level": 0.72,
+        "lfo": {
+          "target": "pitch",
+          "rate": 5.2,
+          "depth": 0.06
+        },
+        "slideTime": 0.08,
+        "warmth": 0.5,
+        "motion": 0.15,
+        "octave": 0,
+        "track": {
+          "level": 0.68,
+          "drive": 0.0,
+          "eqLow": 0.0,
+          "eqHigh": 0.0,
+          "delay": 0.1,
+          "reverb": 0.12,
+          "fx": [
+            {
+              "type": "fuzz",
+              "amount": 0.6,
+              "rate": 0.55,
+              "p3": 0.5,
+              "p4": 0.5
+            },
+            {
+              "type": "pitch",
+              "amount": 1.0,
+              "rate": 0.4,
+              "voice": 1,
+              "p3": 0.5,
+              "mix": 0.35
+            },
+            {
+              "type": "amp",
+              "amount": 0.6,
+              "rate": 0.55,
+              "voice": 3
+            },
+            {
+              "type": "cab",
+              "amount": 0.6,
+              "rate": 0.55
+            },
+            {
+              "type": "delay",
+              "amount": 0.3,
+              "rate": 0.45,
+              "voice": 1,
+              "p3": 0.35,
+              "mix": 0.25,
+              "sync": true
+            }
+          ]
+        }
+      },
+      "notes": []
+    },
+    {
+      "track": "syn3",
+      "instrument": {
+        "engine": "pluck",
+        "cutoff": 5200,
+        "res": 0.8,
+        "attack": 0.001,
+        "decay": 0.6,
+        "sustain": 0.0,
+        "release": 0.12,
+        "level": 0.72,
+        "lfo": {
+          "target": "off",
+          "rate": 3.0,
+          "depth": 0.4
+        },
+        "pluckBright": 0.7,
+        "warmth": 0.5,
+        "motion": 0.05,
+        "octave": 0,
+        "chord": true,
+        "track": {
+          "level": 0.68,
+          "drive": 0.0,
+          "eqLow": 0.0,
+          "eqHigh": 0.0,
+          "delay": 0.0,
+          "reverb": 0.08,
+          "fx": [
+            {
+              "type": "overdrive",
+              "amount": 0.5,
+              "rate": 0.55,
+              "voice": 1,
+              "p3": 0.5,
+              "p4": 0.55
+            },
+            {
+              "type": "amp",
+              "amount": 0.7,
+              "rate": 0.55,
+              "voice": 3,
+              "p3": 0.45,
+              "p4": 0.55
+            },
+            {
+              "type": "cab",
+              "amount": 0.65,
+              "rate": 0.5,
+              "p3": 0.55
+            }
+          ]
+        }
+      },
+      "notes": [
+        {
+          "step": 0,
+          "degree": 0,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 3,
+          "degree": 0,
+          "len": 3
+        },
+        {
+          "step": 6,
+          "degree": 0,
+          "len": 2
+        },
+        {
+          "step": 8,
+          "degree": 0,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 11,
+          "degree": 0,
+          "len": 3
+        },
+        {
+          "step": 14,
+          "degree": 0,
+          "len": 2
+        },
+        {
+          "step": 16,
+          "degree": -2,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 19,
+          "degree": -2,
+          "len": 3
+        },
+        {
+          "step": 22,
+          "degree": -2,
+          "len": 2
+        },
+        {
+          "step": 24,
+          "degree": -2,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 27,
+          "degree": -2,
+          "len": 3
+        },
+        {
+          "step": 30,
+          "degree": -2,
+          "len": 2
+        },
+        {
+          "step": 32,
+          "degree": 2,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 35,
+          "degree": 2,
+          "len": 3
+        },
+        {
+          "step": 38,
+          "degree": 2,
+          "len": 2
+        },
+        {
+          "step": 40,
+          "degree": 2,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 43,
+          "degree": 2,
+          "len": 3
+        },
+        {
+          "step": 46,
+          "degree": 2,
+          "len": 2
+        },
+        {
+          "step": 48,
+          "degree": -1,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 51,
+          "degree": -1,
+          "len": 3
+        },
+        {
+          "step": 54,
+          "degree": -1,
+          "len": 2
+        },
+        {
+          "step": 56,
+          "degree": -1,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 59,
+          "degree": -1,
+          "len": 3
+        },
+        {
+          "step": 62,
+          "degree": -1,
+          "len": 2
+        }
+      ]
+    },
+    {
+      "track": "syn4",
+      "instrument": {
+        "engine": "pluck",
+        "cutoff": 6500,
+        "res": 0.8,
+        "attack": 0.001,
+        "decay": 0.5,
+        "sustain": 0.0,
+        "release": 0.15,
+        "level": 0.76,
+        "lfo": {
+          "target": "off",
+          "rate": 3.0,
+          "depth": 0.4
+        },
+        "pluckBright": 0.66,
+        "warmth": 0.5,
+        "motion": 0.1,
+        "octave": 0,
+        "track": {
+          "level": 0.72,
+          "drive": 0.0,
+          "eqLow": 0.0,
+          "eqHigh": 0.0,
+          "delay": 0.0,
+          "reverb": 0.12,
+          "fx": [
+            {
+              "type": "compressor",
+              "amount": 0.4,
+              "rate": 0.3
+            },
+            {
+              "type": "amp",
+              "amount": 0.3,
+              "rate": 0.6,
+              "voice": 2,
+              "p3": 0.5,
+              "p4": 0.55
+            },
+            {
+              "type": "cab",
+              "amount": 0.5,
+              "rate": 0.6,
+              "voice": 1,
+              "p3": 0.6
+            },
+            {
+              "type": "reverb",
+              "amount": 0.3,
+              "rate": 0.45,
+              "mix": 0.22
+            }
+          ]
+        }
+      },
+      "notes": [
+        {
+          "step": 0,
+          "degree": 0
+        },
+        {
+          "step": 2,
+          "degree": 4
+        },
+        {
+          "step": 4,
+          "degree": 7
+        },
+        {
+          "step": 6,
+          "degree": 9
+        },
+        {
+          "step": 8,
+          "degree": 7
+        },
+        {
+          "step": 10,
+          "degree": 4
+        },
+        {
+          "step": 12,
+          "degree": 7
+        },
+        {
+          "step": 14,
+          "degree": 4
+        },
+        {
+          "step": 16,
+          "degree": -2
+        },
+        {
+          "step": 18,
+          "degree": 2
+        },
+        {
+          "step": 20,
+          "degree": 5
+        },
+        {
+          "step": 22,
+          "degree": 7
+        },
+        {
+          "step": 24,
+          "degree": 5
+        },
+        {
+          "step": 26,
+          "degree": 2
+        },
+        {
+          "step": 28,
+          "degree": 5
+        },
+        {
+          "step": 30,
+          "degree": 2
+        },
+        {
+          "step": 32,
+          "degree": 2
+        },
+        {
+          "step": 34,
+          "degree": 6
+        },
+        {
+          "step": 36,
+          "degree": 9
+        },
+        {
+          "step": 38,
+          "degree": 11
+        },
+        {
+          "step": 40,
+          "degree": 9
+        },
+        {
+          "step": 42,
+          "degree": 6
+        },
+        {
+          "step": 44,
+          "degree": 9
+        },
+        {
+          "step": 46,
+          "degree": 6
+        },
+        {
+          "step": 48,
+          "degree": -1
+        },
+        {
+          "step": 50,
+          "degree": 3
+        },
+        {
+          "step": 52,
+          "degree": 6
+        },
+        {
+          "step": 54,
+          "degree": 8
+        },
+        {
+          "step": 56,
+          "degree": 6
+        },
+        {
+          "step": 58,
+          "degree": 3
+        },
+        {
+          "step": 60,
+          "degree": 6
+        },
+        {
+          "step": 62,
+          "degree": 3
+        }
+      ]
+    }
+  ]
+}

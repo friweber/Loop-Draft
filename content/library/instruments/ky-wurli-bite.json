@@ -1,0 +1,50 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "KY - Wurli Bite",
+  "style": "keys & chords",
+  "comment": "A reed electric piano that barks when you hit it: more modulation, a little drive, a fast tremolo.",
+  "engine": "fm",
+  "cutoff": 2800,
+  "res": 1.0,
+  "attack": 0.002,
+  "decay": 0.8,
+  "sustain": 0.3,
+  "release": 0.2,
+  "level": 0.78,
+  "lfo": {
+    "target": "off",
+    "rate": 3.0,
+    "depth": 0.4
+  },
+  "fm": {
+    "ratio": 1.0,
+    "index": 2.3,
+    "decay": 0.25,
+    "feedback": 0.25
+  },
+  "warmth": 0.6,
+  "motion": 0.1,
+  "octave": 0,
+  "track": {
+    "level": 0.76,
+    "drive": 0.2,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.1,
+    "fx": [
+      {
+        "type": "tremolo",
+        "amount": 0.4,
+        "rate": 0.55
+      },
+      {
+        "type": "compressor",
+        "amount": 0.35,
+        "rate": 0.3,
+        "p3": 0.65
+      }
+    ]
+  }
+}

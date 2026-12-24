@@ -1,0 +1,47 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "PD - Liquid Air Pad",
+  "style": "pads & vector",
+  "comment": "A wide, slow stack of saws that opens gently. Long chords behind fast drums.",
+  "engine": "unison",
+  "osc1": "saw",
+  "detune": 22,
+  "cutoff": 2300,
+  "res": 0.8,
+  "attack": 0.5,
+  "decay": 1.0,
+  "sustain": 0.8,
+  "release": 1.2,
+  "level": 0.66,
+  "lfo": {
+    "target": "cutoff",
+    "rate": 0.2,
+    "depth": 0.25
+  },
+  "vector": {
+    "x": 0.8,
+    "y": 0.2
+  },
+  "warmth": 0.65,
+  "motion": 0.45,
+  "octave": 0,
+  "track": {
+    "level": 0.594,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 1.0,
+    "delay": 0.0,
+    "reverb": 0.4,
+    "fx": [
+      {
+        "type": "chorus",
+        "amount": 0.4,
+        "rate": 0.25,
+        "voice": 2,
+        "p3": 0.5,
+        "p4": 0.55
+      }
+    ]
+  }
+}

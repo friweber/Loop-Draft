@@ -1,0 +1,40 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "BS - Upright Jazz Walk",
+  "style": "bass",
+  "comment": "A dark plucked string that rings on: an upright bass for walking lines. Play quarter notes.",
+  "engine": "pluck",
+  "cutoff": 950,
+  "res": 1.0,
+  "attack": 0.002,
+  "decay": 0.55,
+  "sustain": 0.0,
+  "release": 0.15,
+  "level": 0.982,
+  "lfo": {
+    "target": "off",
+    "rate": 3.0,
+    "depth": 0.4
+  },
+  "pluckBright": 0.3,
+  "warmth": 0.9,
+  "motion": 0.05,
+  "octave": -1,
+  "track": {
+    "level": 0.92,
+    "drive": 0.0,
+    "eqLow": 2.0,
+    "eqHigh": -2.0,
+    "delay": 0.0,
+    "reverb": 0.08,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.35,
+        "rate": 0.3,
+        "p3": 1.0
+      }
+    ]
+  }
+}

@@ -1767,6 +1767,97 @@ static void testMidiFilesAndBatches() {
   CHECK(!a.previewing());
 }
 
+static void testGroovePartsAndLongNotes() {
+  const std::string groove = R"({ "kind": "groove", "name": "Parts", "style": "test", "bpm": 97, "root": "A", "scale": "major", "bars": 2,
+    "drums": { "kit": "909 Punch", "steps": { "kick": "x...x...x...x...", "snare": "....X.......X...|....X.......X.x." } },
+    "synths": [ { "track": "bass", "instrument": { "engine": "fm", "octave": -1 },
+                  "notes": [ { "step": 0, "degree": 0, "len": 4 }, { "step": 8, "degree": 4, "len": 2, "accent": true } ] } ] })";
+  Session a(48000.0);
+  const float bpm = a.project().bpm;
+  const Scale scale = a.project().scale;
+  const DrumEngine kit = a.project().drumEngine;
+  const SynthMode mode0 = a.project().synths[0].mode;
+  const Scene sceneA = a.project().scenes[0];
+  std::string err;
+  // the bass line of the file onto the lead track of groove D: the pitch it was written at, nothing else changes
+  a.clearScene(3);
+  CHECK_EQ(a.putContentPart(groove, 3, 1, 2, err), 2);
+  const SynthPattern& lead = a.project().scenes[3].synth[1];
+  CHECK(lead.count == 2 && lead.notes[0].step == 0 && lead.notes[0].len == 4 && lead.notes[1].step == 8 && lead.notes[1].vel == 2);
+  CHECK_EQ(degreeToMidi(a.project(), a.project().synths[1].octaveShift, lead.notes[0].degree), degreeToMidi(a.project(), -1, 0));
+  CHECK_EQ(degreeToMidi(a.project(), a.project().synths[1].octaveShift, lead.notes[1].degree), degreeToMidi(a.project(), -1, 4));
+  CHECK(a.project().bpm == bpm && a.project().scale == scale && a.project().drumEngine == kit && a.project().synths[0].mode == mode0);
+  CHECK(a.project().scenes[3].synth[0].count == 0 && a.project().scenes[3].bars == 2);
+  // its drums
+  CHECK_EQ(a.putContentPart(groove, 3, 0, 0, err), 2);
+  const DrumPattern& dr = a.project().scenes[3].drums;
+  CHECK(dr.steps[0][0] == 1 && dr.steps[0][4] == 1 && dr.steps[0][16] == 1 && dr.steps[1][4] == 2 && dr.steps[1][30] == 1 && dr.steps[1][14] == 0);
+  CHECK(a.project().drumEngine == kit);
+  // what is not there, or makes no sense
+  CHECK_EQ(a.putContentPart(groove, 3, 2, 2, err), 0);          // the file has no lead
+  CHECK_EQ(a.putContentPart(groove, 3, 1, 0, err), 0);          // notes are no drums
+  CHECK_EQ(a.putContentPart(groove, 3, 0, 1, err), 0);
+  CHECK_EQ(a.putContentPart(R"({ "kind": "instrument", "name": "x", "engine": "fm" })", 3, 1, 1, err), 0);
+  CHECK_EQ(a.putContentPart("{ not json", 3, 0, 0, err), 0);
+  CHECK(a.previewContentPart(groove, 1, 1, err) && a.previewing());
+  a.preview(nullptr);
+  CHECK(!a.previewContentPart(groove, 3, 3, err) && !a.previewing());
+  // a part with the sound it was written for: the bass line and its FM bass on the lead track, as one undo step;
+  // the notes stay as written, because the sound brings its own octave
+  {
+    Session w(48000.0);
+    const SynthMode leadWas = w.project().synths[1].mode, bassWas = w.project().synths[0].mode;
+    const DrumEngine kitWas = w.project().drumEngine;
+    w.clearScene(3);
+    const size_t undoWas = w.undoDepth();
+    CHECK_EQ(w.putContentPart(groove, 3, 1, 2, err, true), 2);
+    CHECK_EQ(w.undoDepth(), undoWas + 1);
+    CHECK(w.project().synths[1].mode == SynthMode::Fm && w.project().synths[1].octaveShift == -1 && w.project().synths[0].mode == bassWas);
+    CHECK(w.project().scenes[3].synth[1].count == 2 && w.project().scenes[3].synth[1].notes[1].degree == 4 && w.project().drumEngine == kitWas);
+    CHECK(w.undo() && w.project().synths[1].mode == leadWas && w.project().scenes[3].synth[1].count == 0);
+    // its drums with their kit; a muted drum track stays muted; nothing else of the file comes along
+    w.setParam(P_FX_MUTE, 0, 1.0f);
+    CHECK_EQ(w.putContentPart(groove, 3, 0, 0, err, true), 2);
+    CHECK(w.project().drumEngine == DrumEngine::Punch909 && w.project().fx[0].mute && w.project().synths[0].mode == bassWas);
+    CHECK(w.project().scenes[3].drums.steps[1][4] == 2);
+    // listening with its sound changes nothing in the project
+    const Project before = w.project();
+    CHECK(w.previewContentPart(groove, 1, 2, err, true) && w.previewing());
+    w.preview(nullptr);
+    CHECK(std::memcmp(&before.synths, &w.project().synths, sizeof(before.synths)) == 0 && !w.previewing());
+  }
+  // only the sounds of the file: kit and instrument change, the patterns of the open groove and the tempo stay
+  CHECK(a.importContentSounds(groove, err));
+  CHECK(a.project().synths[0].mode == SynthMode::Fm && a.project().drumEngine == DrumEngine::Punch909 && a.project().bpm == bpm);
+  CHECK(std::memcmp(&a.project().scenes[0], &sceneA, sizeof(Scene)) == 0);
+  CHECK(a.undo() && a.project().synths[0].mode == mode0 && a.project().drumEngine == kit);
+  CHECK(!a.importContentSounds("{}", err));
+  // every pedal there is can be written into a file and read back (the amps, the cabinet and the pitch shifter too)
+  for (int type = 1; type < kNumFxTypes; ++type) {
+    Session w(48000.0);
+    FxSlot fs;
+    fs.type = FxType(type); fs.amount = 0.3f; fs.rate = 0.7f; fs.p3 = 0.25f; fs.mix = 0.6f;
+    w.setFxSlotFull(1, 2, fs, true);
+    const std::string text = instrumentToJson(w.project(), 0, "Round trip");     // synth 0 is track 1
+    Session rd(48000.0);
+    std::string e2;
+    ContentTarget tg;
+    tg.synth = 2;
+    CHECK(rd.importContent(text, tg, e2));
+    CHECK_EQ(int(rd.project().fx[3].slots[2].type), type);
+    CHECK(std::fabs(rd.project().fx[3].slots[2].p3 - 0.25f) < 1e-3f && std::fabs(rd.project().fx[3].slots[2].mix - 0.6f) < 1e-3f);
+  }
+  // long notes: put one, make it longer, make it shorter
+  a.clearScene(2);
+  CHECK(a.putNote(2, 1, 4, 3, 6, false));
+  CHECK(a.project().scenes[2].synth[1].count == 1 && a.project().scenes[2].synth[1].notes[0].len == 6 && a.project().scenes[2].synth[1].notes[0].vel == 1);
+  CHECK(a.putNote(2, 1, 4, 3, 12, true));
+  CHECK(a.project().scenes[2].synth[1].count == 1 && a.project().scenes[2].synth[1].notes[0].len == 12 && a.project().scenes[2].synth[1].notes[0].vel == 2);
+  CHECK(a.putNote(2, 1, 4, 3, 0, false) && a.project().scenes[2].synth[1].notes[0].len == 1);
+  CHECK(!a.putNote(2, 9, 4, 3, 2, false) && !a.putNote(99, 1, 4, 3, 2, false));
+  CHECK(a.undo() && a.project().scenes[2].synth[1].notes[0].len == 12);
+}
+
 static void testLfos() {
   const double sr = 48000.0;
   const int block = 256;
@@ -2347,6 +2438,7 @@ int main() {
     {"the stompbox collection", testPedalCollection},
     {"grooves, bar loop, knob movements, song with a host, preview", testGroovesLanesLoopAndPreview},
     {"three LFOs on knobs of your choice", testLfos},
+    {"single parts and the sounds of a groove file, and notes of any length", testGroovePartsAndLongNotes},
     {"MIDI files as patterns, and several changes as one undo step", testMidiFilesAndBatches},
     {"a recorded bass line becomes notes", testRecordingToNotes},
     {"a synth track played by an instrument outside: MIDI out, sound in", testOutsideInstruments},

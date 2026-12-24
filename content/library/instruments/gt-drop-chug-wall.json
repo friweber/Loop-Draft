@@ -1,0 +1,63 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "GT - Drop Chug Wall",
+  "style": "guitar & amps",
+  "comment": "A down-tuned guitar, gated and scooped, through a modern high-gain amp. For palm-muted riffs on the low notes.",
+  "engine": "pluck",
+  "cutoff": 4600,
+  "res": 0.8,
+  "attack": 0.001,
+  "decay": 0.34,
+  "sustain": 0.0,
+  "release": 0.06,
+  "level": 0.72,
+  "lfo": {
+    "target": "off",
+    "rate": 3.0,
+    "depth": 0.4
+  },
+  "pluckBright": 0.76,
+  "warmth": 0.45,
+  "motion": 0.05,
+  "octave": -1,
+  "track": {
+    "level": 0.66,
+    "drive": 0.0,
+    "eqLow": 1.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.05,
+    "fx": [
+      {
+        "type": "gate",
+        "amount": 0.4,
+        "rate": 0.3,
+        "voice": 1
+      },
+      {
+        "type": "distortion",
+        "amount": 0.65,
+        "rate": 0.55,
+        "voice": 3,
+        "p3": 0.45,
+        "p4": 0.3
+      },
+      {
+        "type": "amp2",
+        "amount": 0.7,
+        "rate": 0.55,
+        "voice": 1,
+        "p3": 0.6,
+        "p4": 0.6
+      },
+      {
+        "type": "cab",
+        "amount": 0.75,
+        "rate": 0.45,
+        "p3": 1.0,
+        "p4": 0.6
+      }
+    ]
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "kind": "drumkit",
+  "format": 1,
+  "name": "DR - Trap 808 Sub",
+  "style": "trap / hip-hop",
+  "comment": "A long, sliding 808 sub for a kick, a snappy clap and tight hats that take rolls well. Tune the kick's pitch to the song's key.",
+  "kit": "808 Classic",
+  "hardness": 0.15,
+  "track": {
+    "level": 0.84,
+    "drive": 0.0,
+    "eqLow": 2.5,
+    "eqHigh": 2.0,
+    "delay": 0.0,
+    "reverb": 0.06,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.4,
+        "rate": 0.3
+      },
+      {
+        "type": "punch",
+        "amount": 0.45,
+        "rate": 0.5,
+        "mix": 0.6
+      }
+    ]
+  },
+  "pads": {
+    "kick": {
+      "vol": 0.96,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 1.5,
+      "choke": 0,
+      "synth": {
+        "pitch": 46,
+        "drop": 85,
+        "dropTime": 0.045,
+        "length": 1.35,
+        "tone": 1.0,
+        "noise": 0.0,
+        "noiseFreq": 2000,
+        "fm": 0.0,
+        "fmRatio": 1.0,
+        "drive": 0.38,
+        "click": 0.45
+      }
+    },
+    "snare": {
+      "vol": 0.84,
+      "pan": 0.0,
+      "pitch": 2,
+      "decay": 0.24,
+      "choke": 0
+    },
+    "clap": {
+      "vol": 0.9,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.3,
+      "choke": 0
+    },
+    "ch": {
+      "vol": 0.858,
+      "pan": -0.15,
+      "pitch": 3,
+      "decay": 0.05,
+      "choke": 1
+    },
+    "oh": {
+      "vol": 0.754,
+      "pan": 0.15,
+      "pitch": 2,
+      "decay": 0.32,
+      "choke": 1
+    },
+    "rim": {
+      "vol": 0.7,
+      "pan": 0.2,
+      "pitch": 1,
+      "decay": 0.12,
+      "choke": 0
+    },
+    "tom": {
+      "vol": 0.8,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.6,
+      "choke": 0,
+      "synth": {
+        "pitch": 98,
+        "drop": 70,
+        "dropTime": 0.07,
+        "length": 0.55,
+        "tone": 1.0,
+        "noise": 0.0,
+        "noiseFreq": 2000,
+        "fm": 0.0,
+        "fmRatio": 1.0,
+        "drive": 0.25,
+        "click": 0.15
+      }
+    },
+    "perc": {
+      "vol": 0.6,
+      "pan": -0.3,
+      "pitch": 5,
+      "decay": 0.14,
+      "choke": 0
+    }
+  }
+}

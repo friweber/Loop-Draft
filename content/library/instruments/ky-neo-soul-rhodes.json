@@ -1,0 +1,52 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "KY - Neo Soul Rhodes",
+  "style": "keys & chords",
+  "comment": "A soft electric piano with a slow tremolo. Play chords of four notes and let them ring.",
+  "engine": "fm",
+  "cutoff": 3400,
+  "res": 0.8,
+  "attack": 0.003,
+  "decay": 1.3,
+  "sustain": 0.25,
+  "release": 0.4,
+  "level": 0.78,
+  "lfo": {
+    "target": "volume",
+    "rate": 4.5,
+    "depth": 0.22
+  },
+  "fm": {
+    "ratio": 1.0,
+    "index": 1.2,
+    "decay": 0.5,
+    "feedback": 0.05
+  },
+  "warmth": 0.7,
+  "motion": 0.15,
+  "octave": 0,
+  "track": {
+    "level": 0.646,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.18,
+    "fx": [
+      {
+        "type": "phaser",
+        "amount": 0.3,
+        "rate": 0.2,
+        "voice": 1,
+        "p3": 0.3,
+        "p4": 0.4
+      },
+      {
+        "type": "compressor",
+        "amount": 0.3,
+        "rate": 0.3
+      }
+    ]
+  }
+}

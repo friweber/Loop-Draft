@@ -1,0 +1,60 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "GT - Clean Chime",
+  "style": "guitar & amps",
+  "comment": "A bright clean guitar through a chiming class-A amp with spring reverb. For arpeggios and picked chords.",
+  "engine": "pluck",
+  "cutoff": 6500,
+  "res": 0.8,
+  "attack": 0.001,
+  "decay": 0.5,
+  "sustain": 0.0,
+  "release": 0.15,
+  "level": 0.76,
+  "lfo": {
+    "target": "off",
+    "rate": 3.0,
+    "depth": 0.4
+  },
+  "pluckBright": 0.66,
+  "warmth": 0.5,
+  "motion": 0.1,
+  "octave": 0,
+  "track": {
+    "level": 0.72,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.12,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.4,
+        "rate": 0.3
+      },
+      {
+        "type": "amp",
+        "amount": 0.3,
+        "rate": 0.6,
+        "voice": 2,
+        "p3": 0.5,
+        "p4": 0.55
+      },
+      {
+        "type": "cab",
+        "amount": 0.5,
+        "rate": 0.6,
+        "voice": 1,
+        "p3": 0.6
+      },
+      {
+        "type": "reverb",
+        "amount": 0.3,
+        "rate": 0.45,
+        "mix": 0.22
+      }
+    ]
+  }
+}

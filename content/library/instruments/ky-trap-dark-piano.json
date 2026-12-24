@@ -1,0 +1,46 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "KY - Trap Dark Piano",
+  "style": "keys & chords",
+  "comment": "A muffled piano far away on a worn tape. For slow minor chords.",
+  "engine": "fm",
+  "cutoff": 1700,
+  "res": 0.8,
+  "attack": 0.003,
+  "decay": 1.6,
+  "sustain": 0.1,
+  "release": 0.5,
+  "level": 0.8,
+  "lfo": {
+    "target": "off",
+    "rate": 3.0,
+    "depth": 0.4
+  },
+  "fm": {
+    "ratio": 1.0,
+    "index": 1.6,
+    "decay": 0.6,
+    "feedback": 0.05
+  },
+  "warmth": 0.85,
+  "motion": 0.2,
+  "octave": 0,
+  "track": {
+    "level": 0.74,
+    "drive": 0.0,
+    "eqLow": 1.0,
+    "eqHigh": -2.0,
+    "delay": 0.0,
+    "reverb": 0.3,
+    "fx": [
+      {
+        "type": "lofi",
+        "amount": 0.3,
+        "rate": 0.6,
+        "p3": 0.3,
+        "p4": 0.25
+      }
+    ]
+  }
+}

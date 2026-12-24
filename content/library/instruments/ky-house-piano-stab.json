@@ -1,0 +1,46 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "KY - House Piano Stab",
+  "style": "keys & chords",
+  "comment": "The bright digital piano of house music. Every note plays a whole chord of the scale: tap out rhythms with one finger.",
+  "engine": "fm",
+  "cutoff": 5400,
+  "res": 0.8,
+  "attack": 0.002,
+  "decay": 0.7,
+  "sustain": 0.15,
+  "release": 0.25,
+  "level": 0.72,
+  "lfo": {
+    "target": "off",
+    "rate": 3.0,
+    "depth": 0.4
+  },
+  "fm": {
+    "ratio": 1.0,
+    "index": 2.6,
+    "decay": 0.18,
+    "feedback": 0.1
+  },
+  "warmth": 0.45,
+  "motion": 0.05,
+  "octave": 0,
+  "chord": true,
+  "track": {
+    "level": 0.74,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 1.5,
+    "delay": 0.0,
+    "reverb": 0.16,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.45,
+        "rate": 0.3,
+        "p3": 0.65
+      }
+    ]
+  }
+}

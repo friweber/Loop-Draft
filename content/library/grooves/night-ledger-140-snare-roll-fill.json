@@ -1,0 +1,449 @@
+{
+  "kind": "groove",
+  "format": 1,
+  "name": "Night Ledger 140: Snare Roll Fill",
+  "style": "trap / hip-hop",
+  "comment": "From the style set \"Night Ledger 140\" (Trap). Its four grooves: 808 Main, Bell Lift, Dark Break, Snare Roll Fill. Suggested order: A A A D B B B D C C C C B B B D.",
+  "bpm": 140,
+  "swing": 0.0,
+  "root": "F",
+  "scale": "minor",
+  "octave": 3,
+  "bars": 2,
+  "drums": {
+    "drumkit": {
+      "kit": "808 Classic",
+      "hardness": 0.15,
+      "track": {
+        "level": 0.84,
+        "drive": 0.0,
+        "eqLow": 2.5,
+        "eqHigh": 2.0,
+        "delay": 0.0,
+        "reverb": 0.06,
+        "fx": [
+          {
+            "type": "compressor",
+            "amount": 0.4,
+            "rate": 0.3
+          },
+          {
+            "type": "punch",
+            "amount": 0.45,
+            "rate": 0.5,
+            "mix": 0.6
+          }
+        ]
+      },
+      "pads": {
+        "kick": {
+          "vol": 0.96,
+          "pan": 0.0,
+          "pitch": 0.0,
+          "decay": 1.5,
+          "choke": 0,
+          "synth": {
+            "pitch": 46,
+            "drop": 85,
+            "dropTime": 0.045,
+            "length": 1.35,
+            "tone": 1.0,
+            "noise": 0.0,
+            "noiseFreq": 2000,
+            "fm": 0.0,
+            "fmRatio": 1.0,
+            "drive": 0.38,
+            "click": 0.45
+          }
+        },
+        "snare": {
+          "vol": 0.84,
+          "pan": 0.0,
+          "pitch": 2,
+          "decay": 0.24,
+          "choke": 0
+        },
+        "clap": {
+          "vol": 0.9,
+          "pan": 0.0,
+          "pitch": 0.0,
+          "decay": 0.3,
+          "choke": 0
+        },
+        "ch": {
+          "vol": 0.858,
+          "pan": -0.15,
+          "pitch": 3,
+          "decay": 0.05,
+          "choke": 1
+        },
+        "oh": {
+          "vol": 0.754,
+          "pan": 0.15,
+          "pitch": 2,
+          "decay": 0.32,
+          "choke": 1
+        },
+        "rim": {
+          "vol": 0.7,
+          "pan": 0.2,
+          "pitch": 1,
+          "decay": 0.12,
+          "choke": 0
+        },
+        "tom": {
+          "vol": 0.8,
+          "pan": 0.0,
+          "pitch": 0.0,
+          "decay": 0.6,
+          "choke": 0,
+          "synth": {
+            "pitch": 98,
+            "drop": 70,
+            "dropTime": 0.07,
+            "length": 0.55,
+            "tone": 1.0,
+            "noise": 0.0,
+            "noiseFreq": 2000,
+            "fm": 0.0,
+            "fmRatio": 1.0,
+            "drive": 0.25,
+            "click": 0.15
+          }
+        },
+        "perc": {
+          "vol": 0.6,
+          "pan": -0.3,
+          "pitch": 5,
+          "decay": 0.14,
+          "choke": 0
+        }
+      }
+    },
+    "steps": {
+      "kick": "x.........x.....|x......x........",
+      "clap": "........X.......|....X...........",
+      "snare": "................|........x.x.x.xx",
+      "ch": "x.x.x.x.x.x.3.x.|x.x.x.x.3.3.4.44",
+      "tom": "................|..............x."
+    }
+  },
+  "synths": [
+    {
+      "track": "bass",
+      "instrument": {
+        "engine": "subtractive",
+        "osc1": "sine",
+        "osc2": "sine",
+        "detune": 0,
+        "cutoff": 700,
+        "res": 0.8,
+        "attack": 0.003,
+        "decay": 1.4,
+        "sustain": 0.75,
+        "release": 0.3,
+        "level": 0.85,
+        "lfo": {
+          "target": "off",
+          "rate": 3.0,
+          "depth": 0.4
+        },
+        "fold": 0.12,
+        "slideTime": 0.13,
+        "warmth": 0.75,
+        "motion": 0.05,
+        "octave": -1,
+        "track": {
+          "level": 0.82,
+          "drive": 0.2,
+          "eqLow": 2.0,
+          "eqHigh": 0.0,
+          "delay": 0.0,
+          "reverb": 0.0,
+          "fx": [
+            {
+              "type": "compressor",
+              "amount": 0.4,
+              "rate": 0.3
+            }
+          ]
+        }
+      },
+      "notes": [
+        {
+          "step": 0,
+          "degree": 0,
+          "len": 8,
+          "accent": true
+        },
+        {
+          "step": 10,
+          "degree": 0,
+          "len": 4
+        },
+        {
+          "step": 14,
+          "degree": 3,
+          "len": 2,
+          "slide": true
+        },
+        {
+          "step": 16,
+          "degree": 0,
+          "len": 6,
+          "accent": true
+        },
+        {
+          "step": 23,
+          "degree": 0,
+          "len": 2
+        },
+        {
+          "step": 28,
+          "degree": 0,
+          "len": 4
+        }
+      ]
+    },
+    {
+      "track": "lead",
+      "instrument": {
+        "engine": "fm",
+        "cutoff": 7000,
+        "res": 0.8,
+        "attack": 0.001,
+        "decay": 0.7,
+        "sustain": 0.0,
+        "release": 0.5,
+        "level": 1.0,
+        "lfo": {
+          "target": "off",
+          "rate": 3.0,
+          "depth": 0.4
+        },
+        "fm": {
+          "ratio": 3.5,
+          "index": 3.0,
+          "decay": 0.25,
+          "feedback": 0.05
+        },
+        "warmth": 0.4,
+        "motion": 0.1,
+        "octave": 1,
+        "track": {
+          "level": 0.92,
+          "drive": 0.0,
+          "eqLow": 0.0,
+          "eqHigh": 1.0,
+          "delay": 0.24,
+          "reverb": 0.26,
+          "fx": []
+        }
+      },
+      "notes": [
+        {
+          "step": 0,
+          "degree": 7,
+          "len": 2
+        },
+        {
+          "step": 3,
+          "degree": 4
+        },
+        {
+          "step": 6,
+          "degree": 5,
+          "len": 2
+        },
+        {
+          "step": 8,
+          "degree": 4,
+          "len": 3
+        },
+        {
+          "step": 12,
+          "degree": 2,
+          "len": 2
+        },
+        {
+          "step": 14,
+          "degree": 4
+        },
+        {
+          "step": 16,
+          "degree": 7,
+          "len": 8
+        }
+      ]
+    },
+    {
+      "track": "syn3",
+      "instrument": {
+        "engine": "fm",
+        "cutoff": 1700,
+        "res": 0.8,
+        "attack": 0.003,
+        "decay": 1.6,
+        "sustain": 0.1,
+        "release": 0.5,
+        "level": 0.8,
+        "lfo": {
+          "target": "off",
+          "rate": 3.0,
+          "depth": 0.4
+        },
+        "fm": {
+          "ratio": 1.0,
+          "index": 1.6,
+          "decay": 0.6,
+          "feedback": 0.05
+        },
+        "warmth": 0.85,
+        "motion": 0.2,
+        "octave": 0,
+        "track": {
+          "level": 0.74,
+          "drive": 0.0,
+          "eqLow": 1.0,
+          "eqHigh": -2.0,
+          "delay": 0.0,
+          "reverb": 0.3,
+          "fx": [
+            {
+              "type": "lofi",
+              "amount": 0.3,
+              "rate": 0.6,
+              "p3": 0.3,
+              "p4": 0.25
+            }
+          ]
+        }
+      },
+      "notes": [
+        {
+          "step": 0,
+          "degree": 0,
+          "len": 8
+        },
+        {
+          "step": 0,
+          "degree": 2,
+          "len": 8
+        },
+        {
+          "step": 0,
+          "degree": 4,
+          "len": 8
+        },
+        {
+          "step": 8,
+          "degree": 0,
+          "len": 6
+        },
+        {
+          "step": 8,
+          "degree": 2,
+          "len": 6
+        },
+        {
+          "step": 8,
+          "degree": 4,
+          "len": 6
+        },
+        {
+          "step": 16,
+          "degree": -2,
+          "len": 8
+        },
+        {
+          "step": 16,
+          "degree": 0,
+          "len": 8
+        },
+        {
+          "step": 16,
+          "degree": 2,
+          "len": 8
+        },
+        {
+          "step": 24,
+          "degree": -1,
+          "len": 6
+        },
+        {
+          "step": 24,
+          "degree": 1,
+          "len": 6
+        },
+        {
+          "step": 24,
+          "degree": 3,
+          "len": 6
+        }
+      ]
+    },
+    {
+      "track": "syn4",
+      "instrument": {
+        "engine": "subtractive",
+        "osc1": "triangle",
+        "osc2": "sine",
+        "detune": 6,
+        "cutoff": 950,
+        "res": 1.5,
+        "attack": 0.6,
+        "decay": 1.0,
+        "sustain": 0.9,
+        "release": 1.4,
+        "level": 0.72,
+        "lfo": {
+          "target": "cutoff",
+          "rate": 0.3,
+          "depth": 0.2
+        },
+        "warmth": 0.8,
+        "motion": 0.5,
+        "octave": 0,
+        "track": {
+          "level": 0.297,
+          "drive": 0.0,
+          "eqLow": 0.0,
+          "eqHigh": -1.0,
+          "delay": 0.0,
+          "reverb": 0.45,
+          "fx": [
+            {
+              "type": "lofi",
+              "amount": 0.35,
+              "rate": 0.5,
+              "p3": 0.2,
+              "p4": 0.2
+            }
+          ]
+        }
+      },
+      "notes": [
+        {
+          "step": 0,
+          "degree": 0,
+          "len": 16
+        },
+        {
+          "step": 0,
+          "degree": 4,
+          "len": 16
+        },
+        {
+          "step": 16,
+          "degree": -2,
+          "len": 16
+        },
+        {
+          "step": 16,
+          "degree": 2,
+          "len": 16
+        }
+      ]
+    }
+  ]
+}

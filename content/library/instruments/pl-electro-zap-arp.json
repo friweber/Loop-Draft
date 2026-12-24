@@ -1,0 +1,39 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "PL - Electro Zap Arp",
+  "style": "pluck & arp",
+  "comment": "A hard digital blip with a bite at the front. For fast sixteenth-note arpeggios.",
+  "engine": "phase",
+  "osc1": "square",
+  "cutoff": 5200,
+  "res": 1.0,
+  "attack": 0.001,
+  "decay": 0.12,
+  "sustain": 0.0,
+  "release": 0.06,
+  "level": 0.958,
+  "lfo": {
+    "target": "off",
+    "rate": 3.0,
+    "depth": 0.4
+  },
+  "fm": {
+    "ratio": 3.0,
+    "index": 5.0,
+    "decay": 0.08,
+    "feedback": 0.1
+  },
+  "warmth": 0.4,
+  "motion": 0.1,
+  "octave": 0,
+  "track": {
+    "level": 0.92,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.16,
+    "reverb": 0.08,
+    "fx": []
+  }
+}

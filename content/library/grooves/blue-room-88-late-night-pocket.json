@@ -1,0 +1,615 @@
+{
+  "kind": "groove",
+  "format": 1,
+  "name": "Blue Room 88: Late Night Pocket",
+  "style": "jazz / neo soul",
+  "comment": "From the style set \"Blue Room 88\" (Neo Soul / Jazz). Its four grooves: Late Night Pocket, Vibes Head, Keys Alone, Turnaround. Suggested order: A D B D C C B D.",
+  "bpm": 88,
+  "swing": 0.3,
+  "root": "F",
+  "scale": "dorian",
+  "octave": 3,
+  "bars": 4,
+  "drums": {
+    "drumkit": {
+      "kit": "Lo-Fi Acoustic",
+      "hardness": 0.04,
+      "track": {
+        "level": 0.851,
+        "drive": 0.0,
+        "eqLow": 0.0,
+        "eqHigh": 1.0,
+        "delay": 0.0,
+        "reverb": 0.2,
+        "fx": [
+          {
+            "type": "compressor",
+            "amount": 0.25,
+            "rate": 0.3
+          }
+        ]
+      },
+      "pads": {
+        "kick": {
+          "vol": 0.806,
+          "pan": 0.0,
+          "pitch": 2,
+          "decay": 0.3,
+          "choke": 0
+        },
+        "snare": {
+          "vol": 0.78,
+          "pan": 0.0,
+          "pitch": 0.0,
+          "decay": 0.25,
+          "choke": 0,
+          "synth": {
+            "pitch": 180,
+            "drop": 20,
+            "dropTime": 0.02,
+            "length": 0.22,
+            "tone": 0.12,
+            "noise": 0.9,
+            "noiseFreq": 3200,
+            "fm": 0.0,
+            "fmRatio": 2.0,
+            "drive": 0.05,
+            "click": 0.05
+          }
+        },
+        "clap": {
+          "vol": 0.4,
+          "pan": 0.0,
+          "pitch": 0.0,
+          "decay": 0.2,
+          "choke": 0
+        },
+        "ch": {
+          "vol": 0.65,
+          "pan": -0.2,
+          "pitch": 0.0,
+          "decay": 0.05,
+          "choke": 1
+        },
+        "oh": {
+          "vol": 0.743,
+          "pan": 0.25,
+          "pitch": 0.0,
+          "decay": 1.0,
+          "choke": 0,
+          "synth": {
+            "pitch": 420,
+            "drop": 0,
+            "dropTime": 0.01,
+            "length": 0.9,
+            "tone": 0.35,
+            "noise": 0.55,
+            "noiseFreq": 8500,
+            "fm": 4.2,
+            "fmRatio": 3.4,
+            "drive": 0.1,
+            "click": 0.15
+          }
+        },
+        "rim": {
+          "vol": 0.759,
+          "pan": 0.1,
+          "pitch": 0.0,
+          "decay": 0.08,
+          "choke": 0
+        },
+        "tom": {
+          "vol": 0.78,
+          "pan": -0.2,
+          "pitch": 0.0,
+          "decay": 0.4,
+          "choke": 0
+        },
+        "perc": {
+          "vol": 0.56,
+          "pan": 0.3,
+          "pitch": 0.0,
+          "decay": 0.1,
+          "choke": 0,
+          "synth": {
+            "pitch": 900,
+            "drop": 0,
+            "dropTime": 0.01,
+            "length": 0.1,
+            "tone": 0.03,
+            "noise": 0.97,
+            "noiseFreq": 7000,
+            "fm": 0.0,
+            "fmRatio": 2.0,
+            "drive": 0.0,
+            "click": 0.0
+          }
+        }
+      }
+    },
+    "steps": {
+      "kick": "x......x..x.....|x.........x..x..",
+      "snare": "....x.......x...",
+      "ch": "....x.......x...",
+      "oh": "x...x..xx...x..x",
+      "rim": "..........x....x|.......x........"
+    }
+  },
+  "synths": [
+    {
+      "track": "bass",
+      "instrument": {
+        "engine": "pluck",
+        "cutoff": 950,
+        "res": 1.0,
+        "attack": 0.002,
+        "decay": 0.55,
+        "sustain": 0.0,
+        "release": 0.15,
+        "level": 0.982,
+        "lfo": {
+          "target": "off",
+          "rate": 3.0,
+          "depth": 0.4
+        },
+        "pluckBright": 0.3,
+        "warmth": 0.9,
+        "motion": 0.05,
+        "octave": -1,
+        "track": {
+          "level": 0.92,
+          "drive": 0.0,
+          "eqLow": 2.0,
+          "eqHigh": -2.0,
+          "delay": 0.0,
+          "reverb": 0.08,
+          "fx": [
+            {
+              "type": "compressor",
+              "amount": 0.35,
+              "rate": 0.3,
+              "p3": 1.0
+            }
+          ]
+        }
+      },
+      "notes": [
+        {
+          "step": 0,
+          "degree": 0,
+          "len": 4
+        },
+        {
+          "step": 4,
+          "degree": 2,
+          "len": 4
+        },
+        {
+          "step": 8,
+          "degree": 4,
+          "len": 4
+        },
+        {
+          "step": 12,
+          "degree": 6,
+          "len": 3
+        },
+        {
+          "step": 15,
+          "degree": 6
+        },
+        {
+          "step": 16,
+          "degree": 3,
+          "len": 4
+        },
+        {
+          "step": 20,
+          "degree": 5,
+          "len": 4
+        },
+        {
+          "step": 24,
+          "degree": 7,
+          "len": 4
+        },
+        {
+          "step": 28,
+          "degree": 5,
+          "len": 4
+        },
+        {
+          "step": 32,
+          "degree": -1,
+          "len": 4
+        },
+        {
+          "step": 36,
+          "degree": 1,
+          "len": 4
+        },
+        {
+          "step": 40,
+          "degree": 3,
+          "len": 4
+        },
+        {
+          "step": 44,
+          "degree": 1,
+          "len": 4
+        },
+        {
+          "step": 48,
+          "degree": -3,
+          "len": 4
+        },
+        {
+          "step": 52,
+          "degree": -1,
+          "len": 4
+        },
+        {
+          "step": 56,
+          "degree": 1,
+          "len": 4
+        },
+        {
+          "step": 60,
+          "degree": -1,
+          "len": 2
+        },
+        {
+          "step": 62,
+          "degree": -2,
+          "len": 2
+        }
+      ]
+    },
+    {
+      "track": "lead",
+      "instrument": {
+        "engine": "fm",
+        "cutoff": 5200,
+        "res": 0.8,
+        "attack": 0.001,
+        "decay": 1.8,
+        "sustain": 0.0,
+        "release": 1.0,
+        "level": 1.0,
+        "lfo": {
+          "target": "volume",
+          "rate": 5.0,
+          "depth": 0.3
+        },
+        "fm": {
+          "ratio": 4.0,
+          "index": 0.9,
+          "decay": 0.3,
+          "feedback": 0.0
+        },
+        "warmth": 0.6,
+        "motion": 0.1,
+        "octave": 0,
+        "track": {
+          "level": 0.92,
+          "drive": 0.0,
+          "eqLow": 0.0,
+          "eqHigh": 0.0,
+          "delay": 0.0,
+          "reverb": 0.26,
+          "fx": []
+        }
+      },
+      "notes": []
+    },
+    {
+      "track": "syn3",
+      "instrument": {
+        "engine": "fm",
+        "cutoff": 3400,
+        "res": 0.8,
+        "attack": 0.003,
+        "decay": 1.3,
+        "sustain": 0.25,
+        "release": 0.4,
+        "level": 0.78,
+        "lfo": {
+          "target": "volume",
+          "rate": 4.5,
+          "depth": 0.22
+        },
+        "fm": {
+          "ratio": 1.0,
+          "index": 1.2,
+          "decay": 0.5,
+          "feedback": 0.05
+        },
+        "warmth": 0.7,
+        "motion": 0.15,
+        "octave": 0,
+        "track": {
+          "level": 0.646,
+          "drive": 0.0,
+          "eqLow": 0.0,
+          "eqHigh": 0.0,
+          "delay": 0.0,
+          "reverb": 0.18,
+          "fx": [
+            {
+              "type": "phaser",
+              "amount": 0.3,
+              "rate": 0.2,
+              "voice": 1,
+              "p3": 0.3,
+              "p4": 0.4
+            },
+            {
+              "type": "compressor",
+              "amount": 0.3,
+              "rate": 0.3
+            }
+          ]
+        }
+      },
+      "notes": [
+        {
+          "step": 0,
+          "degree": 0,
+          "len": 6
+        },
+        {
+          "step": 0,
+          "degree": 2,
+          "len": 6
+        },
+        {
+          "step": 0,
+          "degree": 4,
+          "len": 6
+        },
+        {
+          "step": 0,
+          "degree": 6,
+          "len": 6
+        },
+        {
+          "step": 10,
+          "degree": 0,
+          "len": 3
+        },
+        {
+          "step": 10,
+          "degree": 2,
+          "len": 3
+        },
+        {
+          "step": 10,
+          "degree": 4,
+          "len": 3
+        },
+        {
+          "step": 10,
+          "degree": 6,
+          "len": 3
+        },
+        {
+          "step": 16,
+          "degree": 0,
+          "len": 6
+        },
+        {
+          "step": 16,
+          "degree": 2,
+          "len": 6
+        },
+        {
+          "step": 16,
+          "degree": 3,
+          "len": 6
+        },
+        {
+          "step": 16,
+          "degree": 5,
+          "len": 6
+        },
+        {
+          "step": 27,
+          "degree": 0,
+          "len": 4
+        },
+        {
+          "step": 27,
+          "degree": 2,
+          "len": 4
+        },
+        {
+          "step": 27,
+          "degree": 3,
+          "len": 4
+        },
+        {
+          "step": 27,
+          "degree": 5,
+          "len": 4
+        },
+        {
+          "step": 32,
+          "degree": -1,
+          "len": 8
+        },
+        {
+          "step": 32,
+          "degree": 1,
+          "len": 8
+        },
+        {
+          "step": 32,
+          "degree": 3,
+          "len": 8
+        },
+        {
+          "step": 32,
+          "degree": 5,
+          "len": 8
+        },
+        {
+          "step": 43,
+          "degree": -1,
+          "len": 3
+        },
+        {
+          "step": 43,
+          "degree": 1,
+          "len": 3
+        },
+        {
+          "step": 43,
+          "degree": 3,
+          "len": 3
+        },
+        {
+          "step": 43,
+          "degree": 5,
+          "len": 3
+        },
+        {
+          "step": 48,
+          "degree": -1,
+          "len": 6
+        },
+        {
+          "step": 48,
+          "degree": 1,
+          "len": 6
+        },
+        {
+          "step": 48,
+          "degree": 3,
+          "len": 6
+        },
+        {
+          "step": 48,
+          "degree": 4,
+          "len": 6
+        },
+        {
+          "step": 58,
+          "degree": -1,
+          "len": 4
+        },
+        {
+          "step": 58,
+          "degree": 1,
+          "len": 4
+        },
+        {
+          "step": 58,
+          "degree": 3,
+          "len": 4
+        },
+        {
+          "step": 58,
+          "degree": 4,
+          "len": 4
+        }
+      ]
+    },
+    {
+      "track": "syn4",
+      "instrument": {
+        "engine": "organ",
+        "cutoff": 5200,
+        "res": 0.8,
+        "attack": 0.003,
+        "decay": 0.4,
+        "sustain": 1.0,
+        "release": 0.05,
+        "level": 0.76,
+        "lfo": {
+          "target": "off",
+          "rate": 3.0,
+          "depth": 0.4
+        },
+        "fm": {
+          "ratio": 2.0,
+          "index": 3.0,
+          "decay": 0.12,
+          "feedback": 0.0
+        },
+        "vector": {
+          "x": 0.55,
+          "y": 0.2
+        },
+        "warmth": 0.65,
+        "motion": 0.2,
+        "octave": 0,
+        "track": {
+          "level": 0.167,
+          "drive": 0.0,
+          "eqLow": 0.0,
+          "eqHigh": 0.0,
+          "delay": 0.0,
+          "reverb": 0.14,
+          "fx": [
+            {
+              "type": "amp",
+              "amount": 0.3,
+              "rate": 0.5,
+              "p3": 0.5,
+              "p4": 0.4
+            },
+            {
+              "type": "rotary",
+              "amount": 0.6,
+              "rate": 0.7,
+              "p3": 0.5,
+              "p4": 0.2
+            }
+          ]
+        }
+      },
+      "notes": [
+        {
+          "step": 0,
+          "degree": 0,
+          "len": 16
+        },
+        {
+          "step": 0,
+          "degree": 4,
+          "len": 16
+        },
+        {
+          "step": 16,
+          "degree": 3,
+          "len": 16
+        },
+        {
+          "step": 16,
+          "degree": 7,
+          "len": 16
+        },
+        {
+          "step": 32,
+          "degree": -1,
+          "len": 16
+        },
+        {
+          "step": 32,
+          "degree": 3,
+          "len": 16
+        },
+        {
+          "step": 48,
+          "degree": -3,
+          "len": 16
+        },
+        {
+          "step": 48,
+          "degree": 1,
+          "len": 16
+        }
+      ]
+    }
+  ]
+}

@@ -552,6 +552,27 @@ JNI(jstring, importContent)(JNIEnv* env, jobject, jstring json, jint scene, jint
   }
   return env->NewStringUTF(err.c_str());
 }
+// One part of a groove file without its sounds: its drums (from 0, to 0) or the notes of one of its synth tracks
+// (from 1 .. 4) onto synth track `to`. The result is the length in bars, 0 if the file holds nothing there.
+// withSound: it also brings the kit or instrument (and pedals) it was written for; then the notes stay as written.
+JNI(jint, putContentPart)(JNIEnv* env, jobject, jstring json, jint scene, jint from, jint to, jboolean withSound) {
+  std::string err;
+  return S() ? S()->putContentPart(jstr(env, json), scene, from, to, err, withSound == JNI_TRUE) : 0;
+}
+JNI(jboolean, previewContentPart)(JNIEnv* env, jobject, jstring json, jint from, jint to, jboolean withSound) {
+  std::string err;
+  return S() && S()->previewContentPart(jstr(env, json), from, to, err, withSound == JNI_TRUE) ? JNI_TRUE : JNI_FALSE;
+}
+// Only the sounds of a content file (of a groove: kit, instruments, pedals), not its patterns. "" when all went well.
+JNI(jstring, importContentSounds)(JNIEnv* env, jobject, jstring json) {
+  std::string err = "the audio engine is not running";
+  if (S() && S()->importContentSounds(jstr(env, json), err)) err.clear();
+  return env->NewStringUTF(err.c_str());
+}
+// A note of a given length in sixteenths: new, or the one that is there made that long.
+JNI(jboolean, putNote)(JNIEnv*, jobject, jint scene, jint synth, jint step, jint degree, jint len, jboolean accent) {
+  return S() && S()->putNote(scene, synth, step, degree, len, accent == JNI_TRUE) ? JNI_TRUE : JNI_FALSE;
+}
 JNI(jstring, checkContent)(JNIEnv* env, jobject, jstring json) {
   std::string err;
   if (ld::checkContent(jstr(env, json), err)) err.clear();

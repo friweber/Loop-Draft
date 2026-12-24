@@ -1,0 +1,115 @@
+{
+  "kind": "drumkit",
+  "format": 1,
+  "name": "DR - UK Garage Skip",
+  "style": "uk garage / 2-step",
+  "comment": "Tight and dry: a short punchy kick, a high snappy snare, a woody rim and a shaker for the shuffle.",
+  "kit": "909 Punch",
+  "hardness": 0.22,
+  "track": {
+    "level": 0.84,
+    "drive": 0.0,
+    "eqLow": 1.5,
+    "eqHigh": 2.5,
+    "delay": 0.0,
+    "reverb": 0.07,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.45,
+        "rate": 0.3
+      },
+      {
+        "type": "punch",
+        "amount": 0.5,
+        "rate": 0.35,
+        "voice": 1,
+        "mix": 0.5
+      }
+    ]
+  },
+  "pads": {
+    "kick": {
+      "vol": 0.95,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.3,
+      "choke": 0,
+      "synth": {
+        "pitch": 58,
+        "drop": 150,
+        "dropTime": 0.02,
+        "length": 0.28,
+        "tone": 0.95,
+        "noise": 0.05,
+        "noiseFreq": 2500,
+        "fm": 0.0,
+        "fmRatio": 1.5,
+        "drive": 0.3,
+        "click": 0.5
+      }
+    },
+    "snare": {
+      "vol": 0.86,
+      "pan": 0.0,
+      "pitch": 3,
+      "decay": 0.16,
+      "choke": 0
+    },
+    "clap": {
+      "vol": 0.72,
+      "pan": 0.0,
+      "pitch": 1,
+      "decay": 0.2,
+      "choke": 0
+    },
+    "ch": {
+      "vol": 0.806,
+      "pan": -0.2,
+      "pitch": 2,
+      "decay": 0.04,
+      "choke": 1
+    },
+    "oh": {
+      "vol": 0.702,
+      "pan": 0.2,
+      "pitch": 2,
+      "decay": 0.18,
+      "choke": 1
+    },
+    "rim": {
+      "vol": 0.82,
+      "pan": 0.1,
+      "pitch": 2,
+      "decay": 0.08,
+      "choke": 0
+    },
+    "tom": {
+      "vol": 0.7,
+      "pan": 0.0,
+      "pitch": 4,
+      "decay": 0.2,
+      "choke": 0
+    },
+    "perc": {
+      "vol": 0.7,
+      "pan": 0.3,
+      "pitch": 0.0,
+      "decay": 0.1,
+      "choke": 0,
+      "synth": {
+        "pitch": 800,
+        "drop": 0,
+        "dropTime": 0.01,
+        "length": 0.09,
+        "tone": 0.05,
+        "noise": 0.95,
+        "noiseFreq": 7500,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.1,
+        "click": 0.05
+      }
+    }
+  }
+}

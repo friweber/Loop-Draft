@@ -1,0 +1,40 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "BS - Finger Funk Mute",
+  "style": "bass",
+  "comment": "A fingered string with the palm on the bridge: short, woody, for busy sixteenth lines.",
+  "engine": "pluck",
+  "cutoff": 1500,
+  "res": 1.2,
+  "attack": 0.001,
+  "decay": 0.16,
+  "sustain": 0.0,
+  "release": 0.05,
+  "level": 0.84,
+  "lfo": {
+    "target": "off",
+    "rate": 3.0,
+    "depth": 0.4
+  },
+  "pluckBright": 0.36,
+  "warmth": 0.7,
+  "motion": 0.05,
+  "octave": -1,
+  "track": {
+    "level": 0.82,
+    "drive": 0.0,
+    "eqLow": 1.5,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.0,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.55,
+        "rate": 0.3,
+        "p3": 0.9
+      }
+    ]
+  }
+}
