@@ -203,7 +203,7 @@ fun PedalsScreen(s: AppState) {
     val sel = s.pedalSlot.coerceIn(0, 5)
     val cur = slots[sel]
     Panes(s, left = {
-        ChainStrip(s, track, slots, sel)
+        ChainStrip(s, slots, sel)
         if (s.pedalPicker || cur.type == 0) PedalPicker(s, track, sel, cur) else PedalCard(s, track, sel, cur, slots)
     }, right = {
         ChannelStrip(s, track)
@@ -212,7 +212,7 @@ fun PedalsScreen(s: AppState) {
 
 /** The six places in the order the sound runs through them. A tap puts that place's pedal on the table. */
 @Composable
-private fun ChainStrip(s: AppState, track: Int, slots: List<PedalState>, sel: Int) {
+private fun ChainStrip(s: AppState, slots: List<PedalState>, sel: Int) {
     val skin = LocalSkin.current
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         SilkLabel("IN", color = skin.muted, size = 8, mono = true)

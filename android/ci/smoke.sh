@@ -9,10 +9,16 @@ ACT=com.loopdraft.app/.MainActivity
 
 adb install -r "$APK" || exit 1
 adb logcat -c
-shot() { sleep 2; adb exec-out screencap -p > "$OUT/$1.png"; }
+shot() {
+  sleep 2
+  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true   # a system dialog of another app must not cover the picture
+  adb exec-out screencap -p > "$OUT/$1.png"
+}
 
 # The emulator's own launcher sometimes hangs and puts a dialog over everything. Keep such dialogs off the screenshots.
 adb shell settings put global hide_error_dialogs 1 || true
+# Nothing here needs the launcher, and a launcher that is switched off cannot hang.
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
 adb shell am start -W -n "$ACT" --ez selftest true
 sleep 12
 shot 1_drums_playing
@@ -34,13 +40,13 @@ go --ei tab 0 --ei track 0 --ez jungle true; shot 12_jungle
 # landscape, with four synth tracks and a pedal chain
 adb shell cmd window user-rotation lock 1
 sleep 2
-go --ei tab 0 --ei track 0;                 shot 13_land_notes
-adb shell cmd window user-rotation lock 1; sleep 1
-go --ei tab 1 --ez four true;               shot 14_land_sound
-adb shell cmd window user-rotation lock 1; sleep 1
-go --ei tab 2 --ez four true;               shot 15_land_pedals
-adb shell cmd window user-rotation lock 1; sleep 1
-go --ei tab 4 --ez four true;               shot 16_land_song
+land() { adb shell cmd window user-rotation lock 1; sleep 1; go "$@"; adb shell cmd window user-rotation lock 1; sleep 2; }
+land --ei tab 0 --ei track 0;               shot 13_land_notes
+land --ei tab 1 --ez four true;             shot 14_land_sound
+land --ei tab 2 --ez four true;             shot 15_land_pedals
+land --ei tab 4 --ez four true;             shot 16_land_song
+land --ei tab 3 --ez four true;             shot 16b_land_mix
+land --ei tab 5 --ez four true;             shot 16c_land_browse
 adb shell cmd window user-rotation lock 0
 sleep 2
 go --ei tab 2 --ez four true;               shot 17_pedals_four_tracks

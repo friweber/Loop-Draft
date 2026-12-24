@@ -362,11 +362,13 @@ class MainActivity : ComponentActivity() {
                 val undone = Native.getParam(P.BPM, 0).toInt()
                 Native.redo()
                 Log.i("LoopDraft", "genre $g built $built undo=${undone == before} redo=${Native.getParam(P.BPM, 0).toInt()} msg=${state.genreMsg}")
+                Native.saveIfDirty()
                 state.rev++
             } }
             "starter" -> refreshLibrary { loadTechno {
                 state.loadStarterSong(0)
                 Log.i("LoopDraft", "starter bpm=${Native.getParam(P.BPM, 0).toInt()} chain=${Native.chain().size} fill=${(0 until 4).joinToString(",") { sc -> (0..4).sumOf { part -> Native.partFill(sc, part) }.toString() }}")
+                Native.saveIfDirty()
                 state.rev++
             } }
             "put" -> loadTechno {
@@ -378,9 +380,11 @@ class MainActivity : ComponentActivity() {
                 val wasPreviewing = Native.previewing()
                 val bars = if (bytes == null) 0 else Native.putMidi(state.scene, state.track, bytes)
                 Log.i("LoopDraft", "put heard=$heard previewing=$wasPreviewing after=${Native.previewing()} bars=$bars fill=${Native.partFill(state.scene, state.track)}")
+                Native.saveIfDirty()
                 state.rev++
             }
         }
+        if (intent?.getStringExtra("kit") != null) Native.saveIfDirty()   // the test restarts the app right away: keep what the option changed
         intent?.removeExtra("kit")
         if (jungleShot) { jungleShot = false; Native.loadJungleKit(); Native.writeBreakPattern(0); state.rev++ }
         if (fourShot) {                             // test option: four synth tracks with instruments and an FX chain
