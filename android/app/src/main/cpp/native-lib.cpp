@@ -403,6 +403,103 @@ JNI(jfloatArray, fxSlot)(JNIEnv* env, jobject, jint track, jint slot) {
   env->SetFloatArrayRegion(arr, 0, 4, out);
   return arr;
 }
+// ---- the full pedal (four knobs, character, mix, flags) ----
+JNI(jfloatArray, fxSlotFull)(JNIEnv* env, jobject, jint track, jint slot) {
+  jfloatArray arr = env->NewFloatArray(9);
+  if (!arr || !S()) return arr;
+  float out[9] = {0, 0.5f, 0.4f, 0, 0, 0.5f, 0.5f, 1.0f, 0};
+  if (track >= 0 && track < ld::kNumTracks && slot >= 0 && slot < ld::kFxSlots) {
+    const ld::FxSlot& fs = S()->project().fx[track].slots[slot];
+    out[0] = float(fs.type); out[1] = fs.amount; out[2] = fs.rate; out[3] = fs.bypass ? 1.0f : 0.0f;
+    out[4] = float(fs.voice); out[5] = fs.p3; out[6] = fs.p4; out[7] = fs.mix; out[8] = float(fs.flags);
+  }
+  env->SetFloatArrayRegion(arr, 0, 9, out);
+  return arr;
+}
+JNI(void, setFxSlotFull)(JNIEnv*, jobject, jint track, jint slot, jint type, jfloat amount, jfloat rate, jboolean bypass,
+                         jint voice, jfloat p3, jfloat p4, jfloat mix, jint flags, jboolean undoStep) {
+  if (!S()) return;
+  ld::FxSlot fs;
+  if (type < 0) type = 0;
+  if (type >= ld::kNumFxTypes) type = ld::kNumFxTypes - 1;
+  fs.type = ld::FxType(type); fs.amount = amount; fs.rate = rate; fs.bypass = bypass == JNI_TRUE;
+  fs.voice = uint8_t(voice < 0 ? 0 : voice); fs.p3 = p3; fs.p4 = p4; fs.mix = mix; fs.flags = uint8_t(flags & 3);
+  S()->setFxSlotFull(track, slot, fs, undoStep == JNI_TRUE);
+}
+JNI(void, setFxVoice)(JNIEnv*, jobject, jint track, jint slot, jint voice) { if (S()) S()->setFxVoice(track, slot, voice); }
+JNI(void, setFxFlags)(JNIEnv*, jobject, jint track, jint slot, jint flags) { if (S()) S()->setFxFlags(track, slot, flags); }
+JNI(jint, fxVoices)(JNIEnv*, jobject, jint type) { return type >= 0 && type < ld::kNumFxTypes ? jint(ld::kFxVoices[type]) : 1; }
+JNI(jboolean, fxCanSync)(JNIEnv*, jobject, jint type, jint voice) {
+  return type >= 0 && type < ld::kNumFxTypes && ld::fxCanSync(ld::FxType(type), voice) ? JNI_TRUE : JNI_FALSE;
+}
+
+// ---- the three LFOs ----
+JNI(jfloatArray, lfo)(JNIEnv* env, jobject, jint i) {
+  jfloatArray arr = env->NewFloatArray(6);
+  if (!arr || !S()) return arr;
+  float out[6] = {-1, 0, 0, 1, 0.4f, 0.5f};
+  if (i >= 0 && i < ld::kNumLfos) {
+    const ld::ModLfo& l = S()->project().lfos[i];
+    out[0] = float(l.paramId); out[1] = float(l.index); out[2] = float(l.shape); out[3] = float(l.sync); out[4] = l.rate; out[5] = l.depth;
+  }
+  env->SetFloatArrayRegion(arr, 0, 6, out);
+  return arr;
+}
+JNI(void, setLfo)(JNIEnv*, jobject, jint i, jint paramId, jint index, jint shape, jboolean sync, jfloat rate, jfloat depth, jboolean undoStep) {
+  if (!S()) return;
+  ld::ModLfo l;
+  l.paramId = int16_t(paramId); l.index = int16_t(index); l.shape = uint8_t(shape < 0 ? 0 : shape);
+  l.sync = sync == JNI_TRUE ? 1 : 0; l.rate = rate; l.depth = depth;
+  S()->setLfo(i, l, undoStep == JNI_TRUE);
+}
+JNI(jfloat, lfoValue)(JNIEnv*, jobject, jint i) { return S() && i >= 0 && i < ld::kNumLfos ? S()->engine().lfoValue(i) : 0.0f; }
+JNI(jboolean, lfoCanMove)(JNIEnv*, jobject, jint id) { return ld::lfoCanMove(id) ? JNI_TRUE : JNI_FALSE; }
+// How long one round of the LFO takes: in beats when it follows the tempo, else in seconds.
+JNI(jfloat, lfoLength)(JNIEnv*, jobject, jfloat rate, jboolean sync) {
+  return sync == JNI_TRUE ? ld::lfoBeats(rate) : 1.0f / ld::lfoHz(rate);
+}
+
+// ---- several changes as one undo step, patterns from MIDI files, the song order ----
+JNI(void, beginBatch)(JNIEnv*, jobject) { if (S()) S()->beginBatch(); }
+JNI(void, endBatch)(JNIEnv*, jobject) { if (S()) S()->endBatch(); }
+JNI(jint, putMidi)(JNIEnv* env, jobject, jint scene, jint part, jbyteArray bytes) {
+  if (!S() || !bytes) return 0;
+  const jsize n = env->GetArrayLength(bytes);
+  if (n <= 0 || n > (1 << 20)) return 0;
+  std::vector<uint8_t> buf(static_cast<size_t>(n));
+  env->GetByteArrayRegion(bytes, 0, n, reinterpret_cast<jbyte*>(buf.data()));
+  return S()->putMidi(scene, part, buf.data(), buf.size());
+}
+JNI(jboolean, previewMidi)(JNIEnv* env, jobject, jbyteArray bytes, jint part) {
+  if (!S() || !bytes) return JNI_FALSE;
+  const jsize n = env->GetArrayLength(bytes);
+  if (n <= 0 || n > (1 << 20)) return JNI_FALSE;
+  std::vector<uint8_t> buf(static_cast<size_t>(n));
+  env->GetByteArrayRegion(bytes, 0, n, reinterpret_cast<jbyte*>(buf.data()));
+  return S()->previewMidi(buf.data(), buf.size(), part) ? JNI_TRUE : JNI_FALSE;
+}
+JNI(void, stopPreview)(JNIEnv*, jobject) { if (S()) S()->preview(nullptr); }
+JNI(jboolean, previewing)(JNIEnv*, jobject) { return S() && S()->previewing() ? JNI_TRUE : JNI_FALSE; }
+JNI(void, setChain)(JNIEnv* env, jobject, jintArray scenes) {
+  if (!S() || !scenes) return;
+  const jsize n = env->GetArrayLength(scenes);
+  if (n < 1 || n > ld::kMaxChain) return;
+  std::vector<jint> buf(static_cast<size_t>(n));
+  env->GetIntArrayRegion(scenes, 0, n, buf.data());
+  std::vector<int> order(buf.begin(), buf.end());
+  S()->setChain(order.data(), int(order.size()));
+}
+JNI(void, growScene)(JNIEnv*, jobject, jint scene, jint bars) { if (S()) S()->growScene(scene, bars); }
+// How many notes a synth has in a groove, and how many drum hits: the screen shows what is filled.
+JNI(jint, partFill)(JNIEnv*, jobject, jint scene, jint part) {
+  if (!S() || !sceneOk(scene)) return 0;
+  const ld::Scene& sc = S()->project().scenes[scene];
+  if (part >= 1 && part <= ld::kNumSynths) return sc.synth[part - 1].count;
+  int n = 0;
+  const int steps = sc.bars * ld::kStepsPerBar;
+  for (int pad = 0; pad < ld::kNumPads; ++pad) for (int st = 0; st < steps && st < ld::kMaxSteps; ++st) n += sc.drums.steps[pad][st] != 0;
+  return n;
+}
 JNI(void, applyInstrument)(JNIEnv*, jobject, jint synth, jint preset) {
   if (S()) S()->applyInstrument(synth, preset);
 }

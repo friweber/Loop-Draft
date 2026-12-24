@@ -9,8 +9,9 @@ Version 1 is a native Android app (Kotlin and Compose for the screen, C++ with O
 1. Engine in portable C++, tested on a desktop. **Done:** see `engine/`.
 2. Android app with Oboe output and the four screens (Drums, Synth, FX, Song), autosave and undo. **Done:** see `android/`.
 3. v0.3: hardware look after the design sheets in `docs/ui-reference/`, FM synth mode, per-synth input octave, song automation, jungle break slicer with rolls, export of MIDI, WAV and stems through the share sheet. **Done.**
-4. Still to do: loading your own WAV samples, the FX from the design sheet that the engine does not have yet (tone, mid EQ, delay time, reverb size), several projects, note lengths in the piano roll, playing on with the screen off.
-5. Polish and tests on real devices.
+4. v0.16 for Android: the phone app caught up with Loop Master. One track bar and six screens (NOTES, SOUND, PEDALS, MIX, SONG, BROWSE), grooves A to H with up to 16 bars, all 37 pedals in six places per track with their own faces and live displays, the seven synths each with its own panel, three LFOs, and the techno database (ten genres: set up the sounds, or build a whole song, in one tap). **Done for Android; the iPhone app follows.**
+5. Still to do: loading your own WAV samples, the FX from the design sheet that the engine does not have yet (tone, mid EQ, delay time, reverb size), several projects, note lengths in the piano roll, playing on with the screen off.
+6. Polish and tests on real devices.
 
 ## Install on your phone
 
@@ -20,6 +21,19 @@ Every push to `main` builds the app on GitHub, runs it on an emulator, and publi
 
 Android asks once to allow installs from your browser. New builds install over the old one and keep your project.
 The line under the app title shows the audio path in use (API, sample rate, burst size, output latency as the phone reports it).
+
+### The six screens of the phone app (0.16)
+
+Pick a groove (A to H) in the top row and a track (drums or one of up to four synths) in the track bar. NOTES, SOUND and PEDALS then show that track:
+
+| Screen | What it is for |
+| :-- | :-- |
+| NOTES | Drums: the 8x16 grid, the pads, the big step buttons of one drum. Synths: pads to play, or the piano roll with the other tracks faintly behind it |
+| SOUND | Drums: the kit and the selected pad; a second page builds a drum from scratch or slices a break. Synths: the synth's own front panel (Analog, FM Two, String, Vector, Unison, Drawbar, Phase), with three live displays and only the controls that synth has |
+| PEDALS | Six places in a row; one pedal on the table at a time, in its own box, with its display, its characters, up to four controls, mix, KEEP SUB and IN TIME. The shelf holds all 37 pedals, sorted by what they are for |
+| MIX | Levels and mutes of all tracks, the master, and on a second page the three LFOs: tap CHOOSE, then touch the control the LFO should move |
+| SONG | The order the grooves play in, the open groove (1 to 16 bars, double, copy, clear), movements of controls over a song slot, key, projects, export |
+| BROWSE | The techno genres (SET UP SOUNDS, BUILD A SONG), their patterns for the selected track (LISTEN, PUT), whole grooves, drum kits, instruments, starter songs |
 
 ## Try the prototype
 
@@ -42,6 +56,7 @@ Known limits of v0.2: loaded WAV samples are not kept after a reload, patterns a
 | :-- | :-- |
 | `engine/` | Native C++ audio engine with desktop tests. See `engine/README.md` |
 | `android/` | The Android app: Kotlin/Compose UI, JNI bridge, Oboe audio. `android/ci/` holds the APK checks and the emulator test |
+| `tools/gen_phone_data.py` | Writes the phone app's pedal catalogue and genre set-ups from the desktop plugins' tables (`plugin/src/PedalSpecs.inc`, `plugin/src/Techno.h`), so all apps show the same pedals and build the same songs |
 | `prototype/index.html` | Interactive prototype v0.2. The reference for look and behaviour |
 | `tests/` | Unit tests for the core logic, and an end-to-end browser test |
 | `docs/SPEC.md` | Master development spec (imported from the Google Doc) |

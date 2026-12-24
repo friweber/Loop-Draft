@@ -31,6 +31,9 @@ class Session {
 
   // Undo works per gesture: call beginEdit() once, then change things, each change is sent right away.
   void beginEdit();
+  // Several changes as one undo step: beginBatch(), the changes, endBatch(). (Building a whole song from a genre.)
+  void beginBatch();
+  void endBatch();
   bool undo();
   bool redo();
   bool canUndo() const { return !undo_.empty(); }
@@ -80,6 +83,11 @@ class Session {
   // Listening before choosing: the engine plays `sc` (part: -1 all of it, 0 drums, 1.. a synth) in place of every
   // groove; the project is untouched. preview(nullptr) or any edit ends it.
   void preview(const Scene* sc, int part = -1);
+  // The same from a MIDI file in memory (see midiToScene): put it into a groove, or listen to it first.
+  // part 0 drums, 1.. a synth. putMidi returns the pattern's length in bars, 0 if the file holds nothing for that part.
+  int  putMidi(int scene, int part, const uint8_t* data, size_t size);
+  bool previewMidi(const uint8_t* data, size_t size, int part);
+  void setChain(const int* scenes, int count);     // the whole order of the song at once
   bool previewing() const { return previewing_; }
   // Knob movements inside a groove (SceneLane). point: 0 .. kLanePoints - 1, one per beat.
   int  findLane(int scene, int paramId, int index) const;
@@ -130,6 +138,7 @@ class Session {
   Project proj_;
   std::vector<Project> undo_, redo_;
   bool dirty_ = false, previewing_ = false;
+  int batch_ = 0;
 };
 
 }  // namespace ld

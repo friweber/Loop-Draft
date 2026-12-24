@@ -53,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.ln
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -617,7 +619,9 @@ fun Knob(
 
 /**
  * A control bound to one engine parameter (renders as Left-Right Slider or Rotary Knob per Skin).
- * Supports Song Automation Picking (`s.pickAuto`): automatable controls frame yellow.
+ * log: the finger moves through the range in equal ratios, not equal steps (frequencies, times).
+ * Two pick modes put a frame on it: yellow when the song is choosing a control to automate (`s.pickAuto`),
+ * blue when an LFO is choosing the control it should move (`s.pickLfo`). A control an LFO moves carries that LFO's number.
  */
 @Composable
 fun RotaryKnob(
@@ -630,26 +634,47 @@ fun RotaryKnob(
     modifier: Modifier = Modifier,
     capColor: Color = Color(0xFF323640),
     modulated: Boolean = false,
+    log: Boolean = false,
     fmt: (Float) -> String
 ) {
     val skin = LocalSkin.current
     val value = remember(s.rev, id, index) { Native.getParam(id, index) }
+    val lfo = remember(s.rev, id, index) { s.lfoFor(id, index) }
+    val lo = if (log) min.coerceAtLeast(1e-5f) else min
+    val span = if (log) ln(max / lo) else max
+    val shown = if (log) ln(value.coerceIn(lo, max) / lo) else value
+    val back: (Float) -> Float = { v -> if (log) lo * exp(v) else v }
+    val text: (Float) -> String = { v -> fmt(back(v)) }
     Box(modifier) {
         Knob(
-            label, value, min, max, Modifier.fillMaxWidth(), capColor, modulated, fmt,
+            label, shown, if (log) 0f else min, span, Modifier.fillMaxWidth(), capColor, modulated || lfo >= 0, text,
             onStart = { Native.beginEdit() },
-            onChange = { Native.setParam(id, index, it) },
+            onChange = { Native.setParam(id, index, back(it)) },
             onEnd = { s.rev++ },
             onReset = { Native.beginEdit(); Native.setParam(id, index, Native.defaultParam(id, index)); s.rev++ }
         )
+        if (lfo >= 0) {
+            SilkLabel("LFO ${lfo + 1}", color = skin.secondary, size = 8, mono = true, modifier = Modifier.align(Alignment.TopCenter).padding(top = 3.dp))
+        }
+        val shape = RoundedCornerShape(skin.buttonRadius)
         if (s.pickAuto) {
-            val shape = RoundedCornerShape(skin.buttonRadius)
             if (AUTO_PARAMS.containsKey(id)) {
                 Box(
                     Modifier.matchParentSize().clip(shape)
                         .background(HwYellow.copy(alpha = 0.16f))
                         .border(2.dp, HwYellow, shape)
                         .clickable { s.addAutomation(id, index) }
+                )
+            } else {
+                Box(Modifier.matchParentSize().clip(shape).background(Color.Black.copy(alpha = 0.5f)).clickable { })
+            }
+        } else if (s.pickLfo >= 0) {
+            if (remember(id) { Native.lfoCanMove(id) }) {
+                Box(
+                    Modifier.matchParentSize().clip(shape)
+                        .background(skin.secondary.copy(alpha = 0.16f))
+                        .border(2.dp, skin.secondary, shape)
+                        .clickable { s.assignLfo(id, index) }
                 )
             } else {
                 Box(Modifier.matchParentSize().clip(shape).background(Color.Black.copy(alpha = 0.5f)).clickable { })

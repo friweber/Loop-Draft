@@ -66,6 +66,22 @@ class MainActivity : ComponentActivity() {
         }.start()
     }
 
+    // The techno database (content/techno/pack): a list of genres, patterns and songs, and the MIDI files in one block.
+    private fun loadTechno(done: () -> Unit = {}) {
+        Thread {
+            val pack = try {
+                val json = assets.open("techno/pack/techno.json").bufferedReader().use { it.readText() }
+                val blob = assets.open("techno/pack/techno.pack").use { it.readBytes() }
+                parseTechnoPack(json, blob)
+            } catch (e: Exception) { null }
+            runOnUiThread {
+                state.techno = pack
+                Log.i("LoopDraft", "techno genres=${pack?.genres?.size ?: 0} patterns=${pack?.patterns?.size ?: 0} songs=${pack?.songs?.size ?: 0}")
+                done()
+            }
+        }.start()
+    }
+
     private fun libText(item: LibItem): String? = try {
         if (item.user) File(item.path).readText() else assets.open(item.path).bufferedReader().use { it.readText() }
     } catch (e: Exception) { null }
@@ -191,7 +207,7 @@ class MainActivity : ComponentActivity() {
 
         // Options used by the automated test on GitHub (android/ci/smoke.sh). Normal starts have none of them.
         val tab = intent?.getIntExtra("tab", -1) ?: -1
-        if (tab in 0..3) state.tab = tab
+        if (tab in 0..5) state.tab = tab
         if (intent?.getBooleanExtra("roll", false) == true) state.rollMode = true
         selfTest = intent?.getBooleanExtra("selftest", false) == true
         jungleShot = intent?.getBooleanExtra("jungle", false) == true
@@ -207,7 +223,9 @@ class MainActivity : ComponentActivity() {
         state.onLibSave = { kind, name -> saveLibItem(kind, name) }
         state.onLibDelete = { item -> deleteLibItem(item) }
         state.onLibImport = { try { pickContent.launch("*/*") } catch (e: Exception) { state.libMsg = "No file picker on this device." } }
+        state.libText = { item -> libText(item) }
         refreshLibrary()
+        loadTechno()
         state.onLoadBreak = { try { pickBreak.launch("audio/*") } catch (e: Exception) { state.drumMsg = "No file picker on this device." } }
 
         val skinPrefs = getSharedPreferences("loopdraft_skin", MODE_PRIVATE)
@@ -216,7 +234,7 @@ class MainActivity : ComponentActivity() {
         state.prefs = UiPrefs.decode(skinPrefs.getString("feel", null))
         state.onPrefsChanged = { p -> skinPrefs.edit().putString("feel", p.encode()).apply() }
         // the app opens on the screen it was left on
-        if ((intent?.getIntExtra("tab", -1) ?: -1) < 0) state.tab = skinPrefs.getInt("tab", 0).coerceIn(0, 3)
+        if ((intent?.getIntExtra("tab", -1) ?: -1) < 0) state.tab = skinPrefs.getInt("tab", 0).coerceIn(0, 5)
         // test options: the setup dialog, a size, a layer of the drum and synth screens
         if (intent?.getBooleanExtra("setup", false) == true) state.showSkinStudio = true
         val uiSize = intent?.getIntExtra("uisize", -1) ?: -1
@@ -224,8 +242,18 @@ class MainActivity : ComponentActivity() {
         if (intent?.getBooleanExtra("lefthand", false) == true) state.prefs = state.prefs.copy(leftHanded = true)
         val rig = intent?.getIntExtra("rig", -1) ?: -1
         if (rig >= 0) state.skin = SKIN_PRESETS[rig.coerceIn(0, SKIN_PRESETS.size - 1)].config
-        val layer = intent?.getIntExtra("layer", -1) ?: -1
-        if (layer >= 0) { state.drumLayer = layer.coerceIn(0, 2); state.synthLayer = layer.coerceIn(0, 2) }
+        // which track the screens are about, and which page of the SOUND screen
+        val track = intent?.getIntExtra("track", -1) ?: -1
+        if (track >= 0) state.pickTrack(track)
+        val page = intent?.getIntExtra("page", -1) ?: -1
+        if (page >= 0) { state.soundPage = page.coerceIn(0, 2); state.drumSoundPage = page.coerceIn(0, 1); state.browsePage = page.coerceIn(0, 2); state.mixPage = page.coerceIn(0, 1) }
+        val slot = intent?.getIntExtra("slot", -1) ?: -1
+        if (slot >= 0) state.pedalSlot = slot.coerceIn(0, 5)
+        if (intent?.getBooleanExtra("picker", false) == true) state.pedalPicker = true
+        val groove = intent?.getIntExtra("groove", -1) ?: -1
+        if (groove >= 0) state.scene = groove.coerceIn(0, NUM_SCENES - 1)
+        val genre = intent?.getIntExtra("genre", -1) ?: -1
+        if (genre >= 0) state.genre = genre
         setContent { App(state) }
     }
 
@@ -249,7 +277,7 @@ class MainActivity : ComponentActivity() {
                 Native.resetToDemo()
                 openProject("CI test")
                 Log.i("LoopDraft", "project reopened mode=${Native.getParam(P.SYN_MODE, 0).toInt()} list=${state.projects.size} msg=${state.projectMsg}")
-                state.synth = 0; state.rollMode = true
+                state.pickTrack(1); state.rollMode = true
             }
             "autopick" -> {
                 // test option: automate an effect-slot control and the drum hardness the way the knobs do it, then show pick mode
@@ -261,7 +289,8 @@ class MainActivity : ComponentActivity() {
                 val a = Native.chainAuto(0, 1); val d = Native.chainAuto(0, 0)
                 Log.i("LoopDraft", "autopick bass=${a[0].toInt()},${a[3].toInt()} drums=${d[0].toInt()} msg=${state.autoMsg}")
                 state.selAutoTrack = 1; state.selAutoLane = 0
-                if (intent?.getBooleanExtra("picking", false) == true) { state.pickAuto = true; state.fxTrack = 1; state.tab = 2 } else state.tab = 3
+                state.pickTrack(1)
+                if (intent?.getBooleanExtra("picking", false) == true) { state.pickAuto = true; state.tab = TAB_PEDALS } else state.tab = TAB_SONG
             }
             "lib" -> refreshLibrary {
                 // test option: load a built-in groove, save the bass as an own instrument and load that onto the lead
@@ -271,13 +300,13 @@ class MainActivity : ComponentActivity() {
                 val text = Native.exportContent(0, state.scene, 0, "CI bass")
                 userFile("instrument", "CI bass").writeText(text)
                 refreshLibrary {
-                    state.synth = 1
+                    state.pickTrack(2)
                     val mine = state.library.firstOrNull { it.user && it.kind == "instrument" }
                     if (mine != null) loadLibItem(mine)
                     var bad = 0
                     for (it in state.library) { val t = libText(it); if (t == null || Native.checkContent(t).isNotEmpty()) bad++ }
                     Log.i("LoopDraft", "lib items=${state.library.size} bad=$bad groove=[$grooveMsg] own=[${state.libMsg}] bpm=${Native.getParam(P.BPM, 0).toInt()}")
-                    state.libOpen = "groove"
+                    state.libOpen = "groove"; state.browsePage = 2
                 }
             }
             "dsyncheck" -> Log.i("LoopDraft", "dsyn after restart engine=${Native.getParam(P.DRUM_ENGINE, 0).toInt()} pad0=${Native.padIsSynth(0)}")
@@ -287,14 +316,82 @@ class MainActivity : ComponentActivity() {
                 Log.i("LoopDraft", "dsyn engine=${Native.getParam(P.DRUM_ENGINE, 0).toInt()} pad0=${Native.padIsSynth(0)}")
             }
             "slicer" -> { Native.setDrumEngine(4); Log.i("LoopDraft", "kit back in slicer ownBreak=${Native.hasOwnBreak()}") }
+            "mode" -> {                              // test option: put one of the seven synths on the selected synth track
+                val m = (intent?.getIntExtra("mode", 0) ?: 0).coerceIn(0, 6)
+                Native.beginEdit(); Native.setParam(P.SYN_MODE, state.synth, m.toFloat())
+                Log.i("LoopDraft", "mode synth=${state.synth} now=${Native.getParam(P.SYN_MODE, state.synth).toInt()}")
+            }
+            "pedals" -> {
+                // test option: a full board on the bass, with characters, a pedal in time and one that keeps the lows; read it back
+                val want = listOf(33 to 2, 34 to 1, 4 to 3, 18 to 0, 20 to 3, 37 to 1)
+                want.forEachIndexed { i, tv ->
+                    Native.setFxSlot(1, i, tv.first, 0.6f, 0.45f, false)
+                    Native.setFxVoice(1, i, tv.second)
+                }
+                Native.setFxFlags(1, 3, 2); Native.setFxFlags(1, 0, 1)
+                Native.beginEdit(); Native.setParam(fxKnobId(4, 3), 1, 0.8f); Native.setParam(fxKnobId(2, 4), 1, 0.7f)
+                val back = (0 until 6).map { readPedal(1, it) }
+                Log.i("LoopDraft", "pedals types=${back.joinToString(",") { it.type.toString() }} voices=${back.joinToString(",") { it.voice.toString() }} " +
+                    "flags=${back[0].flags},${back[3].flags} p4=${back[4].p4} mix=${back[2].mix} sync18=${Native.fxCanSync(18, 0)} sync33=${Native.fxCanSync(33, 0)} n33=${Native.fxVoices(33)}")
+                state.pickTrack(1)
+            }
+            "lfo" -> {
+                // test option: two LFOs, one on the bass's filter, one on a pedal's control; the third stays free
+                Native.setFxSlot(1, 0, 4, 0.6f, 0.4f, false)
+                Native.setLfo(0, P.SYN_CUTOFF, 0, 1, true, 0.5f, 0.6f, true)
+                Native.setLfo(1, fxKnobId(0, 1), 1, 0, false, 0.3f, 0.4f, true)
+                val a = Native.lfo(0); val b = Native.lfo(1); val c = Native.lfo(2)
+                Log.i("LoopDraft", "lfo a=${a[0].toInt()},${a[2].toInt()} b=${b[0].toInt()},${b[1].toInt()} c=${c[0].toInt()} can=${Native.lfoCanMove(P.SYN_CUTOFF)},${Native.lfoCanMove(P.SYN_ATTACK)} name=[${controlName(b[0].toInt(), b[1].toInt())}]")
+                state.pickTrack(1); state.selLfo = 1; state.mixPage = 1
+                if (intent?.getBooleanExtra("picking", false) == true) { state.pickLfo = 2; state.tab = TAB_SOUND }
+            }
+            "long" -> {
+                // test option: groove H, sixteen bars long, filled by repeating groove A
+                Native.copyScene(0, 7); Native.growScene(7, 16)
+                state.scene = 7; state.drumBar = 9
+                Log.i("LoopDraft", "long bars=${Native.sceneBars(7)} fill=${Native.partFill(7, 0)},${Native.partFill(7, 1)} first=${Native.partFill(0, 0)}")
+            }
+            "genre" -> refreshLibrary { loadTechno {
+                // test option: build a whole song from a genre, check it is ONE undo step, and leave the song in place
+                val g = state.genre
+                val before = Native.getParam(P.BPM, 0).toInt()
+                state.setUpGenre(g, true)
+                val fills = (0 until 6).joinToString(",") { sc -> (0..4).joinToString("/") { part -> Native.partFill(sc, part).toString() } }
+                val built = "bpm=${Native.getParam(P.BPM, 0).toInt()} chain=${Native.chain().size} bars=${(0 until 6).joinToString(",") { Native.sceneBars(it).toString() }} fill=$fills pedal=${readPedal(1, 0).type}"
+                Native.undo()
+                val undone = Native.getParam(P.BPM, 0).toInt()
+                Native.redo()
+                Log.i("LoopDraft", "genre $g built $built undo=${undone == before} redo=${Native.getParam(P.BPM, 0).toInt()} msg=${state.genreMsg}")
+                Native.saveIfDirty()
+                state.rev++
+            } }
+            "starter" -> refreshLibrary { loadTechno {
+                state.loadStarterSong(0)
+                Log.i("LoopDraft", "starter bpm=${Native.getParam(P.BPM, 0).toInt()} chain=${Native.chain().size} fill=${(0 until 4).joinToString(",") { sc -> (0..4).sumOf { part -> Native.partFill(sc, part) }.toString() }}")
+                Native.saveIfDirty()
+                state.rev++
+            } }
+            "put" -> loadTechno {
+                // test option: listen to a pattern of the database, then put it on the selected track of the open groove
+                val pk = state.techno
+                val want = pk?.patterns?.firstOrNull { it.genre == state.genre && it.drum == (state.track == 0) }
+                val bytes = if (pk == null || want == null) null else pk.bytes(want.off, want.size)
+                val heard = bytes != null && Native.previewMidi(bytes, state.track)
+                val wasPreviewing = Native.previewing()
+                val bars = if (bytes == null) 0 else Native.putMidi(state.scene, state.track, bytes)
+                Log.i("LoopDraft", "put heard=$heard previewing=$wasPreviewing after=${Native.previewing()} bars=$bars fill=${Native.partFill(state.scene, state.track)}")
+                Native.saveIfDirty()
+                state.rev++
+            }
         }
+        if (intent?.getStringExtra("kit") != null) Native.saveIfDirty()   // the test restarts the app right away: keep what the option changed
         intent?.removeExtra("kit")
         if (jungleShot) { jungleShot = false; Native.loadJungleKit(); Native.writeBreakPattern(0); state.rev++ }
         if (fourShot) {                             // test option: four synth tracks with instruments and an FX chain
             fourShot = false
             Native.setActiveSynths(4); Native.applyInstrument(2, 6); Native.applyInstrument(3, 4)
             Native.setFxSlot(2, 0, 3, 0.7f, 0.5f, false); Native.setFxSlot(2, 1, 5, 0.6f, 0.3f, false); Native.setFxSlot(2, 2, 6, 0.5f, 0f, false)
-            state.fxTrack = 2; state.synth = 2; state.rev++
+            state.pickTrack(3); state.rev++
         }
         if (selfTest) runSelfTest()
     }

@@ -1706,6 +1706,67 @@ static void testRecordingToNotes() {
   CHECK_EQ(audioToNotes(silence.data(), silence.size(), sr, p, 0, pat).notes, 0);
 }
 
+static void testMidiFilesAndBatches() {
+  // a small MIDI file, written by hand: format 1, 96 ticks per quarter, a tempo track and one track with
+  // a kick on every beat and a snare on 2 and 4 (channel 10), and four bass notes on channel 1
+  std::vector<uint8_t> f = {'M','T','h','d', 0,0,0,6, 0,1, 0,2, 0,96};
+  const auto chunk = [&f](const std::vector<uint8_t>& body) {
+    f.insert(f.end(), {'M','T','r','k'});
+    const uint32_t n = uint32_t(body.size());
+    f.insert(f.end(), {uint8_t(n >> 24), uint8_t(n >> 16), uint8_t(n >> 8), uint8_t(n)});
+    f.insert(f.end(), body.begin(), body.end());
+  };
+  chunk({0x00, 0xff, 0x51, 0x03, 0x07, 0xa1, 0x20, 0x00, 0xff, 0x2f, 0x00});
+  std::vector<uint8_t> tr;
+  const auto ev = [&tr](int delta, std::initializer_list<int> bytes) {
+    if (delta >= 128) tr.push_back(uint8_t(0x80 | (delta >> 7)));
+    tr.push_back(uint8_t(delta & 0x7f));
+    for (int b : bytes) tr.push_back(uint8_t(b));
+  };
+  for (int beat = 0; beat < 8; ++beat) {                       // two bars
+    ev(0, {0x99, 36, 110});                                    // kick, loud
+    if (beat % 2 == 1) ev(0, {38, 80});                        // snare, running status
+    ev(0, {0x90, 45 + (beat % 4), 90});                        // a bass note on channel 1 ...
+    ev(72, {0x80, 45 + (beat % 4), 0});                        // ... three sixteenths long
+    ev(0, {0x89, 36, 0});
+    if (beat % 2 == 1) ev(0, {0x89, 38, 0});
+    ev(24, {0xb0, 7, 100});                                    // a controller in between, to be skipped
+  }
+  ev(0, {0xff, 0x2f, 0x00});
+  chunk(tr);
+  Session a(48000.0);
+  auto sc = std::make_unique<Scene>();
+  CHECK(midiToScene(f.data(), f.size(), a.project(), 0, *sc));
+  CHECK_EQ(sc->bars, 2);
+  int kicks = 0, snares = 0, loud = 0;
+  for (int st = 0; st < 32; ++st) { kicks += sc->drums.steps[0][st] != 0; snares += sc->drums.steps[1][st] != 0; loud += sc->drums.steps[0][st] == 2; }
+  CHECK(kicks == 8 && snares == 4 && loud == 8 && sc->drums.steps[0][4] == 2 && sc->drums.steps[1][4] == 1 && sc->drums.steps[1][0] == 0);
+  CHECK(midiToScene(f.data(), f.size(), a.project(), 1, *sc));
+  CHECK(sc->synth[0].count == 8 && sc->synth[0].notes[0].step == 0 && sc->synth[0].notes[1].step == 4 && sc->synth[0].notes[0].len == 3);
+  CHECK_EQ(int(sc->synth[0].notes[0].degree), midiToDegree(a.project(), 0, 45));
+  CHECK(!midiToScene(f.data(), 10, a.project(), 0, *sc));       // cut short: not a file
+  CHECK(!midiToScene(f.data(), f.size() - 40, a.project(), 9, *sc));
+  { std::vector<uint8_t> junk(200, 0x5a); CHECK(!midiToScene(junk.data(), junk.size(), a.project(), 0, *sc)); }
+  for (size_t cut = 14; cut < f.size(); cut += 7) midiToScene(f.data(), cut, a.project(), 1, *sc);   // a file cut anywhere must not crash
+  // a batch is one undo step, however much happens inside
+  const float bpm0 = a.project().bpm;
+  a.beginBatch();
+  a.setParam(P_BPM, 0, 99.0f);
+  a.clearScene(5);
+  CHECK_EQ(a.putMidi(5, 0, f.data(), f.size()), 2);
+  CHECK_EQ(a.putMidi(5, 1, f.data(), f.size()), 2);
+  const int order[3] = {5, 5, 0};
+  a.setChain(order, 3);
+  a.endBatch();
+  CHECK(a.project().bpm == 99.0f && a.project().scenes[5].bars == 2 && a.project().scenes[5].synth[0].count == 8 && a.project().chainLen == 3 && a.project().chain[0] == 5);
+  CHECK(a.undo());
+  CHECK(a.project().bpm == bpm0 && a.project().scenes[5].synth[0].count == 0);
+  CHECK(a.redo() && a.project().scenes[5].drums.steps[0][0] == 2);
+  CHECK(a.previewMidi(f.data(), f.size(), 0) && a.previewing());
+  a.preview(nullptr);
+  CHECK(!a.previewing());
+}
+
 static void testLfos() {
   const double sr = 48000.0;
   const int block = 256;
@@ -2286,6 +2347,7 @@ int main() {
     {"the stompbox collection", testPedalCollection},
     {"grooves, bar loop, knob movements, song with a host, preview", testGroovesLanesLoopAndPreview},
     {"three LFOs on knobs of your choice", testLfos},
+    {"MIDI files as patterns, and several changes as one undo step", testMidiFilesAndBatches},
     {"a recorded bass line becomes notes", testRecordingToNotes},
     {"a synth track played by an instrument outside: MIDI out, sound in", testOutsideInstruments},
     {"a pedal board for sound from outside; amp, cab and tone control", testPedalChain},
