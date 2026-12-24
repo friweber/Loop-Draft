@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, phone16]
     paths: ['engine/**', 'android/**', 'ios/**', 'content/**', 'plugin/**', '.github/workflows/build.yml']
   workflow_dispatch:
 

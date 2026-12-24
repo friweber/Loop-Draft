@@ -16,4 +16,4 @@ jobs:
         with:
           gradle-version: '8.7'
       - name: Compile Kotlin
-        run: gradle -p android :app:compileReleaseKotlin --no-daemon -q 2>&1 | grep -v "^$" | head -200
+        run: gradle -p android :app:compileReleaseKotlin --no-daemon 2>&1 | grep -E "^(e|w): |BUILD|FAILED|error:" | head -200
