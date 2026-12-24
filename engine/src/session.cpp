@@ -172,7 +172,11 @@ void Session::syncKit() {
   appliedBreak_ = bid;
 }
 
+void Session::beginBatch() { if (batch_ == 0) beginEdit(); ++batch_; }
+void Session::endBatch() { if (batch_ > 0 && --batch_ == 0) commit(); }
+
 void Session::beginEdit() {
+  if (batch_ > 0) return;                          // inside a batch: its one undo step is already taken
   undo_.push_back(proj_);
   if (undo_.size() > kMaxUndo) undo_.erase(undo_.begin());
   redo_.clear();
@@ -466,6 +470,26 @@ void Session::putSynth(int scene, int synth, const SynthPattern& pat, int bars) 
   tileScene(keep, sc.bars, total);
   keep.synth[synth] = in.synth[synth]; keep.bars = total;
   sc = keep;
+  commit();
+}
+int Session::putMidi(int scene, int part, const uint8_t* data, size_t size) {
+  if (!sceneOk(scene)) return 0;
+  auto sc = std::make_unique<Scene>();
+  if (!midiToScene(data, size, proj_, part, *sc)) return 0;
+  if (part == 0) putDrums(scene, sc->drums, sc->bars); else putSynth(scene, part - 1, sc->synth[part - 1], sc->bars);
+  return sc->bars;
+}
+bool Session::previewMidi(const uint8_t* data, size_t size, int part) {
+  auto sc = std::make_unique<Scene>();
+  if (!midiToScene(data, size, proj_, part, *sc)) return false;
+  preview(sc.get(), part);
+  return true;
+}
+void Session::setChain(const int* scenes, int count) {
+  if (!scenes || count < 1) return;
+  beginEdit();
+  proj_.chainLen = count > kMaxChain ? kMaxChain : count;
+  for (int i = 0; i < proj_.chainLen; ++i) { proj_.chain[i] = sceneOk(scenes[i]) ? scenes[i] : 0; proj_.chainAuto[i] = ChainAuto{}; }
   commit();
 }
 // part: -1 the whole groove, 0 its drums, 1 .. its synths. The project itself stays as it is; only what sounds changes.

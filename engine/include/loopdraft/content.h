@@ -30,6 +30,12 @@ bool applyContent(const std::string& json, Project& p, const ContentTarget& targ
 // The scale degree a synth track would play nearest to a MIDI note, in the project's key.
 int midiToDegree(const Project& p, int synth, int midi);
 
+// A Standard MIDI File as a pattern, for apps that have no MIDI library of their own (the phones).
+// part 0: every note becomes a drum hit (General MIDI drum notes, or the pads' own notes); if the file has a drum
+// channel (10), only that channel. part 1..: the notes go to that synth, moved to the nearest notes of the project's
+// scale; if the file has notes on that synth's own channel, only those. out.bars says how long the pattern is.
+bool midiToScene(const uint8_t* data, size_t size, const Project& p, int part, Scene& out);
+
 // A recording of one instrument playing one note at a time (a bass guitar, a voice, a synth line) as a note pattern.
 // The recording is read at the project's tempo, and its first note is taken as the first beat of bar 1. Every
 // sixteenth is listened to: is something sounding, at which pitch, was the string struck again. Notes are moved

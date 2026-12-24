@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -55,6 +56,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
@@ -71,8 +73,18 @@ val PAD_ROW_COLORS = listOf(
     Color(0xFFC06BFF), // Tom
     Color(0xFFFF5C93)  // Perc
 )
-val SCENE_NAMES = listOf("A", "B", "C", "D")
-val SCENE_LABELS = listOf("A: INTRO", "B: VERSE", "C: CHORUS", "D: BRIDGE")
+val SCENE_NAMES = listOf("A", "B", "C", "D", "E", "F", "G", "H")
+const val NUM_SCENES = 8
+const val MAX_BARS = 16
+
+// The six screens. Every one of them is about the track picked in the track bar (MIX and SONG are about all of them).
+const val TAB_NOTES = 0
+const val TAB_SOUND = 1
+const val TAB_PEDALS = 2
+const val TAB_MIX = 3
+const val TAB_SONG = 4
+const val TAB_BROWSE = 5
+val TAB_NAMES = listOf("NOTES", "SOUND", "PEDALS", "MIX", "SONG", "BROWSE")
 val TRACK_NAMES = listOf("Drums", "Bass", "Lead", "Syn 3", "Syn 4")
 val SYNTH_SHORT = listOf("BS", "LD", "S3", "S4")
 val SYNTH_TAG = listOf("B", "L", "3", "4")
@@ -83,7 +95,6 @@ val SYNTH_GHOST_COLORS = listOf(
     Color(0xFF5EE86F)  // Syn 4 = Acid Green
 )
 val INSTRUMENT_NAMES = listOf("Custom", "Analog Bass", "Acid 303", "Reese DnB", "FM Bell", "FM E-Piano", "Super Pad", "Pluck Lead")
-val FX_SLOT_NAMES = listOf("Off", "Drive", "Crush", "Chorus", "Phaser", "Filter", "Comp")
 val DRUM_ENGINE_NAMES = listOf("808 Classic", "909 Punch", "Lo-Fi Acoustic", "FM Industrial", "Jungle Break", "Hardcore Gabber", "Warehouse Rumble", "Neuro Techstep", "EBM Electro", "Glitch Breakcore")
 val DSYN_TEMPLATES = listOf("Kick", "Snare", "Hat", "Gabber", "Zap", "Clang")
 val NOTE_NAMES = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
@@ -97,6 +108,52 @@ class AppState {
     var selPad by mutableIntStateOf(0)
     var synth by mutableIntStateOf(1)        // 0 = bass, 1 = lead
     var fxTrack by mutableIntStateOf(0)
+    // The one track every screen is about: 0 drums, 1 .. 4 the synths. `synth` and `fxTrack` follow it.
+    var track by mutableIntStateOf(0)
+    fun pickTrack(t: Int) {
+        val n = t.coerceIn(0, 4)
+        track = n; fxTrack = n
+        if (n > 0) synth = n - 1
+    }
+    var pedalSlot by mutableIntStateOf(0)    // the pedal on the table
+    var pedalPicker by mutableStateOf(false) // the shelf of pedals is open
+    var soundPage by mutableIntStateOf(0)    // a synth's SOUND screen: 0 tone, 1 shape, 2 movement
+    var drumSoundPage by mutableIntStateOf(0) // the drums' SOUND screen: 0 kit and pad, 1 build a drum or slice a break
+
+    // Three LFOs. pickLfo >= 0: that LFO is waiting for a tap on the control it should move.
+    var selLfo by mutableIntStateOf(0)
+    var pickLfo by mutableIntStateOf(-1)
+    var lfoMsg by mutableStateOf("")
+    private var lfoRev = -1
+    private val lfoIds = IntArray(3) { -1 }
+    private val lfoIdx = IntArray(3)
+    /** Which LFO moves this control, or -1. */
+    fun lfoFor(id: Int, index: Int): Int {
+        if (lfoRev != rev) {
+            for (i in 0 until 3) { val l = Native.lfo(i); lfoIds[i] = l[0].roundToInt(); lfoIdx[i] = l[1].roundToInt() }
+            lfoRev = rev
+        }
+        for (i in 0 until 3) if (lfoIds[i] == id && lfoIdx[i] == index) return i
+        return -1
+    }
+    fun assignLfo(id: Int, index: Int) {
+        val i = pickLfo
+        if (i < 0) return
+        val l = Native.lfo(i)
+        Native.setLfo(i, id, index, l[2].roundToInt(), l[3] > 0.5f, l[4], l[5], true)
+        pickLfo = -1; selLfo = i; tab = TAB_MIX
+        lfoMsg = "LFO ${i + 1} now moves ${controlName(id, index)}. UNDO takes it back."
+        rev++
+    }
+
+    // The techno database: genres, their patterns and starter songs.
+    var techno by mutableStateOf<TechnoPack?>(null)
+    var genre by mutableIntStateOf(0)
+    var genreMsg by mutableStateOf("")
+    var heard by mutableIntStateOf(-1)       // the pattern of the database that is being listened to, or -1
+    var heardFrames = 0
+    var patternMsg by mutableStateOf("")
+    var libText: (LibItem) -> String? = { null }
     var drumBar by mutableIntStateOf(0)
     var rollPage by mutableIntStateOf(0)     // half bars
     var rollMode by mutableStateOf(false)
@@ -111,8 +168,6 @@ class AppState {
     var prefs by mutableStateOf(UiPrefs())
     var onPrefsChanged: (UiPrefs) -> Unit = {}
     fun updatePrefs(p: UiPrefs) { prefs = p; onPrefsChanged(p) }
-    var drumLayer by mutableIntStateOf(0)    // 0 = GRID, 1 = PADS, 2 = SOUND
-    var synthLayer by mutableIntStateOf(0)   // 0 = PLAY, 1 = SCULPT, 2 = DEEP
 
     // Piano roll ghost note overlay state (high-alpha default)
     var ghostDrums by mutableStateOf(true)
@@ -163,7 +218,7 @@ class AppState {
         val data = Native.chainAuto(pos, track)
         val ids = (0 until 3).map { data.getOrElse(it * 3) { -1f }.roundToInt() }
         pickAuto = false
-        tab = 3
+        tab = TAB_SONG
         selAutoTrack = track
         val have = ids.indexOf(id)
         if (have >= 0) { selAutoLane = have; autoMsg = "${info.label} is already automated here."; return }
@@ -199,6 +254,10 @@ class AppState {
         if (playing && sc != scene) scene = sc
         peakL = Native.peak(0)
         peakR = Native.peak(1)
+        if (heard >= 0) {                        // listening to a pattern ends when the transport stops
+            heardFrames++
+            if (!playing && heardFrames > 45) { Native.stopPreview(); heard = -1; rev++ }
+        }
         frames++
         if (frames % 180 == 0) Native.saveIfDirty()
         if (frames % 120 == 0) info = Native.info()
@@ -254,7 +313,7 @@ fun App(s: AppState) {
                 val frame = if (wide) RoundedCornerShape(8.dp) else RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp)
                 val content: @Composable (Modifier) -> Unit = { m ->
                     Column(
-                        m.border(2.dp, if (s.pickAuto) HwYellow else sceneColor(s.scene, skin), frame)
+                        m.border(2.dp, if (s.pickAuto) HwYellow else if (s.pickLfo >= 0) skin.secondary else sceneColor(s.scene, skin), frame)
                             .padding(horizontal = 8.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -264,15 +323,26 @@ fun App(s: AppState) {
                                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
                             ) {
                                 SilkLabel("TAP A YELLOW CONTROL TO AUTOMATE IT IN SLOT #${s.selChainPos + 1}", color = HwPadInk, size = 10, modifier = Modifier.weight(1f))
-                                HwButton("CANCEL", height = 26.dp, pad = 8.dp) { s.pickAuto = false; s.tab = 3 }
+                                HwButton("CANCEL", height = 26.dp, pad = 8.dp) { s.pickAuto = false; s.tab = TAB_SONG }
+                            }
+                        } else if (s.pickLfo >= 0) {
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(skin.secondary).padding(horizontal = 10.dp, vertical = 5.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                SilkLabel("LFO ${s.pickLfo + 1}: TAP THE CONTROL IT SHOULD MOVE (SOUND, PEDALS, MIX)", color = skin.onAccentInk, size = 10, modifier = Modifier.weight(1f))
+                                HwButton("CANCEL", height = 26.dp, pad = 8.dp) { s.pickLfo = -1; s.tab = TAB_MIX }
                             }
                         }
+                        if (s.tab != TAB_MIX && s.tab != TAB_SONG) TrackBar(s)
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             when (s.tab) {
-                                0 -> DrumsTab(s)
-                                1 -> SynthTab(s)
-                                2 -> MixTab(s)
-                                else -> SongTab(s)
+                                TAB_NOTES -> if (s.track == 0) DrumsTab(s, false) else SynthNotes(s)
+                                TAB_SOUND -> if (s.track == 0) DrumsTab(s, true) else SynthPanel(s)
+                                TAB_PEDALS -> PedalsScreen(s)
+                                TAB_MIX -> MixTab(s)
+                                TAB_SONG -> SongTab(s)
+                                else -> BrowseTab(s)
                             }
                         }
                     }
@@ -324,7 +394,9 @@ val AUTO_PARAMS: Map<Int, AutoInfo> = mapOf(
     P.SYN_WARMTH to AutoInfo("Warmth", 0f, 1f), P.SYN_MOTION to AutoInfo("Motion", 0f, 1f),
     P.SYN_FOLD to AutoInfo("Fold", 0f, 1f), P.SYN_VEC_X to AutoInfo("Vector X", 0f, 1f), P.SYN_VEC_Y to AutoInfo("Vector Y", 0f, 1f),
     P.SYN_PLUCK_BRIGHT to AutoInfo("Pluck bright", 0f, 1f)
-)
+) + (0 until 6).flatMap { slot ->
+    (0..4).map { knob -> fxKnobId(slot, knob) to AutoInfo("Pedal ${slot + 1} " + listOf("knob 1", "knob 2", "knob 3", "knob 4", "mix")[knob], 0f, 1f) }
+}
 fun autoIsSynth(id: Int) = id in 20..39 || id in 50..61
 fun autoTrackOf(id: Int, index: Int) = if (id == P.KIT_HARDNESS) 0 else if (autoIsSynth(id)) index + 1 else index
 fun autoIndexOf(id: Int, track: Int) = if (id == P.KIT_HARDNESS) 0 else if (autoIsSynth(id)) track - 1 else track
@@ -413,7 +485,7 @@ fun Panes(s: AppState, left: @Composable () -> Unit, right: @Composable () -> Un
 
 // ------------------------------------------------------------------ helpers
 
-fun sceneColor(i: Int, skin: SkinTheme? = null): Color = when (i) {
+fun sceneColor(i: Int, skin: SkinTheme? = null): Color = when (i % 4) {
     0 -> skin?.primary ?: HwOrange
     1 -> skin?.secondary ?: HwCyan
     2 -> skin?.tertiary ?: HwYellow
@@ -547,6 +619,7 @@ fun TopBar(s: AppState) {
 fun SceneTab(s: AppState, i: Int, modifier: Modifier, shape: RoundedCornerShape) {
     val skin = LocalSkin.current
     val bars = remember(s.rev, i) { Native.sceneBars(i) }
+    val filled = remember(s.rev, i) { (0..4).any { part -> Native.partFill(i, part) > 0 } }
     val active = s.scene == i
     val queued = s.queued == i
     val col = if (queued) skin.tertiary else sceneColor(i, skin)
@@ -564,11 +637,10 @@ fun SceneTab(s: AppState, i: Int, modifier: Modifier, shape: RoundedCornerShape)
             },
         contentAlignment = Alignment.Center
     ) {
-        SilkLabel(
-            text = if (bars > 1) "${SCENE_NAMES[i]}  ${bars}B" else SCENE_NAMES[i],
-            color = if (active || queued) skin.onAccentInk else skin.silk,
-            size = 11
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            SilkLabel(SCENE_NAMES[i], color = if (active || queued) skin.onAccentInk else if (filled) skin.silk else skin.muted.copy(alpha = 0.6f), size = 12)
+            if (filled && bars > 1) SilkLabel("$bars", color = (if (active || queued) skin.onAccentInk else skin.muted).copy(alpha = 0.8f), size = 8, mono = true)
+        }
     }
 }
 
@@ -578,18 +650,38 @@ fun SceneStrip(s: AppState) {
     val tab = RoundedCornerShape(topStart = 9.dp, topEnd = 9.dp)
     Row(
         Modifier.fillMaxWidth().background(skin.chassis).padding(start = 6.dp, end = 6.dp, top = 5.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        for (i in 0 until 4) SceneTab(s, i, Modifier.weight(1f), tab)
+        for (i in 0 until NUM_SCENES) SceneTab(s, i, Modifier.weight(1f), tab)
+    }
+}
+
+/** The track every screen is about: drums or one of the synths. One tap, and NOTES, SOUND and PEDALS show that track. */
+@Composable
+fun TrackBar(s: AppState) {
+    val skin = LocalSkin.current
+    val activeSynths = remember(s.rev) { Native.getParam(P.ACTIVE_SYNTHS, 0).roundToInt().coerceIn(2, 4) }
+    if (s.track > activeSynths) s.pickTrack(activeSynths)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (t in 0..activeSynths) {
+            val col = if (t == 0) skin.primary else SYNTH_GHOST_COLORS[(t - 1) % 4]
+            HwButton(TRACK_NAMES[t].uppercase(), Modifier.weight(1f), on = s.track == t, ledColor = col, height = 34.dp, pad = 2.dp) { s.pickTrack(t) }
+        }
+        if (activeSynths < 4) {
+            HwButton("+", ledColor = skin.positive, height = 34.dp, pad = 12.dp) {
+                Native.setActiveSynths(activeSynths + 1)
+                s.pickTrack(activeSynths + 1)
+                s.rev++
+            }
+        }
     }
 }
 
 @Composable
 fun NavButton(s: AppState, i: Int, modifier: Modifier) {
     val skin = LocalSkin.current
-    val label = listOf("DRUMS", "SYNTH", "FX", "SONG")[i]
-    val col = listOf(skin.primary, skin.secondary, skin.tertiary, skin.positive)[i]
-    HwButton(text = label, modifier = modifier, on = s.tab == i, ledColor = col, showLed = true, height = 40.dp, pad = 4.dp) { s.tab = i }
+    val col = listOf(skin.primary, skin.secondary, skin.tertiary, skin.positive, skin.primary, skin.secondary)[i]
+    HwButton(text = TAB_NAMES[i], modifier = modifier, on = s.tab == i, ledColor = col, height = 42.dp, pad = 1.dp) { s.tab = i }
 }
 
 /** Landscape: logo, transport, tempo, undo, skin studio, scenes and screen buttons in one narrow column. */
@@ -629,9 +721,9 @@ fun SideRail(s: AppState) {
             HwButton("REDO", Modifier.weight(1f), enabled = canRedo, height = 30.dp, pad = 4.dp) { if (Native.redo()) s.rev++ }
         }
         for (row in 0 until 2) Row(horizontalArrangement = gap) {
-            for (col in 0 until 2) SceneTab(s, row * 2 + col, Modifier.weight(1f), all)
+            for (col in 0 until 4) SceneTab(s, row * 4 + col, Modifier.weight(1f), all)
         }
-        for (row in 0 until 2) Row(horizontalArrangement = gap) {
+        for (row in 0 until 3) Row(horizontalArrangement = gap) {
             for (col in 0 until 2) NavButton(s, row * 2 + col, Modifier.weight(1f))
         }
     }
@@ -646,9 +738,9 @@ fun BottomNav(s: AppState) {
             .background(skin.faceplate)
             .border(1.dp, skin.line)
             .padding(horizontal = 6.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        for (i in 0 until 4) NavButton(s, i, Modifier.weight(1f))
+        for (i in 0 until 6) NavButton(s, i, Modifier.weight(1f))
     }
 }
 
@@ -695,16 +787,22 @@ fun DrumPad(s: AppState, i: Int, label: String, modifier: Modifier) {
 fun BarPicker(bars: Int, current: Int, playingBar: Int, onPick: (Int) -> Unit) {
     val skin = LocalSkin.current
     if (bars <= 1) return
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (b in 0 until bars) {
-            HwButton(
-                text = "B${b + 1}",
-                modifier = Modifier.weight(1f),
-                on = b == current,
-                ledColor = if (b == playingBar) skin.positive else skin.primary,
-                height = 28.dp,
-                pad = 1.dp
-            ) { onPick(b) }
+    for (first in 0 until bars step 8) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (b in first until first + 8) {
+                if (b < bars) {
+                    HwButton(
+                        text = if (bars > 8) "${b + 1}" else "B${b + 1}",
+                        modifier = Modifier.weight(1f),
+                        on = b == current || b == playingBar,
+                        ledColor = if (b == playingBar) skin.positive else skin.primary,
+                        height = 28.dp,
+                        pad = 1.dp
+                    ) { onPick(b) }
+                } else if (bars > 8) {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
         }
     }
 }
@@ -774,7 +872,7 @@ fun DrumGridAssembler(
                     Row(
                         Modifier
                             .width(38.dp)
-                            .height(26.dp)
+                            .height(32.dp)
                             .padding(end = 3.dp)
                             .clip(RoundedCornerShape(4.dp))
                             .background(if (selected) rowCol else skin.buttonOff)
@@ -809,7 +907,7 @@ fun DrumGridAssembler(
                         Box(
                             Modifier
                                 .weight(1f)
-                                .height(26.dp)
+                                .height(32.dp)
                                 .padding(horizontal = 0.7.dp)
                                 .clip(cellShape)
                                 .background(cellBg)
@@ -847,8 +945,12 @@ fun DrumGridAssembler(
     }
 }
 
+/**
+ * The drum track. NOTES (sound = false): the 8x16 grid, the pads to play and the big step buttons of one drum.
+ * SOUND (sound = true): the kit and the selected pad, and on a second page the drum you build yourself or the break slicer.
+ */
 @Composable
-fun DrumsTab(s: AppState) {
+fun DrumsTab(s: AppState, sound: Boolean) {
     val skin = LocalSkin.current
     val grid = remember(s.rev, s.scene) { Native.drumGrid(s.scene) }
     val bars = remember(s.rev, s.scene) { Native.sceneBars(s.scene) }
@@ -864,26 +966,20 @@ fun DrumsTab(s: AppState) {
     val accent = if (jungle) skin.secondary else skin.primary
     val padLabel: (Int) -> String = { i -> if (jungle) "Slice ${i + 1}" else PAD_NAMES[i] }
     fun bounce() {
-        s.drumMsg = if (Native.resampleSceneToJungle(s.scene)) "" else "Nothing to bounce: the scene needs drum steps and must be shorter than 24 s."
+        s.drumMsg = if (Native.resampleSceneToJungle(s.scene)) "" else "Nothing to bounce: the groove needs drum steps and must be shorter than 24 s."
         s.rev++
     }
     val rollLabel = when (s.drumRollMode) { 3 -> "ROLL 2X"; 4 -> "ROLL 3X"; 5 -> "ROLL 4X"; else -> "ROLL" }
-    // Ensure CI `dsyn` intent opens directly onto Sound/Drum Synth layer
-    val effectiveLayer = if (s.showDrumSynth && !jungle) 2 else s.drumLayer
 
-    val kitHeaderAndLibs: @Composable () -> Unit = {
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Box(Modifier.weight(1f)) {
-                LibraryPanel(s, "groove", "GROOVES", "Replaces the patterns of scene ${SCENE_NAMES[s.scene]}, brings its sounds.", skin.positive)
-            }
-            if (s.libOpen != "groove") {
-                Box(Modifier.weight(1f)) {
-                    LibraryPanel(s, "drumkit", "DRUM KITS", "Sets kit, pads and drum effects. Patterns stay.", skin.primary)
+    val padPicker: @Composable (Boolean) -> Unit = { audition ->
+        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            PAD_SHORT.forEachIndexed { i, name ->
+                val lbl = if (jungle) "S${i + 1}" else name
+                HwButton(lbl, Modifier.weight(1f), on = s.selPad == i, ledColor = PAD_ROW_COLORS[i], height = 34.dp, pad = 1.dp) {
+                    s.selPad = i
+                    if (audition) Native.triggerPad(i, 2)
                 }
             }
-        }
-        if (s.libOpen == "groove") {
-            LibraryPanel(s, "drumkit", "DRUM KITS", "Sets kit, pads and drum effects. Patterns stay.", skin.primary)
         }
     }
 
@@ -897,41 +993,26 @@ fun DrumsTab(s: AppState) {
             if (x < kitScroll.value || x > kitScroll.value + kitScroll.viewportSize * 2 / 3) kitScroll.animateScrollTo((x - kitScroll.viewportSize / 4).coerceAtLeast(0))
         }
         Row(Modifier.horizontalScroll(kitScroll), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            SilkLabel("KIT", size = 9, modifier = Modifier.width(24.dp))
             DRUM_ENGINE_NAMES.forEachIndexed { idx, nm ->
-                HwButton(nm, Modifier.onGloballyPositioned { c -> kitXs[idx] = c.positionInParent().x.roundToInt() }, on = drumEng == idx, ledColor = if (idx == 4) skin.secondary else skin.primary, height = 27.dp, pad = 6.dp) {
+                HwButton(nm, Modifier.onGloballyPositioned { c -> kitXs[idx] = c.positionInParent().x.roundToInt() }, on = drumEng == idx, ledColor = if (idx == 4) skin.secondary else skin.primary, height = 34.dp, pad = 9.dp) {
                     if (drumEng != idx) { Native.setDrumEngine(idx); s.drumMsg = ""; s.rev++ }
                 }
             }
         }
     }
 
-    val padsAnd808Section: @Composable () -> Unit = {
-        ModulePanel(
-            title = "Live Pads & Tone: ${padLabel(s.selPad)}",
-            accent = accent
-        ) {
-            kitSelectorStrip()
-            WaveformDisplay(peaks, slice0, slice1, accent, Modifier.fillMaxWidth())
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                RotaryKnob(s, "Vol", P.PAD_VOL, s.selPad, 0f, 1f, Modifier.weight(1f)) { pct(it) }
-                RotaryKnob(s, "Pitch", P.PAD_PITCH, s.selPad, -12f, 12f, Modifier.weight(1f)) { signed(it, "st") }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                RotaryKnob(s, "Decay", P.PAD_DECAY, s.selPad, 0.03f, 1.5f, Modifier.weight(1f)) { secs(it) }
-                RotaryKnob(s, "Pan", P.PAD_PAN, s.selPad, -1f, 1f, Modifier.weight(1f)) {
-                    if (it < -0.02f) "L${(it * -100).roundToInt()}" else if (it > 0.02f) "R${(it * 100).roundToInt()}" else "CTR"
-                }
-            }
-            if (!jungle) Choice(s, "Choke", P.PAD_CHOKE, s.selPad, listOf("Off", "Grp 1", "Grp 2"), accent = skin.primary)
+    // ---- NOTES
+    val padsPanel: @Composable () -> Unit = {
+        ModulePanel(title = "Pads: play, or record with REC", accent = accent) {
             for (row in 0 until 2) Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 for (col in 0 until 4) DrumPad(s, row * 4 + col, if (jungle) "S${row * 4 + col + 1}" else PAD_NAMES[row * 4 + col], Modifier.weight(1f))
             }
         }
-
+    }
+    val stepStripPanel: @Composable () -> Unit = {
         ModulePanel(
-            title = "808 Step Strip: ${padLabel(s.selPad)}",
-            accent = skin.primary,
+            title = "Steps of ${padLabel(s.selPad)}",
+            accent = PAD_ROW_COLORS[s.selPad % 8],
             trailing = {
                 HwButton(rollLabel, on = s.drumRollMode > 0, ledColor = skin.secondary, height = 26.dp, pad = 6.dp) {
                     s.drumRollMode = when (s.drumRollMode) { 0 -> 3; 3 -> 4; 4 -> 5; else -> 0 }
@@ -939,12 +1020,7 @@ fun DrumsTab(s: AppState) {
                 HwButton("ACCENT", on = s.accent, ledColor = skin.tertiary, height = 26.dp, pad = 6.dp) { s.accent = !s.accent }
             }
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                PAD_SHORT.forEachIndexed { i, name ->
-                    val lbl = if (jungle) "S${i + 1}" else name
-                    HwButton(lbl, Modifier.weight(1f), on = s.selPad == i, ledColor = accent, height = 30.dp, pad = 1.dp) { s.selPad = i }
-                }
-            }
+            padPicker(false)
             BarPicker(bars, bar, if (s.playing) s.step / 16 else -1) { s.drumBar = it }
             for (row in 0 until 2) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (col in 0 until 8) {
@@ -969,179 +1045,146 @@ fun DrumsTab(s: AppState) {
         }
     }
 
-    val soundDesignSection: @Composable () -> Unit = {
-        ModulePanel(
-            title = if (jungle) "Break Slicer: ${padLabel(s.selPad)}" else "Kit Character & Slicer",
-            accent = accent
-        ) {
+    // ---- SOUND, page 1: the kit and the pad
+    val kitPanel: @Composable () -> Unit = {
+        ModulePanel(title = if (jungle) "Kit: Break Slicer" else "Kit: ${DRUM_ENGINE_NAMES[drumEng]}", accent = accent) {
             kitSelectorStrip()
-            WaveformDisplay(peaks, slice0, slice1, accent, Modifier.fillMaxWidth())
             if (jungle) {
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    HwButton("BUILT-IN", Modifier.weight(1f), on = !ownBreak, ledColor = skin.secondary, height = 30.dp, pad = 2.dp) {
+                    HwButton("BUILT-IN", Modifier.weight(1f), on = !ownBreak, ledColor = skin.secondary, height = 36.dp, pad = 2.dp) {
                         if (ownBreak) { Native.setDrumEngine(4); s.drumMsg = ""; s.rev++ }
                     }
-                    HwButton("LOAD WAV", Modifier.weight(1f), ledColor = skin.secondary, height = 30.dp, pad = 2.dp) { s.onLoadBreak() }
-                    HwButton("BOUNCE ${SCENE_NAMES[s.scene]}", Modifier.weight(1f), ledColor = skin.tertiary, height = 30.dp, pad = 2.dp) { bounce() }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    RotaryKnob(s, "Repitch", P.JUNGLE_PITCH, 0, -12f, 12f, Modifier.weight(1f), capColor = Color(0xFF1F3847)) { signed(it, "st") }
-                    RotaryKnob(s, "Tight", P.JUNGLE_TIGHT, 0, 0.08f, 1.5f, Modifier.weight(1f), capColor = Color(0xFF1F3847)) { secs(it) }
-                    RotaryKnob(s, "Crunch", P.JUNGLE_CRUNCH, 0, 0f, 1f, Modifier.weight(1f), capColor = Color(0xFF1F3847)) { pct(it) }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    RotaryKnob(s, "Slice S", P.PAD_SLICE_START, s.selPad, 0f, 0.95f, Modifier.weight(1f), capColor = Color(0xFF1F3847)) { pct(it) }
-                    RotaryKnob(s, "Slice E", P.PAD_SLICE_END, s.selPad, 0.05f, 1f, Modifier.weight(1f), capColor = Color(0xFF1F3847)) { pct(it) }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    HwButton(if (revOn) "REVERSE ON" else "REVERSE", Modifier.weight(1f), on = revOn, ledColor = skin.secondary, showLed = true, height = 34.dp) {
-                        Native.beginEdit(); Native.setParam(P.PAD_REVERSE, s.selPad, if (revOn) 0f else 1f); s.rev++
-                    }
-                    HwButton("WRITE BREAK", Modifier.weight(1f), ledColor = skin.secondary, height = 34.dp) {
-                        Native.writeBreakPattern(s.scene); s.rev++
-                    }
+                    HwButton("LOAD WAV", Modifier.weight(1f), ledColor = skin.secondary, height = 36.dp, pad = 2.dp) { s.onLoadBreak() }
+                    HwButton("BOUNCE ${SCENE_NAMES[s.scene]}", Modifier.weight(1f), ledColor = skin.tertiary, height = 36.dp, pad = 2.dp) { bounce() }
                 }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     RotaryKnob(s, "Hardness", P.KIT_HARDNESS, 0, 0f, 1f, Modifier.weight(1f), capColor = Color(0xFF422A1A)) { pct(it) }
-                    HwButton("BOUNCE LOOP TO SLICER", Modifier.weight(1f), ledColor = skin.secondary, height = 46.dp) { bounce() }
+                    HwButton("BOUNCE LOOP TO SLICER", Modifier.weight(1f), ledColor = skin.secondary, height = 46.dp, pad = 2.dp) { bounce() }
                 }
             }
             if (s.drumMsg.isNotEmpty()) SilkLabel(s.drumMsg, color = skin.tertiary, size = 10, bold = false)
         }
-
-        if (!jungle) {
-            val pad = s.selPad
-            ModulePanel(
-                title = "Drum Synth: ${padLabel(pad)}",
-                accent = skin.tertiary,
-                trailing = {
-                    HwButton(if (padSynth) "USE KIT SOUND" else "KIT SOUND", enabled = padSynth, ledColor = skin.primary, height = 26.dp, pad = 8.dp) {
-                        Native.clearCustomPad(pad); s.rev++; Native.triggerPad(pad, 2)
-                    }
-                }
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    PAD_SHORT.forEachIndexed { i, name ->
-                        HwButton(name, Modifier.weight(1f), on = s.selPad == i, ledColor = skin.tertiary, height = 26.dp, pad = 1.dp) {
-                            s.selPad = i; Native.triggerPad(i, 2)
-                        }
-                    }
-                }
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SilkLabel("START", size = 9, modifier = Modifier.width(38.dp))
-                    DSYN_TEMPLATES.forEachIndexed { idx, nm ->
-                        HwButton(nm, ledColor = skin.primary, height = 28.dp, pad = 8.dp) { Native.applyDrumSynthTemplate(pad, idx); s.rev++ }
-                    }
-                }
-                val dk: @Composable (String, Int, Float, Float, Modifier, Color, (Float) -> String) -> Unit = { label, id, lo, hi, m, cap, f ->
-                    val v = remember(s.rev, id, pad) { Native.getParam(id, pad) }
-                    Knob(label, v, lo, hi, m, capColor = cap, fmt = f,
-                        onStart = { Native.beginEdit() },
-                        onChange = { Native.setParam(id, pad, it) },
-                        onEnd = { s.rev++; Native.triggerPad(pad, 2) })
-                }
-                val grey = Color(0xFF323640); val blue = Color(0xFF1F3847); val brown = Color(0xFF422A1A)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    dk("Pitch", P.DSYN_FREQ, 25f, 1200f, Modifier.weight(1f), grey) { "${it.roundToInt()}Hz" }
-                    dk("Drop", P.DSYN_DROP, 0f, 600f, Modifier.weight(1f), grey) { "${it.roundToInt()}Hz" }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    dk("Drop Time", P.DSYN_PDEC, 0.005f, 0.30f, Modifier.weight(1f), grey) { "${(it * 1000).roundToInt()}ms" }
-                    dk("Length", P.DSYN_LEN, 0.05f, 1.5f, Modifier.weight(1f), grey) { secs(it) }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    dk("Tone", P.DSYN_TONE, 0f, 1f, Modifier.weight(1f), grey) { pct(it) }
-                    dk("Noise", P.DSYN_NOISE, 0f, 1f, Modifier.weight(1f), grey) { pct(it) }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    dk("Noise Hz", P.DSYN_NFREQ, 300f, 10000f, Modifier.weight(1f), grey) { "${it.roundToInt()}" }
-                    dk("Click", P.DSYN_CLICK, 0f, 1f, Modifier.weight(1f), grey) { pct(it) }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    dk("FM", P.DSYN_FM, 0f, 8f, Modifier.weight(1f), blue) { "${(it * 10).roundToInt() / 10f}" }
-                    dk("FM Ratio", P.DSYN_FMRATIO, 0.5f, 8f, Modifier.weight(1f), blue) { "${(it * 10).roundToInt() / 10f}x" }
-                    dk("Drive", P.DSYN_DRIVE, 0f, 1f, Modifier.weight(1f), brown) { pct(it) }
-                }
-                SilkLabel(if (padSynth) "This pad plays its own synthesized drum. It stays when you change the kit." else "This pad plays the kit's sound. Pick a start or move a control to synthesize it.", color = skin.muted, size = 9, bold = false)
+    }
+    val padTonePanel: @Composable () -> Unit = {
+        ModulePanel(title = "Pad: ${padLabel(s.selPad)}", accent = PAD_ROW_COLORS[s.selPad % 8]) {
+            padPicker(true)
+            WaveformDisplay(peaks, slice0, slice1, accent, Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                RotaryKnob(s, "Volume", P.PAD_VOL, s.selPad, 0f, 1f, Modifier.weight(1f)) { pct(it) }
+                RotaryKnob(s, "Pitch", P.PAD_PITCH, s.selPad, -12f, 12f, Modifier.weight(1f)) { signed(it, "st") }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                RotaryKnob(s, "Decay", P.PAD_DECAY, s.selPad, 0.03f, 1.5f, Modifier.weight(1f)) { secs(it) }
+                RotaryKnob(s, "Pan", P.PAD_PAN, s.selPad, -1f, 1f, Modifier.weight(1f)) {
+                    if (it < -0.02f) "L${(it * -100).roundToInt()}" else if (it > 0.02f) "R${(it * 100).roundToInt()}" else "CTR"
+                }
+            }
+            if (!jungle) Choice(s, "Choke", P.PAD_CHOKE, s.selPad, listOf("Off", "Grp 1", "Grp 2"), accent = skin.primary)
         }
     }
 
-    if (s.wide) {
-        // Landscape: Left pane = Kit/Pads/Sound Design, Right pane = Always-live 8x16 Drum Grid Assembler
-        Panes(s, left = {
-            kitHeaderAndLibs()
-            LayerSwitcher(
-                layers = listOf("PADS & TONE", "SOUND & SYNTH"),
-                selected = if (effectiveLayer == 2) 1 else 0,
-                accent = accent,
-                onSelect = { idx ->
-                    s.showDrumSynth = (idx == 1)
-                    s.drumLayer = if (idx == 1) 2 else 1
+    // ---- SOUND, page 2: slice the break, or build the pad's drum from scratch
+    val slicerPanel: @Composable () -> Unit = {
+        ModulePanel(title = "Slice: ${padLabel(s.selPad)}", accent = accent) {
+            padPicker(true)
+            WaveformDisplay(peaks, slice0, slice1, accent, Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                RotaryKnob(s, "Slice start", P.PAD_SLICE_START, s.selPad, 0f, 0.95f, Modifier.weight(1f), capColor = Color(0xFF1F3847)) { pct(it) }
+                RotaryKnob(s, "Slice end", P.PAD_SLICE_END, s.selPad, 0.05f, 1f, Modifier.weight(1f), capColor = Color(0xFF1F3847)) { pct(it) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                HwButton(if (revOn) "REVERSE ON" else "REVERSE", Modifier.weight(1f), on = revOn, ledColor = skin.secondary, showLed = true, height = 36.dp) {
+                    Native.beginEdit(); Native.setParam(P.PAD_REVERSE, s.selPad, if (revOn) 0f else 1f); s.rev++
                 }
-            )
-            if (effectiveLayer == 2) soundDesignSection() else padsAnd808Section()
-        }, right = {
-            DrumGridAssembler(s, grid, bars, bar, jungle, accent)
-            ModulePanel("Quick Trim: ${padLabel(s.selPad)}", accent = accent) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    RotaryKnob(s, "Vol", P.PAD_VOL, s.selPad, 0f, 1f, Modifier.weight(1f)) { pct(it) }
-                    RotaryKnob(s, "Pitch", P.PAD_PITCH, s.selPad, -12f, 12f, Modifier.weight(1f)) { signed(it, "st") }
-                    RotaryKnob(s, "Decay", P.PAD_DECAY, s.selPad, 0.03f, 1.5f, Modifier.weight(1f)) { secs(it) }
-                    if (!jungle) {
-                        RotaryKnob(s, "Hardness", P.KIT_HARDNESS, 0, 0f, 1f, Modifier.weight(1f), capColor = Color(0xFF422A1A)) { pct(it) }
-                    }
+                HwButton("WRITE BREAK", Modifier.weight(1f), ledColor = skin.secondary, height = 36.dp) {
+                    Native.writeBreakPattern(s.scene); s.rev++
                 }
             }
-        })
+        }
+        ModulePanel(title = "The whole break", accent = accent) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                RotaryKnob(s, "Repitch", P.JUNGLE_PITCH, 0, -12f, 12f, Modifier.weight(1f), capColor = Color(0xFF1F3847)) { signed(it, "st") }
+                RotaryKnob(s, "Tight", P.JUNGLE_TIGHT, 0, 0.08f, 1.5f, Modifier.weight(1f), capColor = Color(0xFF1F3847)) { secs(it) }
+            }
+            RotaryKnob(s, "Crunch", P.JUNGLE_CRUNCH, 0, 0f, 1f, Modifier.fillMaxWidth(), capColor = Color(0xFF1F3847)) { pct(it) }
+        }
+    }
+    val drumSynthPanel: @Composable () -> Unit = {
+        val pad = s.selPad
+        ModulePanel(
+            title = "Build ${padLabel(pad)} from scratch",
+            accent = skin.tertiary,
+            trailing = {
+                HwButton(if (padSynth) "USE KIT SOUND" else "KIT SOUND", enabled = padSynth, ledColor = skin.primary, height = 26.dp, pad = 8.dp) {
+                    Native.clearCustomPad(pad); s.rev++; Native.triggerPad(pad, 2)
+                }
+            }
+        ) {
+            padPicker(true)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                SilkLabel("START", size = 9, modifier = Modifier.width(38.dp))
+                DSYN_TEMPLATES.forEachIndexed { idx, nm ->
+                    HwButton(nm, ledColor = skin.primary, height = 32.dp, pad = 9.dp) { Native.applyDrumSynthTemplate(pad, idx); s.rev++ }
+                }
+            }
+            val dk: @Composable (String, Int, Float, Float, Modifier, Color, (Float) -> String) -> Unit = { label, id, lo, hi, m, cap, f ->
+                val v = remember(s.rev, id, pad) { Native.getParam(id, pad) }
+                Knob(label, v, lo, hi, m, capColor = cap, fmt = f,
+                    onStart = { Native.beginEdit() },
+                    onChange = { Native.setParam(id, pad, it) },
+                    onEnd = { s.rev++; Native.triggerPad(pad, 2) })
+            }
+            val grey = Color(0xFF323640); val blue = Color(0xFF1F3847); val brown = Color(0xFF422A1A)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                dk("Pitch", P.DSYN_FREQ, 25f, 1200f, Modifier.weight(1f), grey) { "${it.roundToInt()}Hz" }
+                dk("Drop", P.DSYN_DROP, 0f, 600f, Modifier.weight(1f), grey) { "${it.roundToInt()}Hz" }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                dk("Drop time", P.DSYN_PDEC, 0.005f, 0.30f, Modifier.weight(1f), grey) { "${(it * 1000).roundToInt()}ms" }
+                dk("Length", P.DSYN_LEN, 0.05f, 1.5f, Modifier.weight(1f), grey) { secs(it) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                dk("Tone", P.DSYN_TONE, 0f, 1f, Modifier.weight(1f), grey) { pct(it) }
+                dk("Noise", P.DSYN_NOISE, 0f, 1f, Modifier.weight(1f), grey) { pct(it) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                dk("Noise colour", P.DSYN_NFREQ, 300f, 10000f, Modifier.weight(1f), grey) { "${it.roundToInt()}" }
+                dk("Click", P.DSYN_CLICK, 0f, 1f, Modifier.weight(1f), grey) { pct(it) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                dk("FM", P.DSYN_FM, 0f, 8f, Modifier.weight(1f), blue) { "${(it * 10).roundToInt() / 10f}" }
+                dk("FM ratio", P.DSYN_FMRATIO, 0.5f, 8f, Modifier.weight(1f), blue) { "${(it * 10).roundToInt() / 10f}x" }
+            }
+            dk("Drive", P.DSYN_DRIVE, 0f, 1f, Modifier.fillMaxWidth(), brown) { pct(it) }
+            SilkLabel(if (padSynth) "This pad plays its own synthesized drum. It stays when you change the kit." else "This pad plays the kit's sound. Pick a start or move a control to synthesize it.", color = skin.muted, size = 9, bold = false)
+        }
+    }
+
+    if (!sound) {
+        if (s.wide) {
+            Panes(s, left = { padsPanel(); stepStripPanel() }, right = { DrumGridAssembler(s, grid, bars, bar, jungle, accent) })
+        } else {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                DrumGridAssembler(s, grid, bars, bar, jungle, accent)
+                padsPanel()
+                stepStripPanel()
+            }
+        }
     } else {
-        // Portrait: Clean 3-layer flow (1. GRID -> 2. PADS -> 3. SOUND/SYNTH)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            LayerSwitcher(
-                layers = listOf("1. GRID 8x16", "2. PADS", if (jungle) "3. SLICER" else "3. SYNTH"),
-                selected = effectiveLayer,
-                accent = accent,
-                onSelect = { idx ->
-                    s.drumLayer = idx
-                    s.showDrumSynth = (idx == 2)
-                }
-            )
-            kitHeaderAndLibs()
-            when (effectiveLayer) {
-                0 -> {
-                    ModulePanel(
-                        title = if (jungle) "Kit: Break Slicer" else "Kit: ${DRUM_ENGINE_NAMES[drumEng]}",
-                        accent = accent
-                    ) {
-                        kitSelectorStrip()
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (jungle) {
-                                HwButton("WRITE BREAK", Modifier.weight(1f), ledColor = skin.secondary, height = 34.dp) {
-                                    Native.writeBreakPattern(s.scene); s.rev++
-                                }
-                                HwButton("BOUNCE ${SCENE_NAMES[s.scene]}", Modifier.weight(1f), ledColor = skin.tertiary, height = 34.dp) { bounce() }
-                            } else {
-                                RotaryKnob(s, "Hardness", P.KIT_HARDNESS, 0, 0f, 1f, Modifier.weight(1f), capColor = Color(0xFF422A1A)) { pct(it) }
-                                RotaryKnob(s, "${padLabel(s.selPad)} Vol", P.PAD_VOL, s.selPad, 0f, 1f, Modifier.weight(1f)) { pct(it) }
-                            }
-                        }
-                        if (s.drumMsg.isNotEmpty()) SilkLabel(s.drumMsg, color = skin.tertiary, size = 10, bold = false)
-                    }
-                    DrumGridAssembler(s, grid, bars, bar, jungle, accent)
-                    // Compact quick trim for currently selected track right below the 8x16 grid
-                    ModulePanel("Selected Track: ${padLabel(s.selPad)}", accent = PAD_ROW_COLORS[s.selPad % 8]) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            RotaryKnob(s, "Pitch", P.PAD_PITCH, s.selPad, -12f, 12f, Modifier.weight(1f)) { signed(it, "st") }
-                            RotaryKnob(s, "Decay", P.PAD_DECAY, s.selPad, 0.03f, 1.5f, Modifier.weight(1f)) { secs(it) }
-                            RotaryKnob(s, "Pan", P.PAD_PAN, s.selPad, -1f, 1f, Modifier.weight(1f)) {
-                                if (it < -0.02f) "L${(it * -100).roundToInt()}" else if (it > 0.02f) "R${(it * 100).roundToInt()}" else "CTR"
-                            }
-                        }
-                    }
-                }
-                1 -> padsAnd808Section()
-                else -> soundDesignSection()
+        // the page that builds a drum opens by itself when a test asks for it
+        val page = if (s.showDrumSynth) 1 else s.drumSoundPage.coerceIn(0, 1)
+        if (s.wide) {
+            Panes(s, left = { kitPanel(); padTonePanel() }, right = { if (jungle) slicerPanel() else drumSynthPanel() })
+        } else {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LayerSwitcher(
+                    layers = listOf("KIT AND PAD", if (jungle) "SLICE THE BREAK" else "BUILD A DRUM"),
+                    selected = page,
+                    accent = accent,
+                    onSelect = { idx -> s.drumSoundPage = idx; s.showDrumSynth = false }
+                )
+                if (page == 0) { kitPanel(); padTonePanel() } else if (jungle) slicerPanel() else drumSynthPanel()
             }
         }
     }
@@ -1453,223 +1496,42 @@ fun GhostPianoRoll(
     }
 }
 
+/** NOTES of a synth track: pads to play, or the piano roll to write. Its sound is on the SOUND screen. */
 @Composable
-fun SynthTab(s: AppState) {
+fun SynthNotes(s: AppState) {
     val skin = LocalSkin.current
     val bars = remember(s.rev, s.scene) { Native.sceneBars(s.scene) }
     val page = s.rollPage.coerceIn(0, bars * 2 - 1)
-    val mode = remember(s.rev, s.synth) { Native.getParam(P.SYN_MODE, s.synth).roundToInt().coerceIn(0, 6) }
-    val isFm = mode == 1
-    val wave1 = remember(s.rev, s.synth) { Native.getParam(P.SYN_WAVE1, s.synth).roundToInt() }
-    val cutoff = remember(s.rev, s.synth) { Native.getParam(P.SYN_CUTOFF, s.synth) }
-    val fmIndex = remember(s.rev, s.synth) { Native.getParam(P.SYN_FM_INDEX, s.synth) }
-    val fmRatio = remember(s.rev, s.synth) { Native.getParam(P.SYN_FM_RATIO, s.synth) }
-    val lfoTarget = remember(s.rev, s.synth) { Native.getParam(P.SYN_LFO_TARGET, s.synth).roundToInt() }
     val degOffset = remember(s.rev, s.synth, s.inputOctave[s.synth]) { s.degreeOffset(s.synth) }
     val octVal = s.inputOctave[s.synth]
-
     val activeSynths = remember(s.rev) { Native.getParam(P.ACTIVE_SYNTHS, 0).roundToInt().coerceIn(2, 4) }
-    if (s.synth >= activeSynths) s.synth = activeSynths - 1
-    val curInst = remember(s.rev, s.synth) { Native.getParam(P.SYN_INSTRUMENT, s.synth).roundToInt() }
-    val waves = listOf("Saw", "Sqr", "Tri", "Sin")
+    val chord = remember(s.rev, s.synth) { Native.getParam(P.SYN_CHORD, s.synth) > 0.5f }
 
-    val trackSelectorRow: @Composable () -> Unit = {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            for (idx in 0 until activeSynths) {
-                HwButton(TRACK_NAMES[idx + 1].uppercase(), on = s.synth == idx, ledColor = SYNTH_GHOST_COLORS[idx], height = 28.dp, pad = 8.dp) { s.synth = idx }
-            }
-            if (activeSynths < 4) {
-                HwButton("+TRK", ledColor = skin.positive, height = 28.dp, pad = 7.dp) {
-                    Native.setActiveSynths(activeSynths + 1)
-                    s.synth = activeSynths
-                    s.rev++
-                }
-            }
-        }
-    }
-
-    val playAndRollPanel: @Composable () -> Unit = {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ModulePanel(
-            title = "Play ${TRACK_NAMES[s.synth + 1]} • OCT ${if (octVal >= 0) "+$octVal" else "$octVal"}",
+            title = "${TRACK_NAMES[s.synth + 1]}: " + (if (s.rollMode) "write" else "play") + "  •  octave ${if (octVal >= 0) "+$octVal" else "$octVal"}",
             accent = SYNTH_GHOST_COLORS[s.synth % 4],
             trailing = {
-                HwButton("OCT-", enabled = octVal > -2, height = 26.dp, pad = 6.dp) {
-                    s.inputOctave[s.synth] = (octVal - 1).coerceIn(-2, 2)
-                }
-                HwButton("OCT+", enabled = octVal < 2, height = 26.dp, pad = 6.dp) {
-                    s.inputOctave[s.synth] = (octVal + 1).coerceIn(-2, 2)
-                }
+                HwButton("OCT-", enabled = octVal > -2, height = 28.dp, pad = 7.dp) { s.inputOctave[s.synth] = (octVal - 1).coerceIn(-2, 2) }
+                HwButton("OCT+", enabled = octVal < 2, height = 28.dp, pad = 7.dp) { s.inputOctave[s.synth] = (octVal + 1).coerceIn(-2, 2) }
             }
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                val chord = remember(s.rev, s.synth) { Native.getParam(P.SYN_CHORD, s.synth) > 0.5f }
-                HwButton(if (chord) "CHORD ON" else "CHORD", Modifier.weight(1f), on = chord, ledColor = skin.tertiary, height = 30.dp) {
-                    Native.beginEdit(); Native.setParam(P.SYN_CHORD, s.synth, if (chord) 0f else 1f); s.rev++
-                }
-                HwButton("ACCENT", Modifier.weight(1f), on = s.accent, ledColor = skin.primary, height = 30.dp, pad = 2.dp) { s.accent = !s.accent }
-                HwButton("SLIDE", Modifier.weight(1f), on = s.slide, ledColor = skin.tertiary, height = 30.dp, pad = 2.dp) { s.slide = !s.slide; if (s.slide) s.rollMode = true }
-                HwButton(if (s.rollMode) "PADS" else "ROLL", Modifier.weight(1f), on = s.rollMode, ledColor = skin.secondary, height = 30.dp, pad = 2.dp) { s.rollMode = !s.rollMode }
+                HwButton("PADS", Modifier.weight(1f), on = !s.rollMode, ledColor = skin.secondary, height = 34.dp, pad = 2.dp) { s.rollMode = false; s.slide = false }
+                HwButton("PIANO ROLL", Modifier.weight(1.3f), on = s.rollMode, ledColor = skin.secondary, height = 34.dp, pad = 2.dp) { s.rollMode = true }
+                HwButton("ACCENT", Modifier.weight(1f), on = s.accent, ledColor = skin.primary, height = 34.dp, pad = 2.dp) { s.accent = !s.accent }
             }
             if (!s.rollMode) {
                 for (row in 1 downTo 0) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (col in 0 until 4) ScalePad(s, degOffset + row * 4 + col, Modifier.weight(1f))
                 }
+                HwButton(if (chord) "CHORDS: ON (every pad plays three notes)" else "CHORDS: OFF", Modifier.fillMaxWidth(), on = chord, ledColor = skin.tertiary, height = 34.dp) {
+                    Native.beginEdit(); Native.setParam(P.SYN_CHORD, s.synth, if (chord) 0f else 1f); s.rev++
+                }
+                SilkLabel("Press REC and PLAY, then play: your notes are written into groove ${SCENE_NAMES[s.scene]}.", color = skin.muted, size = 9, bold = false)
             } else {
                 GhostPianoRoll(s, bars, page, degOffset, activeSynths)
-            }
-            SilkLabel(
-                if (s.slide) "SLIDE is on: tap a note to glide in (yellow bar). Tap again to clear."
-                else if (s.rollMode) "Ghost layers show Drums + other Synths at ${(s.ghostAlpha * 100).roundToInt()}% alpha (^/v = octave offset)."
-                else "OCT-/+ shifts only ${TRACK_NAMES[s.synth + 1]} without altering other scenes.",
-                color = if (s.slide) skin.tertiary else skin.muted, size = 9, bold = false
-            )
-        }
-    }
-
-    val quickMacroPanel: @Composable () -> Unit = {
-        ModulePanel(
-            title = "Quick Tone: ${TRACK_NAMES[s.synth + 1]} (${listOf("SUB", "FM", "PLUCK", "VECTOR", "UNISON", "ORGAN", "PHASE")[mode]})",
-            accent = skin.secondary
-        ) {
-            trackSelectorRow()
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                SilkLabel("INST", size = 9, modifier = Modifier.width(32.dp))
-                INSTRUMENT_NAMES.forEachIndexed { idx, nm ->
-                    HwButton(nm, on = curInst == idx, ledColor = skin.tertiary, height = 26.dp, pad = 6.dp) {
-                        Native.applyInstrument(s.synth, idx); s.rev++
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                RotaryKnob(s, "Cutoff", P.SYN_CUTOFF, s.synth, 80f, 8000f, Modifier.weight(1f), modulated = lfoTarget == 1) { "${it.roundToInt()}" }
-                RotaryKnob(s, "Warmth", P.SYN_WARMTH, s.synth, 0f, 1f, Modifier.weight(1f), capColor = Color(0xFF422A1A)) { pct(it) }
-                RotaryKnob(s, "Motion", P.SYN_MOTION, s.synth, 0f, 1f, Modifier.weight(1f), capColor = Color(0xFF1F3847)) { pct(it) }
-            }
-        }
-    }
-
-    val sculptPanel: @Composable () -> Unit = {
-        ModulePanel(
-            title = "Engine & Filter: ${TRACK_NAMES[s.synth + 1]}",
-            accent = skin.secondary
-        ) {
-            trackSelectorRow()
-            OledScopeDisplay(
-                isFm = isFm,
-                wave = wave1,
-                cutoffNorm = ((cutoff - 80f) / 7920f).coerceIn(0.08f, 1f),
-                fmIndex = fmIndex,
-                fmRatio = fmRatio
-            )
-            Choice(s, "Engine", P.SYN_MODE, s.synth, listOf("Subtractive", "FM 2-Op", "Pluck", "Vector", "Unison", "Organ", "Phase"), accent = skin.secondary)
-
-            if (mode == 2) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    RotaryKnob(s, "Bright", P.SYN_PLUCK_BRIGHT, s.synth, 0f, 1f, Modifier.weight(1f), capColor = Color(0xFF1F3847)) { pct(it) }
-                    RotaryKnob(s, "Ring", P.SYN_DECAY, s.synth, 0.03f, 1.5f, Modifier.weight(1f), capColor = Color(0xFF1F3847)) { secs(it * 4f) }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    RotaryKnob(s, "Cutoff", P.SYN_CUTOFF, s.synth, 80f, 8000f, Modifier.weight(1f), modulated = lfoTarget == 1) { "${it.roundToInt()}" }
-                    RotaryKnob(s, "Level", P.SYN_LEVEL, s.synth, 0f, 1f, Modifier.weight(1f), modulated = lfoTarget == 3) { pct(it) }
-                }
-            } else if (mode == 3) {
-                val w1 = waves[wave1.coerceIn(0, 3)]
-                val w2 = waves[remember(s.rev, s.synth) { Native.getParam(P.SYN_WAVE2, s.synth).roundToInt() }.coerceIn(0, 3)]
-                VectorPad(s, s.synth, listOf("OSC 1 $w1", "OSC 2 $w2", "FM", "SUB"))
-                Choice(s, "Osc 1", P.SYN_WAVE1, s.synth, waves, accent = skin.secondary)
-                Choice(s, "Osc 2", P.SYN_WAVE2, s.synth, waves, accent = skin.secondary)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    RotaryKnob(s, "FM Ratio", P.SYN_FM_RATIO, s.synth, 0.5f, 8f, Modifier.weight(1f), capColor = Color(0xFF1F3847)) { "${(it * 2).roundToInt() / 2f}x" }
-                    RotaryKnob(s, "FM Index", P.SYN_FM_INDEX, s.synth, 0f, 8f, Modifier.weight(1f), capColor = Color(0xFF1F3847)) { "${(it * 10).roundToInt() / 10f}" }
-                    RotaryKnob(s, "Detune", P.SYN_DETUNE, s.synth, -30f, 30f, Modifier.weight(1f), modulated = lfoTarget == 2) { signed(it, "c") }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    RotaryKnob(s, "Cutoff", P.SYN_CUTOFF, s.synth, 80f, 8000f, Modifier.weight(1f), modulated = lfoTarget == 1) { "${it.roundToInt()}" }
-                    RotaryKnob(s, "Res", P.SYN_RES, s.synth, 0.5f, 15f, Modifier.weight(1f)) { "${(it * 10).roundToInt() / 10f}" }
-                    RotaryKnob(s, "Level", P.SYN_LEVEL, s.synth, 0f, 1f, Modifier.weight(1f), modulated = lfoTarget == 3) { pct(it) }
-                }
-            } else if (mode == 0) {
-                Choice(s, "Osc 1", P.SYN_WAVE1, s.synth, waves, accent = skin.secondary)
-                Choice(s, "Osc 2", P.SYN_WAVE2, s.synth, waves, accent = skin.secondary)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    RotaryKnob(s, "Cutoff", P.SYN_CUTOFF, s.synth, 80f, 8000f, Modifier.weight(1f), modulated = lfoTarget == 1) { "${it.roundToInt()}" }
-                    RotaryKnob(s, "Res", P.SYN_RES, s.synth, 0.5f, 15f, Modifier.weight(1f)) { "${(it * 10).roundToInt() / 10f}" }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    RotaryKnob(s, "Detune", P.SYN_DETUNE, s.synth, -30f, 30f, Modifier.weight(1f), modulated = lfoTarget == 2) { signed(it, "c") }
-                    RotaryKnob(s, "Level", P.SYN_LEVEL, s.synth, 0f, 1f, Modifier.weight(1f), modulated = lfoTarget == 3) { pct(it) }
-                }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    RotaryKnob(s, "Ratio", P.SYN_FM_RATIO, s.synth, 0.5f, 8f, Modifier.weight(1f), capColor = Color(0xFF1F3847)) { "${(it * 2).roundToInt() / 2f}x" }
-                    RotaryKnob(s, "Index", P.SYN_FM_INDEX, s.synth, 0f, 8f, Modifier.weight(1f), capColor = Color(0xFF1F3847)) { "${(it * 10).roundToInt() / 10f}" }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    RotaryKnob(s, "ModDec", P.SYN_FM_DECAY, s.synth, 0.01f, 2f, Modifier.weight(1f), capColor = Color(0xFF1F3847)) { secs(it) }
-                    RotaryKnob(s, "Fdbk", P.SYN_FM_FB, s.synth, 0f, 1f, Modifier.weight(1f), capColor = Color(0xFF1F3847)) { pct(it) }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    RotaryKnob(s, "Cutoff", P.SYN_CUTOFF, s.synth, 80f, 8000f, Modifier.weight(1f), modulated = lfoTarget == 1) { "${it.roundToInt()}" }
-                    RotaryKnob(s, "Res", P.SYN_RES, s.synth, 0.5f, 15f, Modifier.weight(1f)) { "${(it * 10).roundToInt() / 10f}" }
-                    RotaryKnob(s, "Level", P.SYN_LEVEL, s.synth, 0f, 1f, Modifier.weight(1f), modulated = lfoTarget == 3) { pct(it) }
-                }
-            }
-        }
-    }
-
-    val deepModPanel: @Composable () -> Unit = {
-        ModulePanel("Envelope, LFO & Wavefolder", accent = skin.secondary) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                RotaryKnob(s, "Attack", P.SYN_ATTACK, s.synth, 0.002f, 0.4f, Modifier.weight(1f)) { "${(it * 1000).roundToInt()}ms" }
-                RotaryKnob(s, "Decay", P.SYN_DECAY, s.synth, 0.03f, 1.5f, Modifier.weight(1f)) { secs(it) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                RotaryKnob(s, "Sustain", P.SYN_SUSTAIN, s.synth, 0f, 1f, Modifier.weight(1f)) { pct(it) }
-                RotaryKnob(s, "Release", P.SYN_RELEASE, s.synth, 0.01f, 1.5f, Modifier.weight(1f)) { secs(it) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                RotaryKnob(s, "LFO Hz", P.SYN_LFO_RATE, s.synth, 0.1f, 12f, Modifier.weight(1f)) { "${(it * 10).roundToInt() / 10f}" }
-                RotaryKnob(s, "LFO Dep", P.SYN_LFO_DEPTH, s.synth, 0f, 1f, Modifier.weight(1f)) { pct(it) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                RotaryKnob(s, "Fold", P.SYN_FOLD, s.synth, 0f, 1f, Modifier.weight(1f), capColor = Color(0xFF422A1A)) { pct(it) }
-                RotaryKnob(s, "Slide", P.SYN_SLIDE_TIME, s.synth, 0.01f, 0.4f, Modifier.weight(1f), capColor = Color(0xFF422A1A)) { "${(it * 1000).roundToInt()}ms" }
-            }
-            Choice(s, "LFO ->", P.SYN_LFO_TARGET, s.synth, listOf("Off", "Cutoff", "Pitch", "Amp"), accent = skin.secondary)
-        }
-    }
-
-    if (s.wide) {
-        // Landscape: Sound Design on Left, Play & Ghost Piano Roll on Right
-        Panes(s, left = {
-            LibraryPanel(s, "instrument", "INSTRUMENT LIBRARY", "Replaces the sound of ${TRACK_NAMES[s.synth + 1]}. Notes stay.", skin.secondary)
-            quickMacroPanel()
-            sculptPanel()
-            deepModPanel()
-        }, right = {
-            playAndRollPanel()
-        })
-    } else {
-        // Portrait: Clean 3-layer flow (1. PLAY & ROLL -> 2. SCULPT -> 3. MOD & DEEP)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            LayerSwitcher(
-                layers = listOf("1. PLAY & ROLL", "2. SCULPT", "3. MOD & DEEP"),
-                selected = s.synthLayer,
-                accent = skin.secondary,
-                onSelect = { s.synthLayer = it }
-            )
-            LibraryPanel(s, "instrument", "INSTRUMENT LIBRARY", "Replaces the sound of ${TRACK_NAMES[s.synth + 1]}. Notes stay.", skin.secondary)
-            when (s.synthLayer) {
-                0 -> {
-                    quickMacroPanel()
-                    playAndRollPanel()
-                }
-                1 -> {
-                    sculptPanel()
-                }
-                else -> {
-                    deepModPanel()
-                }
+                HwButton(if (s.slide) "SLIDE: ON (tap a note to make it glide in)" else "SLIDE", Modifier.fillMaxWidth(), on = s.slide, ledColor = skin.tertiary, height = 34.dp) { s.slide = !s.slide }
             }
         }
     }
@@ -1677,61 +1539,33 @@ fun SynthTab(s: AppState) {
 
 // ------------------------------------------------------------------ FX & MASTER TAB (GUITAR PEDALBOARD CHAIN)
 
+/** MIX: every track's level in one place, the master, and the three LFOs. */
 @Composable
 fun MixTab(s: AppState) {
     val skin = LocalSkin.current
     val activeTracks = 1 + remember(s.rev) { Native.getParam(P.ACTIVE_SYNTHS, 0).roundToInt().coerceIn(2, 4) }
-    val t = s.fxTrack.coerceIn(0, activeTracks - 1)
-    val mute = remember(s.rev, t) { Native.getParam(P.FX_MUTE, t) > 0.5f }
-
     Panes(s, left = {
-        // Instrument Rail + Guitar Pedalboard Chain
-        ModulePanel(
-            title = "Rig Track: ${TRACK_NAMES[t]}",
-            accent = skin.tertiary
-        ) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (i in 0 until activeTracks) {
-                    val trkCol = if (i == 0) skin.primary else SYNTH_GHOST_COLORS[(i - 1) % 4]
-                    HwButton(TRACK_NAMES[i].uppercase(), on = t == i, ledColor = trkCol, showLed = true, height = 30.dp, pad = 9.dp) { s.fxTrack = i }
+        ModulePanel("Mixer", accent = skin.positive) {
+            for (t in 0 until activeTracks) {
+                val mute = remember(s.rev, t) { Native.getParam(P.FX_MUTE, t) > 0.5f }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RotaryKnob(s, TRACK_NAMES[t], P.FX_LEVEL, t, 0f, 1f, Modifier.weight(1f)) { pct(it) }
+                    HwButton(if (mute) "MUTED" else "MUTE", Modifier.width(76.dp), on = mute, ledColor = skin.danger, height = 40.dp, pad = 2.dp) {
+                        Native.beginEdit(); Native.setParam(P.FX_MUTE, t, if (mute) 0f else 1f); s.rev++
+                    }
                 }
             }
         }
-
-        PedalboardPanel(s, t)
-
-    }, right = {
-        ModulePanel(
-            title = "Channel Amp & Sends: ${TRACK_NAMES[t]}",
-            accent = skin.tertiary,
-            trailing = {
-                HwButton(if (mute) "MUTED" else "MUTE", on = mute, ledColor = skin.danger, showLed = true, height = 26.dp, pad = 8.dp) {
-                    Native.beginEdit(); Native.setParam(P.FX_MUTE, t, if (mute) 0f else 1f); s.rev++
-                }
-            }
-        ) {
+        ModulePanel("Master", accent = skin.primary) {
+            RotaryKnob(s, "Master", P.MASTER, 0, 0f, 1f, Modifier.fillMaxWidth()) { pct(it) }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                RotaryKnob(s, "Level", P.FX_LEVEL, t, 0f, 1f, Modifier.weight(1f)) { pct(it) }
-                RotaryKnob(s, "Drive", P.FX_DRIVE, t, 0f, 1f, Modifier.weight(1f)) { pct(it) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                RotaryKnob(s, "Low EQ", P.FX_EQ_LOW, t, -12f, 12f, Modifier.weight(1f)) { signed(it, "dB") }
-                RotaryKnob(s, "High EQ", P.FX_EQ_HIGH, t, -12f, 12f, Modifier.weight(1f)) { signed(it, "dB") }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                RotaryKnob(s, "Dly Snd", P.FX_DELAY, t, 0f, 0.8f, Modifier.weight(1f)) { pct(it) }
-                RotaryKnob(s, "Rev Snd", P.FX_REVERB, t, 0f, 0.8f, Modifier.weight(1f)) { pct(it) }
-            }
-        }
-
-        ModulePanel("Master Bus & Analog VU", accent = skin.primary) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                RotaryKnob(s, "Master", P.MASTER, 0, 0f, 1f, Modifier.weight(1f)) { pct(it) }
-                RotaryKnob(s, "Dly Fdbk", P.DELAY_FB, 0, 0f, 0.8f, Modifier.weight(1f)) { pct(it) }
-                RotaryKnob(s, "Swing", P.SWING, 0, 0f, 0.5f, Modifier.weight(1f)) { if (it < 0.005f) "STR" else "${(50 + it * 50).roundToInt()}%" }
+                RotaryKnob(s, "Swing", P.SWING, 0, 0f, 0.5f, Modifier.weight(1f)) { if (it < 0.005f) "STRAIGHT" else "${(50 + it * 50).roundToInt()}%" }
+                RotaryKnob(s, "Delay feedback", P.DELAY_FB, 0, 0f, 0.8f, Modifier.weight(1f)) { pct(it) }
             }
             AnalogVuMeter(s.peakL, s.peakR)
         }
+    }, right = {
+        LfoPanel(s)
     })
 }
 
@@ -1756,9 +1590,8 @@ fun SongTab(s: AppState) {
     val laneIds = (0 until 3).map { autoData.getOrElse(it * 3) { -1f }.roundToInt() }
 
     Panes(s, left = {
-        LibraryPanel(s, "groove", "GROOVE LIBRARY", "Replaces the patterns of scene ${SCENE_NAMES[s.scene]}, brings its sounds.", skin.positive)
         ModulePanel(
-            title = "Arrangement Chain",
+            title = "Song: the order the grooves play in",
             accent = skin.positive,
             trailing = {
                 HwButton(if (s.songMode) "SONG ON" else "SONG OFF", on = s.songMode, ledColor = skin.positive, showLed = true, height = 28.dp) {
@@ -1773,23 +1606,23 @@ fun SongTab(s: AppState) {
                     val playingHere = s.playing && s.songMode && s.chainPos == pos
                     val selectedHere = pos == selPos
                     HwButton(
-                        text = "${pos + 1}:${SCENE_NAMES[sc.coerceIn(0, 3)]}",
+                        text = "${pos + 1}:${SCENE_NAMES[sc.coerceIn(0, NUM_SCENES - 1)]}",
                         on = playingHere || selectedHere,
                         ledColor = if (playingHere) skin.positive else skin.secondary,
                         height = 34.dp
                     ) { s.selChainPos = pos }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                SilkLabel("ADD", size = 9)
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                SilkLabel("ADD", size = 9, modifier = Modifier.width(30.dp))
                 SCENE_NAMES.forEachIndexed { i, name ->
-                    HwButton("+ $name", Modifier.weight(1f), height = 30.dp) { Native.chainAdd(i); s.rev++ }
+                    HwButton(name, Modifier.weight(1f), ledColor = sceneColor(i, skin), height = 36.dp, pad = 1.dp) { Native.chainAdd(i); s.selChainPos = chain.size; s.rev++ }
                 }
-                HwButton("DEL", enabled = chain.size > 1, ledColor = skin.danger, height = 30.dp, pad = 8.dp) {
-                    Native.chainRemove(selPos)
-                    s.selChainPos = (selPos - 1).coerceAtLeast(0)
-                    s.rev++
-                }
+            }
+            HwButton("REMOVE SLOT #${selPos + 1}", Modifier.fillMaxWidth(), enabled = chain.size > 1, ledColor = skin.danger, height = 32.dp) {
+                Native.chainRemove(selPos)
+                s.selChainPos = (selPos - 1).coerceAtLeast(0)
+                s.rev++
             }
         }
 
@@ -1804,16 +1637,16 @@ fun SongTab(s: AppState) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 for (ln in 0 until 3) {
-                    val name = AUTO_PARAMS[laneIds[ln]]?.label ?: if (laneIds[ln] >= 0) "Control" else "empty"
+                    val name = if (laneIds[ln] >= 0) laneName(laneIds[ln], autoTrk) else "empty"
                     HwButton("${ln + 1}: $name", Modifier.weight(1f), on = autoLn == ln, ledColor = skin.primary, showLed = laneIds[ln] >= 0, height = 30.dp, pad = 2.dp) { s.selAutoLane = ln }
                 }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 SilkLabel("ADD", size = 9, modifier = Modifier.width(28.dp))
                 HwButton("+ ANY CONTROL", on = s.pickAuto, ledColor = skin.tertiary, showLed = true, height = 30.dp, pad = 8.dp) {
-                    s.pickAuto = true; s.autoMsg = ""
-                    s.fxTrack = autoTrk
-                    if (autoTrk > 0) { s.synth = autoTrk - 1; s.tab = 2 } else s.tab = 0
+                    s.pickAuto = true; s.autoMsg = ""; s.pickLfo = -1
+                    s.pickTrack(autoTrk)
+                    s.tab = TAB_SOUND
                 }
                 for (id in quick) {
                     val info = AUTO_PARAMS[id] ?: continue
@@ -1853,21 +1686,6 @@ fun SongTab(s: AppState) {
         }
 
     }, right = {
-        ModulePanel("Mixer", accent = skin.positive) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (t in 0 until activeTracks) {
-                    Column(Modifier.width(96.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        val mute = remember(s.rev, t) { Native.getParam(P.FX_MUTE, t) > 0.5f }
-                        RotaryKnob(s, TRACK_NAMES[t], P.FX_LEVEL, t, 0f, 1f, Modifier.fillMaxWidth()) { pct(it) }
-                        HwButton(if (mute) "MUTED" else "MUTE", Modifier.fillMaxWidth(), on = mute, ledColor = skin.danger, height = 28.dp, pad = 2.dp) {
-                            Native.beginEdit(); Native.setParam(P.FX_MUTE, t, if (mute) 0f else 1f); s.rev++
-                        }
-                    }
-                }
-                RotaryKnob(s, "Master", P.MASTER, 0, 0f, 1f, Modifier.width(96.dp)) { pct(it) }
-            }
-        }
-
         ModulePanel("Projects", accent = skin.secondary) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicTextField(
@@ -1896,7 +1714,7 @@ fun SongTab(s: AppState) {
 
         ModulePanel("Export for your DAW", accent = skin.silk) {
             SilkLabel(
-                if (s.songMode) "Exports the whole song chain." else "Exports scene ${SCENE_NAMES[s.scene]}. Switch SONG on to export the chain.",
+                if (s.songMode) "Exports the whole song." else "Exports groove ${SCENE_NAMES[s.scene]}. Switch SONG on to export the whole song.",
                 color = skin.muted, size = 9, bold = false
             )
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -1907,26 +1725,31 @@ fun SongTab(s: AppState) {
             if (s.exportMsg.isNotEmpty()) SilkLabel(s.exportMsg, color = skin.tertiary, size = 10)
         }
 
-        ModulePanel("Scene ${SCENE_LABELS[s.scene]}", accent = skin.secondary) {
+        ModulePanel("Groove ${SCENE_NAMES[s.scene]}: $bars ${if (bars == 1) "bar" else "bars"}", accent = sceneColor(s.scene, skin)) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 SilkLabel("BARS", size = 9, modifier = Modifier.width(38.dp))
-                for (b in 1..8) HwButton("$b", Modifier.weight(1f), on = bars == b, ledColor = skin.secondary, height = 30.dp, pad = 1.dp) {
+                HwButton("-", Modifier.weight(1f), enabled = bars > 1, height = 36.dp, pad = 1.dp) { Native.setSceneBars(s.scene, bars - 1); s.rev++ }
+                for (b in listOf(1, 2, 4, 8, 16)) HwButton("$b", Modifier.weight(1f), on = bars == b, ledColor = skin.secondary, height = 36.dp, pad = 1.dp) {
                     Native.setSceneBars(s.scene, b); s.rev++
                 }
+                HwButton("+", Modifier.weight(1f), enabled = bars < MAX_BARS, height = 36.dp, pad = 1.dp) { Native.setSceneBars(s.scene, bars + 1); s.rev++ }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                SilkLabel("COPY", size = 9, modifier = Modifier.width(38.dp))
+            HwButton("MAKE IT TWICE AS LONG (repeats what is there)", Modifier.fillMaxWidth(), enabled = bars * 2 <= MAX_BARS, height = 34.dp) {
+                Native.growScene(s.scene, bars * 2); s.rev++
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                SilkLabel("COPY TO", size = 9, modifier = Modifier.width(48.dp))
                 SCENE_NAMES.forEachIndexed { i, name ->
-                    HwButton("-> $name", Modifier.weight(1f), enabled = i != s.scene, height = 30.dp) {
+                    HwButton(name, Modifier.weight(1f), enabled = i != s.scene, height = 36.dp, pad = 1.dp) {
                         Native.copyScene(s.scene, i); s.rev++
                     }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                HwButton("CLEAR SCENE", Modifier.weight(1f), height = 32.dp) { Native.clearScene(s.scene); s.rev++ }
-                HwButton("RESET DEMO", Modifier.weight(1f), height = 32.dp) { Native.resetToDemo(); s.rev++ }
+                HwButton("CLEAR GROOVE", Modifier.weight(1f), height = 34.dp) { Native.clearScene(s.scene); s.rev++ }
+                HwButton("RESET DEMO", Modifier.weight(1f), height = 34.dp) { Native.resetToDemo(); s.rev++ }
             }
-            HwButton("LOAD PRESET: WAREHOUSE 303", Modifier.fillMaxWidth(), ledColor = skin.positive, height = 32.dp) {
+            HwButton("LOAD PRESET: WAREHOUSE 303", Modifier.fillMaxWidth(), ledColor = skin.positive, height = 34.dp) {
                 Native.loadStartPreset(); s.scene = 0; s.drumBar = 0; s.rollPage = 0; s.rev++
             }
         }
@@ -1936,5 +1759,45 @@ fun SongTab(s: AppState) {
             Choice(s, "Scale", P.SCALE, 0, listOf("Minor", "Major", "Dorian", "Penta"), accent = skin.tertiary)
             Choice(s, "Base Oct", P.OCTAVE, 0, listOf("Low", "Mid", "High"), offset = 2, accent = skin.tertiary)
         }
+    })
+}
+
+/** A few lines of running text (SilkLabel is for one line). */
+@Composable
+fun Prose(text: String, color: Color? = null, size: Int = 11, lines: Int = 4, modifier: Modifier = Modifier) {
+    val skin = LocalSkin.current
+    Text(text, color = color ?: skin.muted, fontSize = size.sp, lineHeight = (size + 4).sp, maxLines = lines, overflow = TextOverflow.Ellipsis, modifier = modifier)
+}
+
+/** What a control is called when another screen talks about it: "Bass: Cutoff", "Lead: Phaser Speed". */
+fun controlName(id: Int, index: Int): String {
+    val sk = fxKnobOf(id)
+    if (sk != null) return "${TRACK_NAMES[index.coerceIn(0, 4)]}: ${laneName(id, index)}"
+    val label = AUTO_PARAMS[id]?.label ?: "a control"
+    return "${TRACK_NAMES[autoTrackOf(id, index).coerceIn(0, 4)]}: $label"
+}
+
+/** The name of an automated control on a track; a pedal's control is named after the pedal that sits there now. */
+fun laneName(id: Int, track: Int): String {
+    val sk = fxKnobOf(id) ?: return AUTO_PARAMS[id]?.label ?: "Control"
+    val p = readPedal(track, sk.first)
+    val info = pedalInfo(p.type) ?: return "Pedal ${sk.first + 1}"
+    val knob = if (sk.second == 4) "Mix" else info.knobs.getOrNull(p.voice)?.getOrNull(sk.second).orEmpty().ifEmpty { "knob ${sk.second + 1}" }
+    return "${info.name} $knob"
+}
+
+// ------------------------------------------------------------------ BROWSE: genres, patterns, grooves, kits, instruments
+
+@Composable
+fun BrowseTab(s: AppState) {
+    val skin = LocalSkin.current
+    Panes(s, left = {
+        GenrePanel(s)
+        GenrePatterns(s)
+    }, right = {
+        LibraryPanel(s, "groove", "WHOLE GROOVES", "Replaces the patterns of groove ${SCENE_NAMES[s.scene]} and brings its sounds.", skin.positive)
+        if (s.track == 0) LibraryPanel(s, "drumkit", "DRUM KITS", "Sets kit, pads and drum pedals. Patterns stay.", skin.primary)
+        else LibraryPanel(s, "instrument", "INSTRUMENTS FOR ${TRACK_NAMES[s.track].uppercase()}", "Replaces the sound of ${TRACK_NAMES[s.track]}. Notes stay.", skin.secondary)
+        StarterSongs(s)
     })
 }

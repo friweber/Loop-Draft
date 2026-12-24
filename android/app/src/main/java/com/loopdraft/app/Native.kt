@@ -80,6 +80,32 @@ object Native {
     /** Same as setFxSlot but without its own undo entry: call beginEdit() once before a drag. */
     external fun setFxSlotLive(track: Int, slot: Int, type: Int, amount: Float, rate: Float, bypass: Boolean)
     external fun fxSlot(track: Int, slot: Int): FloatArray
+    // The whole pedal: [type, amount, rate, bypass, character, knob 3, knob 4, mix, flags (1 keep sub, 2 sync)].
+    external fun fxSlotFull(track: Int, slot: Int): FloatArray
+    external fun setFxSlotFull(track: Int, slot: Int, type: Int, amount: Float, rate: Float, bypass: Boolean,
+                               voice: Int, p3: Float, p4: Float, mix: Float, flags: Int, undoStep: Boolean)
+    external fun setFxVoice(track: Int, slot: Int, voice: Int)
+    external fun setFxFlags(track: Int, slot: Int, flags: Int)
+    external fun fxVoices(type: Int): Int
+    external fun fxCanSync(type: Int, voice: Int): Boolean
+
+    // The three LFOs: [control id (-1 none), track or synth, shape, follows tempo, rate, depth].
+    external fun lfo(i: Int): FloatArray
+    external fun setLfo(i: Int, paramId: Int, index: Int, shape: Int, sync: Boolean, rate: Float, depth: Float, undoStep: Boolean)
+    external fun lfoValue(i: Int): Float
+    external fun lfoCanMove(id: Int): Boolean
+    external fun lfoLength(rate: Float, sync: Boolean): Float
+
+    // Several changes as one undo step; patterns from MIDI files (part 0 drums, 1.. a synth); the song order.
+    external fun beginBatch()
+    external fun endBatch()
+    external fun putMidi(scene: Int, part: Int, bytes: ByteArray): Int
+    external fun previewMidi(bytes: ByteArray, part: Int): Boolean
+    external fun stopPreview()
+    external fun previewing(): Boolean
+    external fun setChain(scenes: IntArray)
+    external fun growScene(scene: Int, bars: Int)
+    external fun partFill(scene: Int, part: Int): Int
     external fun applyInstrument(synth: Int, preset: Int)
     external fun setActiveSynths(count: Int)
     external fun writeBreakPattern(scene: Int)

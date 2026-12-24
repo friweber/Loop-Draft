@@ -4,466 +4,463 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.tanh
 
-/** Stompbox metadata mapped 1:1 to engine FX slot types 1..6. */
-data class PedalSpec(
-    val typeId: Int,
-    val code: String,
-    val name: String,
-    val bodyTop: Color,
-    val bodyBottom: Color,
-    val ink: Color,
-    val param1: String,
-    val param2: String
+// ---------------------------------------------------------------------------------------------------------------
+// The pedalboard of one track: six places in a row, and ONE pedal on the table at a time, big enough to work on.
+// The pedals themselves (names, colours, what each control is called for each character) are in PedalData.kt, which
+// is written from the desktop plugins' catalogue, so the phone and Loop Master show the same 37 pedals.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Which engine control is knob 0..3 (4 = mix) of pedal place 0..5. The same numbering as fxSlotParamId() in the engine. */
+fun fxKnobId(slot: Int, knob: Int): Int = when {
+    knob == 4 -> 105 + slot
+    slot >= 3 -> 93 + (slot - 3) * 4 + knob
+    knob < 2 -> 81 + slot * 2 + knob
+    else -> 87 + slot * 2 + (knob - 2)
+}
+
+/** The other way round: (place, knob) of a control id, or null if it is not a pedal's control. */
+fun fxKnobOf(id: Int): Pair<Int, Int>? = when (id) {
+    in 81..86 -> Pair((id - 81) / 2, (id - 81) % 2)
+    in 87..92 -> Pair((id - 87) / 2, 2 + (id - 87) % 2)
+    in 93..104 -> Pair(3 + (id - 93) / 4, (id - 93) % 4)
+    in 105..110 -> Pair(id - 105, 4)
+    else -> null
+}
+
+/** One place of the board as the engine holds it. flags: 1 keep the lows clean, 2 follow the tempo. */
+data class PedalState(
+    val type: Int, val amount: Float, val rate: Float, val bypass: Boolean,
+    val voice: Int, val p3: Float, val p4: Float, val mix: Float, val flags: Int
 )
 
-val PEDAL_SPECS = listOf(
-    PedalSpec(1, "OD-1", "OVERDRIVE", Color(0xFFE0971B), Color(0xFFB56E0C), Color(0xFF1A1408), "DRIVE", ""),
-    PedalSpec(2, "8-BIT", "BITCRUSH", Color(0xFF218C9C), Color(0xFF135B68), Color(0xFFF2FAFC), "CRUSH", "RATE"),
-    PedalSpec(3, "CE-2", "CHORUS", Color(0xFF2B6EC2), Color(0xFF1A4682), Color(0xFFF2F7FF), "DEPTH", "SPEED"),
-    PedalSpec(4, "PH-90", "PHASER", Color(0xFFD95621), Color(0xFFA1350D), Color(0xFFFFF5F0), "DEPTH", "SPEED"),
-    PedalSpec(5, "MF-101", "LO-PASS", Color(0xFF1F7A52), Color(0xFF124D33), Color(0xFFF0FFF7), "CUTOFF", "RESO"),
-    PedalSpec(6, "DYNA", "COMP", Color(0xFFC22D32), Color(0xFF871B1F), Color(0xFFFFF2F2), "SQUASH", "")
-)
+fun pedalOf(f: FloatArray): PedalState =
+    if (f.size < 9) PedalState(0, 0.5f, 0.4f, false, 0, 0.5f, 0.5f, 1f, 0)
+    else PedalState(f[0].roundToInt(), f[1], f[2], f[3] > 0.5f, f[4].roundToInt(), f[5], f[6], f[7], f[8].roundToInt())
 
-// The pedals of Loop Master's collection. The phone does not offer them, but shows and plays them when a project brings them.
-val MASTER_PEDAL_SPECS = listOf(
-    PedalSpec(7, "DST", "DISTORTION", Color(0xFFE0661B), Color(0xFFA8430C), Color(0xFFF7F7F7), "GAIN", "TONE"),
-    PedalSpec(8, "FUZZ", "FUZZ", Color(0xFF7A3FB5), Color(0xFF4F2480), Color(0xFFF7F7F7), "FUZZ", "TONE"),
-    PedalSpec(9, "BST", "BOOSTER", Color(0xFFE8E2D0), Color(0xFFBDB59C), Color(0xFF1A1408), "BOOST", "TREBLE"),
-    PedalSpec(10, "TREM", "TREMOLO", Color(0xFF3E9A45), Color(0xFF25692B), Color(0xFFF7F7F7), "DEPTH", "SPEED"),
-    PedalSpec(11, "VIB", "VIBRATO", Color(0xFF2F8FC9), Color(0xFF1B5F8C), Color(0xFFF7F7F7), "DEPTH", "SPEED"),
-    PedalSpec(12, "FLG", "FLANGER", Color(0xFF8A5AD6), Color(0xFF5B3699), Color(0xFFF7F7F7), "FEEDBK", "SPEED"),
-    PedalSpec(13, "ROTO", "ROTARY", Color(0xFF8C5A32), Color(0xFF5E3A1D), Color(0xFFF7F7F7), "DEPTH", "SPEED"),
-    PedalSpec(14, "WAH", "WAH", Color(0xFF33363D), Color(0xFF1C1E22), Color(0xFFF7F7F7), "DEPTH", "SPEED"),
-    PedalSpec(15, "AWAH", "AUTO-WAH", Color(0xFFE3C22B), Color(0xFFB09210), Color(0xFF1A1408), "SENS", "PEAK"),
-    PedalSpec(16, "OCT", "OCTAVER", Color(0xFF6B4A2E), Color(0xFF45301D), Color(0xFFF7F7F7), "SUB", "TONE"),
-    PedalSpec(17, "RING", "RING MOD", Color(0xFF7D8794), Color(0xFF525B66), Color(0xFFF7F7F7), "MIX", "PITCH"),
-    PedalSpec(18, "DLY", "DELAY", Color(0xFFDCE6F2), Color(0xFFA9B8CC), Color(0xFF1A1408), "LEVEL", "TIME"),
-    PedalSpec(19, "TAPE", "TAPE ECHO", Color(0xFF2E5E46), Color(0xFF1B3B2B), Color(0xFFF7F7F7), "LEVEL", "TIME"),
-    PedalSpec(20, "VERB", "REVERB", Color(0xFF5E7FA3), Color(0xFF3B5575), Color(0xFFF7F7F7), "LEVEL", "SIZE"),
-    PedalSpec(21, "GATE", "GATE", Color(0xFF26282D), Color(0xFF121316), Color(0xFFF7F7F7), "THRESH", "DECAY"),
-    PedalSpec(22, "PNCH", "PUNCH", Color(0xFFD8402A), Color(0xFF9C2516), Color(0xFFF7F7F7), "ATTACK", "SUSTAIN"),
-    PedalSpec(23, "CRSH", "CRUSHER", Color(0xFF4A4F58), Color(0xFF2A2D33), Color(0xFFF7F7F7), "DRIVE", "TONE"),
-    PedalSpec(24, "SLCE", "SLICER", Color(0xFF12B5A5), Color(0xFF0A756B), Color(0xFF1A1408), "DEPTH", "RATE"),
-    PedalSpec(25, "GVRB", "GATED VERB", Color(0xFFB04A9A), Color(0xFF742C64), Color(0xFFF7F7F7), "LEVEL", "GATE"),
-    PedalSpec(26, "BOOM", "BOOM", Color(0xFF2A2F6B), Color(0xFF171A40), Color(0xFFF7F7F7), "BOOM", "PITCH"),
-    PedalSpec(27, "CLD", "CLOUD", Color(0xFFA8C8E8), Color(0xFF7396BE), Color(0xFF1A1408), "MIX", "GRAIN"),
-    PedalSpec(28, "LOFI", "LO-FI", Color(0xFFC9A36A), Color(0xFF94733F), Color(0xFF1A1408), "WOBBLE", "AGE"),
-    PedalSpec(29, "DUB", "DUB DELAY", Color(0xFF1F6E3A), Color(0xFF124421), Color(0xFFF7F7F7), "LEVEL", "TIME"),
-    PedalSpec(30, "FSH", "FREQ SHIFT", Color(0xFF8C96A3), Color(0xFF59626E), Color(0xFFF7F7F7), "SHIFT", "MIX"),
-    PedalSpec(31, "RES", "RESONATOR", Color(0xFFB8860B), Color(0xFF7D5A05), Color(0xFFF7F7F7), "MIX", "NOTE"),
-    PedalSpec(32, "SHIM", "SHIMMER", Color(0xFFE8D9F5), Color(0xFFB59FD0), Color(0xFF1A1408), "LEVEL", "DECAY")
-)
+fun readPedal(track: Int, slot: Int): PedalState = pedalOf(Native.fxSlotFull(track, slot))
 
-fun pedalSpec(typeId: Int): PedalSpec? = PEDAL_SPECS.firstOrNull { it.typeId == typeId } ?: MASTER_PEDAL_SPECS.firstOrNull { it.typeId == typeId }
+fun writePedal(track: Int, slot: Int, p: PedalState, undoStep: Boolean) =
+    Native.setFxSlotFull(track, slot, p.type, p.amount, p.rate, p.bypass, p.voice, p.p3, p.p4, p.mix, p.flags, undoStep)
 
-private fun swapFxSlots(track: Int, a: Int, b: Int) {
-    val da = Native.fxSlot(track, a)
-    val db = Native.fxSlot(track, b)
-    Native.setFxSlot(track, a, db.getOrElse(0) { 0f }.roundToInt(), db.getOrElse(1) { 0.5f }, db.getOrElse(2) { 0.4f }, db.getOrElse(3) { 0f } > 0.5f)
-    Native.setFxSlot(track, b, da.getOrElse(0) { 0f }.roundToInt(), da.getOrElse(1) { 0.5f }, da.getOrElse(2) { 0.4f }, da.getOrElse(3) { 0f } > 0.5f)
+// ---- what the pedal's display draws (the same curves as plugin/src/PedalSpecs.inc) ----
+
+private const val TWO_PI = 6.2831855f
+private const val PI_F = 3.1415927f
+
+private fun pulses(x: Float, width: Float, wobble: Float): Float {
+    var y = 0f
+    for (n in 0 until 5) {
+        val c = 0.08f + 0.2f * n + wobble * sin(n * 2.1f)
+        val d = (x - c) / width
+        y += exp(-d * d) * 0.62f.pow(n)
+    }
+    return y * 1.8f - 0.9f
+}
+
+/** The picture of a pedal: what it does to a plain wave. x: 0 .. 1 across the display. */
+fun pedalTrace(type: Int, x: Float): Float {
+    val t = TWO_PI * x
+    return when (type) {
+        1 -> tanh(2.5f * sin(t * 3f)) * 0.85f
+        2 -> floor(sin(t * 2f) * 3f + 0.5f) / 3f * 0.85f
+        3 -> (sin(t * 3f) + 0.6f * sin(t * 3.4f + 0.6f)) * 0.55f
+        4 -> sin(t * 3f + 2.2f * sin(t)) * 0.85f
+        5 -> {
+            val d = (x - 0.62f) / 0.07f
+            if (x < 0.62f) 0.1f + 0.75f * exp(-d * d)
+            else 0.85f * exp(-d * d) - 0.9f * (1f - exp(-(x - 0.62f) * 9f)) + 0.1f * exp(-(x - 0.62f) * 9f)
+        }
+        6 -> sin(t * 7f) * min(0.55f, 1.6f * exp(-2.2f * x))
+        7 -> (2.5f * sin(t * 3f)).coerceIn(-0.6f, 0.6f) * 1.3f
+        8 -> tanh(9f * (sin(t * 3f) + 0.35f)) * 0.8f
+        9 -> sin(t * 5f) * (0.2f + 0.7f * x)
+        10 -> sin(t * 14f) * (0.5f + 0.4f * sin(t * 2f))
+        11 -> sin(t * 5f + 2.5f * sin(t * 1.5f)) * 0.8f
+        12 -> 0.85f - 1.7f * abs(sin(PI_F * (1f + 5f * x * x)))
+        13 -> sin(t * 9f) * cos(t) * 0.85f
+        14 -> { val d = (x - 0.5f - 0.25f * sin(t)) / 0.09f; 1.7f * exp(-d * d) - 0.85f }
+        15 -> sin(t * 10f * (1f - 0.5f * x)) * exp(-2.5f * x) * 0.9f
+        16 -> sin(t * 6f) * 0.4f + sin(t * 3f) * 0.55f
+        17 -> sin(t * 2f) * sin(t * 17f) * 0.85f
+        18 -> pulses(x, 0.018f, 0f)
+        19 -> pulses(x, 0.035f, 0.015f)
+        20 -> sin(t * 23f + 3f * sin(t * 7f)) * exp(-3.5f * x) * 0.9f
+        21 -> if (x < 0.55f) sin(t * 9f) * 0.8f else 0f
+        22 -> { val u = (x * 3f) % 1f; sin(u * 40f) * (if (u < 0.08f) 1f else 0.45f * exp(-5f * u)) }
+        23 -> (sin(t * 2f) * 1.6f + 0.25f * sin(t * 9f)).coerceIn(-0.75f, 0.75f)
+        24 -> if ((x * 8f) % 1f < 0.55f && (x * 8f).toInt() % 4 != 3) sin(t * 24f) * 0.8f else 0f
+        25 -> if (x < 0.06f) 0.9f else if (x < 0.6f) sin(t * 31f + 2f * sin(t * 9f)) * 0.55f else 0f
+        26 -> sin(TWO_PI * (2f * x + 1.2f * (1f - exp(-8f * x)))) * exp(-2.2f * x) * 0.9f
+        27 -> {
+            var y = 0f
+            for (n in 0 until 6) {
+                val c = 0.1f + 0.16f * n
+                val d = (x - c) / 0.05f
+                y += exp(-d * d) * sin(t * (14f + 9f * (n % 3))) * (if (n % 2 == 1) 0.5f else 0.8f)
+            }
+            y
+        }
+        28 -> sin(t * 4f + 1.5f * sin(t * 0.7f)) * 0.6f + 0.12f * sin(t * 61f) * sin(t * 3.3f)
+        29 -> {
+            var y = 0f
+            for (n in 0 until 5) {
+                val c = 0.08f + 0.2f * n
+                val d = (x - c) / (0.02f + 0.012f * n)
+                y += exp(-d * d) * 0.7f.pow(n)
+            }
+            y * 1.7f - 0.85f
+        }
+        30 -> sin(t * (2f + 9f * x)) * 0.8f
+        31 -> sin(t * 12f) * exp(-3f * ((x * 2f) % 1f)) * 0.9f
+        32 -> (sin(t * 5f) * (1f - x) + sin(t * 10f) * x) * (0.4f + 0.5f * sin(PI_F * x))
+        33 -> tanh(sin(t * 3f) * 4f + 0.3f) * 0.8f
+        34 -> 0.75f * sin(t * 2f) + 0.1f * sin(t * 6f)
+        35 -> 0.5f * sin(t * 2f) + 0.3f * sin(t * 7f)
+        36 -> tanh(sin(t * 3f) * 9f) * 0.75f
+        37 -> 0.7f * sin(t * 2f + 6f * x * x)
+        else -> 0f
+    }
 }
 
 /**
- * Guitar Pedalboard FX Chain:
- * IN jack -> 3 Stompbox Slots linked by angled 1/4" patch cables -> OUT jack.
- * Each stompbox supports reorder (<- / ->), bypass footswitch, skin-aware slider/knob controls,
- * and Song Automation picking (`s.pickAuto`).
+ * What the display shows right now: the pedal's picture, bent by where its controls stand and by its character,
+ * and moving if the pedal moves. secs: a clock.
  */
-@Composable
-fun PedalboardPanel(s: AppState, track: Int) {
-    val skin = LocalSkin.current
-    var pickerSlot by remember(track) { mutableIntStateOf(-1) }
-
-    val slotData = (0 until 3).map { slot ->
-        remember(s.rev, track, slot) { Native.fxSlot(track, slot) }
+fun pedalScope(type: Int, voice: Int, amount: Float, rate: Float, p3: Float, mix: Float, x: Float, secs: Float): Float {
+    val t = TWO_PI * x
+    val dry = sin(t * 3f) * 0.6f
+    var xx = x
+    when (type) {
+        3, 4, 10, 11, 12, 13, 14, 24, 28, 30 -> { xx = x + secs * (0.05f + 0.5f * rate); xx -= floor(xx) }   // these move by themselves
+        18, 19, 20, 25, 27, 29, 32, 31 -> xx = (x / (0.45f + 1.1f * rate)).coerceIn(0f, 1f)                      // these ring: longer or shorter
+        else -> {}
     }
-    val activeCount = slotData.count { it.getOrElse(0) { 0f }.roundToInt() > 0 && it.getOrElse(3) { 0f } <= 0.5f }
+    var wet = pedalTrace(type, xx)
+    when (voice) {                                             // every character bends the picture its own way
+        1 -> wet = wet + 0.35f * wet * abs(wet) + 0.12f
+        2 -> wet = wet * 0.8f + 0.2f * sin(t * 11f) * (0.4f + 0.6f * abs(wet))
+        3 -> wet = floor(wet * 4f + 0.5f) / 4f
+        else -> {}
+    }
+    wet *= 0.75f + 0.5f * p3
+    val k = (0.2f + 0.8f * amount) * mix
+    return dry * (1f - k) + wet * k
+}
 
-    ModulePanel(
-        title = "Pedalboard: ${TRACK_NAMES[track]} ($activeCount active)",
-        accent = skin.secondary,
-        trailing = {
-            SilkLabel("IN -> FX1 -> FX2 -> FX3 -> OUT", color = skin.muted, size = 8, mono = true)
-        }
-    ) {
-        // Textured velcro pedalboard surface
-        val boardShape = RoundedCornerShape(10.dp)
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .clip(boardShape)
-                .background(
-                    Brush.verticalGradient(listOf(Color(0xFF16181E), Color(0xFF101217), Color(0xFF171920)))
-                )
-                .border(1.5.dp, Color(0xFF2F3440), boardShape)
-                .padding(vertical = 10.dp, horizontal = 8.dp)
-        ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                verticalAlignment = Alignment.CenterVertically
+private fun inkOf(info: PedalInfo): Color = if (info.lightInk) Color(0xFFF4EFE2) else Color(0xFF1B1C20)
+/** The colour of a lit button on this pedal: its knob caps' colour, or cream where the caps are too dark to carry dark lettering. */
+private fun litOf(info: PedalInfo): Color = if (info.cap.luminance() < 0.35f) Color(0xFFEFE9D8) else info.cap
+
+// ---------------------------------------------------------------------------------------------------------------
+
+/** The PEDALS screen of the selected track. */
+@Composable
+fun PedalsScreen(s: AppState) {
+    val track = s.track.coerceIn(0, 4)
+    val slots = remember(s.rev, track) { (0 until 6).map { readPedal(track, it) } }
+    val sel = s.pedalSlot.coerceIn(0, 5)
+    val cur = slots[sel]
+    Panes(s, left = {
+        ChainStrip(s, track, slots, sel)
+        if (s.pedalPicker || cur.type == 0) PedalPicker(s, track, sel, cur) else PedalCard(s, track, sel, cur, slots)
+    }, right = {
+        ChannelStrip(s, track)
+    })
+}
+
+/** The six places in the order the sound runs through them. A tap puts that place's pedal on the table. */
+@Composable
+private fun ChainStrip(s: AppState, track: Int, slots: List<PedalState>, sel: Int) {
+    val skin = LocalSkin.current
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        SilkLabel("IN", color = skin.muted, size = 8, mono = true)
+        for (i in 0 until 6) {
+            val p = slots[i]
+            val info = pedalInfo(p.type)
+            val shape = RoundedCornerShape(7.dp)
+            val on = i == sel
+            val ink = if (info == null) skin.muted else inkOf(info)
+            Box(
+                Modifier.weight(1f).height(50.dp).clip(shape)
+                    .background(if (info == null) skin.recess else if (p.bypass) info.bottom.copy(alpha = 0.4f) else info.top)
+                    .border(if (on) 2.5.dp else 1.dp, if (on) skin.silk else skin.line, shape)
+                    .clickable { s.pedalSlot = i; s.pedalPicker = false },
+                contentAlignment = Alignment.Center
             ) {
-                JackBadge("IN", skin.positive)
-                PatchCable(active = slotData[0].getOrElse(0) { 0f } > 0.5f)
-
-                for (slot in 0 until 3) {
-                    val fd = slotData[slot]
-                    val fxType = fd.getOrElse(0) { 0f }.roundToInt()
-                    val fxAmt = fd.getOrElse(1) { 0.5f }
-                    val fxRate = fd.getOrElse(2) { 0.4f }
-                    val fxBypass = fd.getOrElse(3) { 0f } > 0.5f
-
-                    if (fxType > 0) {
-                        val spec = pedalSpec(fxType) ?: PEDAL_SPECS[0]
-                        StompboxCard(
-                            s = s,
-                            track = track,
-                            slot = slot,
-                            spec = spec,
-                            amount = fxAmt,
-                            rate = fxRate,
-                            bypass = fxBypass,
-                            canMoveLeft = slot > 0,
-                            canMoveRight = slot < 2,
-                            onMoveLeft = { swapFxSlots(track, slot, slot - 1); s.rev++ },
-                            onMoveRight = { swapFxSlots(track, slot, slot + 1); s.rev++ },
-                            onSwapType = { pickerSlot = if (pickerSlot == slot) -1 else slot },
-                            onRemove = {
-                                Native.setFxSlot(track, slot, 0, fxAmt, fxRate, false)
-                                if (pickerSlot == slot) pickerSlot = -1
-                                s.rev++
-                            },
-                            onToggleBypass = {
-                                Native.setFxSlot(track, slot, fxType, fxAmt, fxRate, !fxBypass)
-                                s.rev++
-                            }
-                        )
-                    } else {
-                        EmptyPedalBay(
-                            slot = slot,
-                            selected = pickerSlot == slot,
-                            onClick = { pickerSlot = if (pickerSlot == slot) -1 else slot }
-                        )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    SilkLabel(info?.code ?: "+", color = ink, size = if (info == null) 16 else 11)
+                    if (info != null) {
+                        Box(Modifier.padding(top = 3.dp).size(6.dp).clip(CircleShape).background(if (p.bypass) Color(0x66000000) else Color(0xFFFF4A3A)))
                     }
-
-                    val nextActive = if (slot < 2) slotData[slot + 1].getOrElse(0) { 0f } > 0.5f else fxType > 0
-                    PatchCable(active = fxType > 0 || nextActive)
                 }
+            }
+        }
+        SilkLabel("OUT", color = skin.muted, size = 8, mono = true)
+    }
+}
 
-                JackBadge("OUT", skin.primary)
+/** The pedal's own display: a tube scope on an analog pedal, an LCD on a digital one. It follows the controls as they move. */
+@Composable
+private fun PedalDisplay(track: Int, slot: Int, info: PedalInfo, modifier: Modifier) {
+    var secs by remember { mutableFloatStateOf(0f) }
+    var live by remember { mutableStateOf(readPedal(track, slot)) }
+    LaunchedEffect(track, slot) {
+        val t0 = withFrameNanos { it }
+        while (true) {
+            withFrameNanos { now ->
+                secs = (now - t0) / 1e9f
+                live = readPedal(track, slot)
+            }
+        }
+    }
+    val lcd = info.digital
+    val back = if (lcd) Color(0xFFB7C4A8) else Color(0xFF0B0D0E)
+    val trace = if (lcd) Color(0xFF10180F) else Color(0xFF8CFFB4)
+    val shape = RoundedCornerShape(if (lcd) 2.dp else 10.dp)
+    val p = live
+    val now = secs
+    Box(modifier.clip(shape).background(back).border(if (lcd) 1.5.dp else 2.5.dp, if (lcd) Color(0x99000000) else Color(0xFF4A4640), shape)) {
+        Canvas(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp)) {
+            val mid = size.height / 2f
+            if (lcd) {
+                var y = 1f
+                while (y < size.height) { drawLine(Color(0x12000000), Offset(0f, y), Offset(size.width, y), 1f); y += 3.dp.toPx() }
+            }
+            drawLine(if (lcd) Color(0x30000000) else Color(0x24FFFFFF), Offset(0f, mid), Offset(size.width, mid), 1f)
+            val path = Path()
+            val n = 160
+            val amp = size.height * 0.45f
+            for (i in 0..n) {
+                val x = i.toFloat() / n
+                val v = if (p.bypass) sin(TWO_PI * x * 3f) * 0.6f else pedalScope(p.type, p.voice, p.amount, p.rate, p.p3, p.mix, x, now)
+                val px = x * size.width
+                val py = mid - v.coerceIn(-1f, 1f) * amp
+                if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+            }
+            if (!lcd) drawPath(path, color = trace.copy(alpha = 0.22f), style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round))
+            drawPath(path, color = trace.copy(alpha = if (p.bypass) 0.45f else 1f), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+        }
+        SilkLabel(
+            if (p.bypass) "BYPASSED: THE PLAIN WAVE" else "WHAT IT DOES TO A PLAIN WAVE",
+            color = trace.copy(alpha = 0.6f), size = 8, mono = true,
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 4.dp)
+        )
+    }
+}
+
+/** One pedal, large: its box in its own colours, the display, the characters, every control, the foot switch. */
+@Composable
+private fun PedalCard(s: AppState, track: Int, slot: Int, p: PedalState, slots: List<PedalState>) {
+    val skin = LocalSkin.current
+    val info = pedalInfo(p.type) ?: return
+    val ink = inkOf(info)
+    val voice = p.voice.coerceIn(0, info.voices.size - 1)
+    val shape = RoundedCornerShape(if (info.digital) 5.dp else 16.dp)
+    val canSync = remember(p.type, voice) { Native.fxCanSync(p.type, voice) }
+    Column(
+        Modifier.fillMaxWidth().clip(shape)
+            .background(Brush.verticalGradient(listOf(info.top, info.bottom)))
+            .drawBehind {
+                if (info.digital) {                           // a flat box with grooves
+                    var y = size.height - 34.dp.toPx()
+                    while (y < size.height - 6.dp.toPx()) { drawLine(Color(0x33000000), Offset(10.dp.toPx(), y), Offset(size.width - 10.dp.toPx(), y), 1.5f); y += 5.dp.toPx() }
+                } else {                                      // a cast box with four screws
+                    val r = 4.dp.toPx()
+                    val m = 11.dp.toPx()
+                    for (c in listOf(Offset(m, m), Offset(size.width - m, m), Offset(m, size.height - m), Offset(size.width - m, size.height - m))) {
+                        drawCircle(Color(0x55000000), r + 1.5f, c)
+                        drawCircle(Color(0xFFB9B4A6), r, c)
+                        drawLine(Color(0xFF55524A), Offset(c.x - r * 0.7f, c.y - r * 0.7f), Offset(c.x + r * 0.7f, c.y + r * 0.7f), 1.5f)
+                    }
+                }
+            }
+            .border(1.5.dp, Color(0x55000000), shape)
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Row(Modifier.padding(horizontal = if (info.digital) 0.dp else 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f)) {
+                SilkLabel(info.name.uppercase(), color = ink, size = 17)
+                SilkLabel("${info.code}  •  ${if (info.digital) "DIGITAL" else "ANALOG"}  •  ${info.year}  •  PLACE ${slot + 1} OF 6", color = ink.copy(alpha = 0.7f), size = 8, mono = true)
+            }
+            Box(Modifier.size(13.dp).clip(CircleShape).background(Color(0xFF2A0D0A)).border(1.dp, Color(0x88000000), CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(if (p.bypass) Color(0xFF4A1A14) else Color(0xFFFF4A3A)))
+            }
+        }
+        PedalDisplay(track, slot, info, Modifier.fillMaxWidth().height(86.dp))
+
+        if (info.voices.size > 1) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                info.voices.forEachIndexed { i, name ->
+                    HwButton(name.uppercase(), Modifier.weight(1f), on = voice == i, ledColor = litOf(info), height = 36.dp, pad = 1.dp) {
+                        if (voice != i) { Native.setFxVoice(track, slot, i); s.rev++ }
+                    }
+                }
+            }
+        }
+        Prose(info.about.getOrElse(voice) { "" }, color = ink.copy(alpha = 0.85f), size = 11, lines = 2)
+
+        // the controls this character has, two in a row; the last one is always the mix
+        val names = info.knobs.getOrElse(voice) { listOf("", "", "", "") }
+        val shown = (0 until 4).filter { names.getOrElse(it) { "" }.isNotEmpty() } + 4
+        for (pair in shown.chunked(2)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (k in pair) {
+                    RotaryKnob(s, if (k == 4) "Mix" else names[k], fxKnobId(slot, k), track, 0f, 1f, Modifier.weight(1f), capColor = info.cap) { pct(it) }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val keep = (p.flags and 1) != 0
+            HwButton(if (keep) "KEEP SUB: ON" else "KEEP SUB", Modifier.weight(1f), on = keep, ledColor = litOf(info), height = 34.dp, pad = 2.dp) {
+                Native.setFxFlags(track, slot, p.flags xor 1); s.rev++
+            }
+            if (canSync) {
+                val sync = (p.flags and 2) != 0
+                HwButton(if (sync) "IN TIME: ON" else "IN TIME", Modifier.weight(1f), on = sync, ledColor = litOf(info), height = 34.dp, pad = 2.dp) {
+                    Native.setFxFlags(track, slot, p.flags xor 2); s.rev++
+                }
             }
         }
 
-        // Inline Stompbox Tray when adding or swapping a pedal
-        if (pickerSlot in 0..2) {
-            val fd = slotData[pickerSlot]
-            val curType = fd.getOrElse(0) { 0f }.roundToInt()
-            val curAmt = fd.getOrElse(1) { 0.55f }
-            val curRate = fd.getOrElse(2) { 0.42f }
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(skin.recess)
-                    .border(1.dp, skin.secondary.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
-                    .padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SilkLabel("CHOOSE PEDAL FOR SLOT ${pickerSlot + 1}", color = skin.silk, size = 10, modifier = Modifier.weight(1f))
-                    HwButton("CLOSE", height = 24.dp, pad = 8.dp) { pickerSlot = -1 }
-                }
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (spec in PEDAL_SPECS) {
-                        val isCur = curType == spec.typeId
-                        val chipShape = RoundedCornerShape(7.dp)
-                        Column(
-                            Modifier
-                                .width(84.dp)
-                                .clip(chipShape)
-                                .background(Brush.verticalGradient(listOf(spec.bodyTop, spec.bodyBottom)))
-                                .border(if (isCur) 2.dp else 1.dp, if (isCur) Color.White else Color.Black.copy(alpha = 0.4f), chipShape)
-                                .clickable {
-                                    Native.setFxSlot(track, pickerSlot, spec.typeId, curAmt, curRate, false)
-                                    pickerSlot = -1
-                                    s.rev++
-                                }
-                                .padding(horizontal = 6.dp, vertical = 7.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            SilkLabel(spec.code, color = spec.ink, size = 11, mono = true)
-                            SilkLabel(spec.name, color = spec.ink.copy(alpha = 0.85f), size = 8)
+        // the foot switch
+        val foot = RoundedCornerShape(12.dp)
+        Box(
+            Modifier.fillMaxWidth().height(54.dp).clip(foot)
+                .background(Brush.verticalGradient(listOf(Color(0xFFD9D6CC), Color(0xFF8F8B80))))
+                .border(2.dp, Color(0x99000000), foot)
+                .clickable { writePedal(track, slot, p.copy(bypass = !p.bypass), true); s.rev++ },
+            contentAlignment = Alignment.Center
+        ) {
+            SilkLabel(if (p.bypass) "OFF  -  TAP TO SWITCH ON" else "ON  -  TAP TO BYPASS", color = Color(0xFF1B1C20), size = 12)
+        }
+    }
+
+    // what you can do with this place of the board
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        HwButton("< EARLIER", Modifier.weight(1f), enabled = slot > 0, height = 36.dp, pad = 2.dp) {
+            writePedal(track, slot, slots[slot - 1], true); writePedal(track, slot - 1, p, false)
+            s.pedalSlot = slot - 1; s.rev++
+        }
+        HwButton("LATER >", Modifier.weight(1f), enabled = slot < 5, height = 36.dp, pad = 2.dp) {
+            writePedal(track, slot, slots[slot + 1], true); writePedal(track, slot + 1, p, false)
+            s.pedalSlot = slot + 1; s.rev++
+        }
+        HwButton("CHANGE", Modifier.weight(1f), ledColor = skin.tertiary, height = 36.dp, pad = 2.dp) { s.pedalPicker = true }
+        HwButton("REMOVE", Modifier.weight(1f), ledColor = skin.danger, height = 36.dp, pad = 2.dp) {
+            Native.setFxSlot(track, slot, 0, 0.5f, 0.4f, false); s.rev++
+        }
+    }
+}
+
+/** The shelf: every pedal, sorted by what it is for. A tap puts it on the selected place. */
+@Composable
+private fun PedalPicker(s: AppState, track: Int, slot: Int, cur: PedalState) {
+    val skin = LocalSkin.current
+    ModulePanel(
+        title = if (cur.type == 0) "Place ${slot + 1} is empty: pick a pedal" else "Another pedal for place ${slot + 1}",
+        accent = skin.tertiary,
+        trailing = { if (cur.type != 0) HwButton("BACK", height = 28.dp, pad = 9.dp) { s.pedalPicker = false } }
+    ) {
+        for ((family, types) in PEDAL_FAMILIES) {
+            SilkLabel(family.uppercase(), color = skin.silk, size = 10)
+            for (row in types.chunked(3)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    for (type in row) {
+                        val info = pedalInfo(type)
+                        if (info == null) { Spacer(Modifier.weight(1f)) } else {
+                            val shape = RoundedCornerShape(if (info.digital) 3.dp else 9.dp)
+                            Column(
+                                Modifier.weight(1f).height(52.dp).clip(shape)
+                                    .background(Brush.verticalGradient(listOf(info.top, info.bottom)))
+                                    .border(if (cur.type == type) 2.5.dp else 1.dp, if (cur.type == type) skin.silk else Color(0x66000000), shape)
+                                    .clickable {
+                                        Native.setFxSlot(track, slot, type, 0.5f, 0.4f, false)
+                                        s.pedalPicker = false; s.rev++
+                                    }
+                                    .padding(horizontal = 6.dp),
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                SilkLabel(info.name, color = inkOf(info), size = 11)
+                                SilkLabel("${info.code}  ${info.year}", color = inkOf(info).copy(alpha = 0.65f), size = 8, mono = true)
+                            }
                         }
                     }
+                    for (i in row.size until 3) Spacer(Modifier.weight(1f))
                 }
             }
         }
     }
 }
 
+/** What every track has after its pedals: level, drive, a two-band tone control and the sends to the shared delay and reverb. */
 @Composable
-private fun JackBadge(label: String, color: Color) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-        modifier = Modifier.width(30.dp)
-    ) {
-        Box(
-            Modifier
-                .size(18.dp)
-                .clip(CircleShape)
-                .background(Color(0xFF3E434E))
-                .border(2.dp, Color(0xFF9EA6B5), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFF0A0B0E)))
-        }
-        SilkLabel(label, color = color, size = 8, mono = true)
-    }
-}
-
-@Composable
-private fun PatchCable(active: Boolean) {
-    Canvas(Modifier.width(22.dp).height(40.dp)) {
-        val midY = size.height / 2f
-        val cableColor = if (active) Color(0xFFD6DAE3) else Color(0xFF474C59)
-        // Left & right angled 1/4" metal plugs
-        drawRoundRect(
-            color = Color(0xFF8C94A3),
-            topLeft = Offset(0f, midY - 6.dp.toPx()),
-            size = Size(5.dp.toPx(), 12.dp.toPx()),
-            cornerRadius = CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx())
-        )
-        drawRoundRect(
-            color = Color(0xFF8C94A3),
-            topLeft = Offset(size.width - 5.dp.toPx(), midY - 6.dp.toPx()),
-            size = Size(5.dp.toPx(), 12.dp.toPx()),
-            cornerRadius = CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx())
-        )
-        // Patch cable cord
-        drawLine(
-            color = Color.Black.copy(alpha = 0.6f),
-            start = Offset(4.dp.toPx(), midY + 1.5f),
-            end = Offset(size.width - 4.dp.toPx(), midY + 1.5f),
-            strokeWidth = 4.5.dp.toPx(),
-            cap = StrokeCap.Round
-        )
-        drawLine(
-            color = cableColor,
-            start = Offset(4.dp.toPx(), midY),
-            end = Offset(size.width - 4.dp.toPx(), midY),
-            strokeWidth = 3.dp.toPx(),
-            cap = StrokeCap.Round
-        )
-    }
-}
-
-@Composable
-private fun StompboxCard(
-    s: AppState,
-    track: Int,
-    slot: Int,
-    spec: PedalSpec,
-    amount: Float,
-    rate: Float,
-    bypass: Boolean,
-    canMoveLeft: Boolean,
-    canMoveRight: Boolean,
-    onMoveLeft: () -> Unit,
-    onMoveRight: () -> Unit,
-    onSwapType: () -> Unit,
-    onRemove: () -> Unit,
-    onToggleBypass: () -> Unit
-) {
-    val engaged = !bypass
-    val shape = RoundedCornerShape(10.dp)
-    val dimAlpha = if (engaged) 1f else 0.58f
-    val pedalW = 148.dp
-
-    Column(
-        Modifier
-            .width(pedalW)
-            .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    listOf(spec.bodyTop.copy(alpha = dimAlpha), spec.bodyBottom.copy(alpha = dimAlpha))
-                )
-            )
-            .border(1.5.dp, if (engaged) Color.White.copy(alpha = 0.35f) else Color(0xFF2B2E36), shape)
-            .padding(7.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        // Top hardware utility strip: reorder + LED jewel + swap + remove
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-                MiniPedalChip("<", enabled = canMoveLeft, onClick = onMoveLeft)
-                MiniPedalChip(">", enabled = canMoveRight, onClick = onMoveRight)
-            }
-            // Glowing status LED jewel
-            Box(
-                Modifier
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(if (engaged) Color(0xFFFF3830) else Color(0xFF2E1414))
-                    .border(1.5.dp, Color(0xFF222222), CircleShape)
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-                MiniPedalChip("SWP", enabled = true, onClick = onSwapType)
-                MiniPedalChip("X", enabled = true, onClick = onRemove)
-            }
-        }
-
-        // Pedal badge & model name
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SilkLabel(spec.code, color = spec.ink, size = 12, mono = true)
-            SilkLabel(spec.name, color = spec.ink.copy(alpha = 0.85f), size = 9)
-        }
-
-        // Skin-aware controls (Left-Right Sliders OR Rotary Knobs + Song Automation Pick support!)
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            RotaryKnob(
-                s = s,
-                label = spec.param1,
-                id = P.FX_SLOT1_AMOUNT + slot * 2,
-                index = track,
-                min = 0f,
-                max = 1f,
-                modifier = Modifier.fillMaxWidth(),
-                capColor = Color(0xFF1D2028)
-            ) { pct(it) }
-
-            if (spec.param2.isNotEmpty()) {
-                RotaryKnob(
-                    s = s,
-                    label = spec.param2,
-                    id = P.FX_SLOT1_AMOUNT + slot * 2 + 1,
-                    index = track,
-                    min = 0f,
-                    max = 1f,
-                    modifier = Modifier.fillMaxWidth(),
-                    capColor = Color(0xFF1D2028)
-                ) { pct(it) }
-            }
-        }
-
-        // Metallic Stomp Footswitch Plate
-        val stompShape = RoundedCornerShape(7.dp)
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(34.dp)
-                .clip(stompShape)
-                .background(Color(0xFF16181D))
-                .border(1.dp, if (engaged) Color.White.copy(alpha = 0.45f) else Color(0xFF3E424D), stompShape)
-                .clickable(onClick = onToggleBypass)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            // Chrome footswitch stud
-            Box(
-                Modifier
-                    .size(16.dp)
-                    .clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(Color(0xFFF2F5FA), Color(0xFF8B93A3))))
-                    .border(1.5.dp, Color(0xFF474D59), CircleShape)
-            )
-            SilkLabel(
-                text = if (engaged) "ENGAGED" else "BYPASS",
-                color = if (engaged) HwGreen else Color(0xFF8E939E),
-                size = 9,
-                mono = true
-            )
-        }
-    }
-}
-
-@Composable
-private fun MiniPedalChip(text: String, enabled: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(4.dp)
-    Box(
-        Modifier
-            .height(20.dp)
-            .clip(shape)
-            .background(Color.Black.copy(alpha = if (enabled) 0.42f else 0.16f))
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 5.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        SilkLabel(text, color = Color.White.copy(alpha = if (enabled) 0.92f else 0.35f), size = 8, mono = true)
-    }
-}
-
-@Composable
-private fun EmptyPedalBay(slot: Int, selected: Boolean, onClick: () -> Unit) {
+private fun ChannelStrip(s: AppState, track: Int) {
     val skin = LocalSkin.current
-    val shape = RoundedCornerShape(10.dp)
-    Column(
-        Modifier
-            .width(106.dp)
-            .height(148.dp)
-            .clip(shape)
-            .background(Color(0xFF1B1E26).copy(alpha = 0.65f))
-            .border(1.5.dp, if (selected) skin.secondary else Color(0xFF363C4A), shape)
-            .clickable(onClick = onClick)
-            .padding(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(
-            Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(if (selected) skin.secondary else Color(0xFF282D38)),
-            contentAlignment = Alignment.Center
-        ) {
-            SilkLabel("+", color = if (selected) skin.onAccentInk else Color.White, size = 16)
+    val mute = remember(s.rev, track) { Native.getParam(P.FX_MUTE, track) > 0.5f }
+    ModulePanel(
+        title = "After the pedals: ${TRACK_NAMES[track]}",
+        accent = skin.tertiary,
+        trailing = {
+            HwButton(if (mute) "MUTED" else "MUTE", on = mute, ledColor = skin.danger, height = 28.dp, pad = 9.dp) {
+                Native.beginEdit(); Native.setParam(P.FX_MUTE, track, if (mute) 0f else 1f); s.rev++
+            }
         }
-        Spacer(Modifier.height(6.dp))
-        SilkLabel("SLOT ${slot + 1}", color = Color(0xFF9AA1B2), size = 9, mono = true)
-        SilkLabel("ADD PEDAL", color = if (selected) skin.secondary else Color(0xFFD5DAE6), size = 9)
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            RotaryKnob(s, "Level", P.FX_LEVEL, track, 0f, 1f, Modifier.weight(1f)) { pct(it) }
+            RotaryKnob(s, "Drive", P.FX_DRIVE, track, 0f, 1f, Modifier.weight(1f)) { pct(it) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            RotaryKnob(s, "Lows", P.FX_EQ_LOW, track, -12f, 12f, Modifier.weight(1f)) { signed(it, "dB") }
+            RotaryKnob(s, "Highs", P.FX_EQ_HIGH, track, -12f, 12f, Modifier.weight(1f)) { signed(it, "dB") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            RotaryKnob(s, "To delay", P.FX_DELAY, track, 0f, 0.8f, Modifier.weight(1f)) { pct(it) }
+            RotaryKnob(s, "To reverb", P.FX_REVERB, track, 0f, 0.8f, Modifier.weight(1f)) { pct(it) }
+        }
     }
 }
