@@ -1,0 +1,42 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "LD - Electro Robot Saw",
+  "style": "lead & acid",
+  "comment": "A buzzy saw with a quick filter wobble, like a voice through a vocoder.",
+  "engine": "subtractive",
+  "osc1": "saw",
+  "osc2": "saw",
+  "detune": 10,
+  "cutoff": 1500,
+  "res": 7.0,
+  "attack": 0.01,
+  "decay": 0.3,
+  "sustain": 0.7,
+  "release": 0.1,
+  "level": 0.852,
+  "lfo": {
+    "target": "cutoff",
+    "rate": 6.5,
+    "depth": 0.35
+  },
+  "warmth": 0.4,
+  "motion": 0.2,
+  "octave": 0,
+  "track": {
+    "level": 0.92,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.14,
+    "reverb": 0.1,
+    "fx": [
+      {
+        "type": "chorus",
+        "amount": 0.3,
+        "rate": 0.4,
+        "mix": 0.5
+      }
+    ]
+  }
+}

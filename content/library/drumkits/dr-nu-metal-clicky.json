@@ -1,0 +1,128 @@
+{
+  "kind": "drumkit",
+  "format": 1,
+  "name": "DR - Nu Metal Clicky",
+  "style": "nu metal / hard rock",
+  "comment": "A kick with a hard click that cuts through low guitars, a tight ringing snare, low toms, all pressed hard.",
+  "kit": "Lo-Fi Acoustic",
+  "hardness": 0.66,
+  "track": {
+    "level": 0.84,
+    "drive": 0.0,
+    "eqLow": 2.0,
+    "eqHigh": 3.0,
+    "delay": 0.0,
+    "reverb": 0.12,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.7,
+        "rate": 0.3
+      },
+      {
+        "type": "punch",
+        "amount": 0.6,
+        "rate": 0.4,
+        "voice": 1,
+        "mix": 0.7
+      }
+    ]
+  },
+  "pads": {
+    "kick": {
+      "vol": 0.97,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.32,
+      "choke": 0,
+      "synth": {
+        "pitch": 55,
+        "drop": 200,
+        "dropTime": 0.012,
+        "length": 0.3,
+        "tone": 0.9,
+        "noise": 0.1,
+        "noiseFreq": 4500,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.6,
+        "click": 0.95
+      }
+    },
+    "snare": {
+      "vol": 0.96,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.32,
+      "choke": 0,
+      "synth": {
+        "pitch": 215,
+        "drop": 60,
+        "dropTime": 0.012,
+        "length": 0.3,
+        "tone": 0.55,
+        "noise": 0.8,
+        "noiseFreq": 5200,
+        "fm": 0.6,
+        "fmRatio": 2.3,
+        "drive": 0.55,
+        "click": 0.6
+      }
+    },
+    "clap": {
+      "vol": 0.55,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.2,
+      "choke": 0
+    },
+    "ch": {
+      "vol": 0.58,
+      "pan": -0.25,
+      "pitch": 0.0,
+      "decay": 0.07,
+      "choke": 1
+    },
+    "oh": {
+      "vol": 0.62,
+      "pan": 0.25,
+      "pitch": 0.0,
+      "decay": 0.8,
+      "choke": 1
+    },
+    "rim": {
+      "vol": 0.7,
+      "pan": 0.1,
+      "pitch": 0.0,
+      "decay": 0.08,
+      "choke": 0
+    },
+    "tom": {
+      "vol": 0.9,
+      "pan": -0.2,
+      "pitch": -5,
+      "decay": 0.5,
+      "choke": 0
+    },
+    "perc": {
+      "vol": 0.6,
+      "pan": 0.35,
+      "pitch": 0.0,
+      "decay": 0.2,
+      "choke": 0,
+      "synth": {
+        "pitch": 700,
+        "drop": 500,
+        "dropTime": 0.06,
+        "length": 0.2,
+        "tone": 0.3,
+        "noise": 0.8,
+        "noiseFreq": 5500,
+        "fm": 2.0,
+        "fmRatio": 3.1,
+        "drive": 0.4,
+        "click": 0.1
+      }
+    }
+  }
+}

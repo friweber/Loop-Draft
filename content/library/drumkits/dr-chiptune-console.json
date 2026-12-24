@@ -1,0 +1,186 @@
+{
+  "kind": "drumkit",
+  "format": 1,
+  "name": "DR - Chiptune Console",
+  "style": "chiptune / 8-bit",
+  "comment": "Every drum is a square-wave blip or a burst of noise, as on a game console of the 1980s.",
+  "kit": "808 Classic",
+  "hardness": 0.1,
+  "track": {
+    "level": 0.76,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 1.0,
+    "delay": 0.0,
+    "reverb": 0.03,
+    "fx": [
+      {
+        "type": "bitcrush",
+        "amount": 0.45,
+        "rate": 0.4
+      }
+    ]
+  },
+  "pads": {
+    "kick": {
+      "vol": 0.9,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.2,
+      "choke": 0,
+      "synth": {
+        "pitch": 60,
+        "drop": 400,
+        "dropTime": 0.04,
+        "length": 0.18,
+        "tone": 1.0,
+        "noise": 0.0,
+        "noiseFreq": 3000,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 1.0,
+        "click": 0.0
+      }
+    },
+    "snare": {
+      "vol": 0.76,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.14,
+      "choke": 0,
+      "synth": {
+        "pitch": 300,
+        "drop": 0,
+        "dropTime": 0.01,
+        "length": 0.12,
+        "tone": 0.05,
+        "noise": 1.0,
+        "noiseFreq": 9000,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.9,
+        "click": 0.0
+      }
+    },
+    "clap": {
+      "vol": 0.66,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.12,
+      "choke": 0,
+      "synth": {
+        "pitch": 500,
+        "drop": 0,
+        "dropTime": 0.01,
+        "length": 0.1,
+        "tone": 0.05,
+        "noise": 1.0,
+        "noiseFreq": 4000,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.9,
+        "click": 0.0
+      }
+    },
+    "ch": {
+      "vol": 0.5,
+      "pan": -0.2,
+      "pitch": 0.0,
+      "decay": 0.05,
+      "choke": 1,
+      "synth": {
+        "pitch": 1000,
+        "drop": 0,
+        "dropTime": 0.01,
+        "length": 0.05,
+        "tone": 0.0,
+        "noise": 1.0,
+        "noiseFreq": 10000,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.9,
+        "click": 0.0
+      }
+    },
+    "oh": {
+      "vol": 0.46,
+      "pan": 0.2,
+      "pitch": 0.0,
+      "decay": 0.16,
+      "choke": 1,
+      "synth": {
+        "pitch": 1000,
+        "drop": 0,
+        "dropTime": 0.01,
+        "length": 0.15,
+        "tone": 0.0,
+        "noise": 1.0,
+        "noiseFreq": 10000,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.9,
+        "click": 0.0
+      }
+    },
+    "rim": {
+      "vol": 0.56,
+      "pan": 0.2,
+      "pitch": 0.0,
+      "decay": 0.06,
+      "choke": 0,
+      "synth": {
+        "pitch": 1100,
+        "drop": 0,
+        "dropTime": 0.005,
+        "length": 0.05,
+        "tone": 1.0,
+        "noise": 0.0,
+        "noiseFreq": 3000,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 1.0,
+        "click": 0.0
+      }
+    },
+    "tom": {
+      "vol": 0.7,
+      "pan": -0.2,
+      "pitch": 0.0,
+      "decay": 0.16,
+      "choke": 0,
+      "synth": {
+        "pitch": 220,
+        "drop": 200,
+        "dropTime": 0.05,
+        "length": 0.15,
+        "tone": 1.0,
+        "noise": 0.0,
+        "noiseFreq": 3000,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 1.0,
+        "click": 0.0
+      }
+    },
+    "perc": {
+      "vol": 0.56,
+      "pan": 0.3,
+      "pitch": 0.0,
+      "decay": 0.12,
+      "choke": 0,
+      "synth": {
+        "pitch": 880,
+        "drop": 300,
+        "dropTime": 0.03,
+        "length": 0.1,
+        "tone": 1.0,
+        "noise": 0.0,
+        "noiseFreq": 3000,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 1.0,
+        "click": 0.0
+      }
+    }
+  }
+}

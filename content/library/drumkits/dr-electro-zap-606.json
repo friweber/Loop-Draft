@@ -1,0 +1,121 @@
+{
+  "kind": "drumkit",
+  "format": 1,
+  "name": "DR - Electro Zap 606",
+  "style": "electro / breakdance",
+  "comment": "Machine funk: 808 kick and hats, a thin cracking snare, and a falling zap and a laser on the last two pads.",
+  "kit": "808 Classic",
+  "hardness": 0.3,
+  "track": {
+    "level": 0.84,
+    "drive": 0.0,
+    "eqLow": 1.5,
+    "eqHigh": 2.5,
+    "delay": 0.0,
+    "reverb": 0.08,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.45,
+        "rate": 0.3
+      }
+    ]
+  },
+  "pads": {
+    "kick": {
+      "vol": 0.94,
+      "pan": 0.0,
+      "pitch": 2,
+      "decay": 0.32,
+      "choke": 0
+    },
+    "snare": {
+      "vol": 0.88,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.22,
+      "choke": 0,
+      "synth": {
+        "pitch": 240,
+        "drop": 120,
+        "dropTime": 0.02,
+        "length": 0.2,
+        "tone": 0.5,
+        "noise": 0.8,
+        "noiseFreq": 6000,
+        "fm": 0.5,
+        "fmRatio": 2.3,
+        "drive": 0.3,
+        "click": 0.4
+      }
+    },
+    "clap": {
+      "vol": 0.84,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.28,
+      "choke": 0
+    },
+    "ch": {
+      "vol": 0.62,
+      "pan": -0.2,
+      "pitch": 0.0,
+      "decay": 0.04,
+      "choke": 1
+    },
+    "oh": {
+      "vol": 0.54,
+      "pan": 0.2,
+      "pitch": 0.0,
+      "decay": 0.24,
+      "choke": 1
+    },
+    "rim": {
+      "vol": 0.74,
+      "pan": 0.2,
+      "pitch": 3,
+      "decay": 0.16,
+      "choke": 0
+    },
+    "tom": {
+      "vol": 0.78,
+      "pan": -0.2,
+      "pitch": 0.0,
+      "decay": 0.34,
+      "choke": 0,
+      "synth": {
+        "pitch": 95,
+        "drop": 580,
+        "dropTime": 0.03,
+        "length": 0.32,
+        "tone": 0.95,
+        "noise": 0.0,
+        "noiseFreq": 4000,
+        "fm": 1.2,
+        "fmRatio": 2.0,
+        "drive": 0.25,
+        "click": 0.2
+      }
+    },
+    "perc": {
+      "vol": 0.6,
+      "pan": 0.35,
+      "pitch": 0.0,
+      "decay": 0.32,
+      "choke": 0,
+      "synth": {
+        "pitch": 300,
+        "drop": 600,
+        "dropTime": 0.08,
+        "length": 0.3,
+        "tone": 1.0,
+        "noise": 0.0,
+        "noiseFreq": 4000,
+        "fm": 2.0,
+        "fmRatio": 3.0,
+        "drive": 0.2,
+        "click": 0.1
+      }
+    }
+  }
+}

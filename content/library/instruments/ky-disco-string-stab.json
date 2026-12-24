@@ -1,0 +1,54 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "KY - Disco String Stab",
+  "style": "keys & chords",
+  "comment": "A stack of saws with a soft start, cut short: disco strings. Every note plays a chord of the scale.",
+  "engine": "unison",
+  "osc1": "saw",
+  "detune": 18,
+  "cutoff": 4400,
+  "res": 0.8,
+  "attack": 0.025,
+  "decay": 0.35,
+  "sustain": 0.5,
+  "release": 0.25,
+  "level": 1.0,
+  "lfo": {
+    "target": "off",
+    "rate": 3.0,
+    "depth": 0.4
+  },
+  "vector": {
+    "x": 0.9,
+    "y": 0.0
+  },
+  "warmth": 0.55,
+  "motion": 0.3,
+  "octave": 0,
+  "chord": true,
+  "track": {
+    "level": 0.92,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 1.0,
+    "delay": 0.0,
+    "reverb": 0.24,
+    "fx": [
+      {
+        "type": "chorus",
+        "amount": 0.35,
+        "rate": 0.3,
+        "voice": 1,
+        "p3": 0.5,
+        "p4": 0.6
+      },
+      {
+        "type": "compressor",
+        "amount": 0.25,
+        "rate": 0.3,
+        "p3": 0.603
+      }
+    ]
+  }
+}

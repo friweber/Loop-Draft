@@ -1,0 +1,38 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "PL - Music Box Lullaby",
+  "style": "pluck & arp",
+  "comment": "A tiny high chime, as from a music box. Pretty on its own, eerie over a dark beat.",
+  "engine": "fm",
+  "cutoff": 8000,
+  "res": 0.8,
+  "attack": 0.001,
+  "decay": 0.9,
+  "sustain": 0.0,
+  "release": 0.7,
+  "level": 0.986,
+  "lfo": {
+    "target": "off",
+    "rate": 3.0,
+    "depth": 0.4
+  },
+  "fm": {
+    "ratio": 5.0,
+    "index": 1.2,
+    "decay": 0.1,
+    "feedback": 0.0
+  },
+  "warmth": 0.5,
+  "motion": 0.05,
+  "octave": 1,
+  "track": {
+    "level": 0.92,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.14,
+    "reverb": 0.3,
+    "fx": []
+  }
+}

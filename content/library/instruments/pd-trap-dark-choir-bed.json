@@ -1,0 +1,43 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "PD - Trap Dark Choir Bed",
+  "style": "pads & vector",
+  "comment": "Dull and far away, wobbling like an old cassette. Holds a root and a fifth under a trap beat.",
+  "engine": "subtractive",
+  "osc1": "triangle",
+  "osc2": "sine",
+  "detune": 6,
+  "cutoff": 950,
+  "res": 1.5,
+  "attack": 0.6,
+  "decay": 1.0,
+  "sustain": 0.9,
+  "release": 1.4,
+  "level": 0.72,
+  "lfo": {
+    "target": "cutoff",
+    "rate": 0.3,
+    "depth": 0.2
+  },
+  "warmth": 0.8,
+  "motion": 0.5,
+  "octave": 0,
+  "track": {
+    "level": 0.495,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": -1.0,
+    "delay": 0.0,
+    "reverb": 0.45,
+    "fx": [
+      {
+        "type": "lofi",
+        "amount": 0.35,
+        "rate": 0.5,
+        "p3": 0.2,
+        "p4": 0.2
+      }
+    ]
+  }
+}

@@ -106,6 +106,13 @@ object Native {
     external fun setChain(scenes: IntArray)
     external fun growScene(scene: Int, bars: Int)
     external fun partFill(scene: Int, part: Int): Int
+    // One part of a groove file without its sounds (from/to: 0 drums, 1 .. 4 the synth tracks), and only its sounds.
+    // withSound: the part also brings the kit or instrument (and pedals) it was written for.
+    external fun putContentPart(json: String, scene: Int, from: Int, to: Int, withSound: Boolean): Int
+    external fun previewContentPart(json: String, from: Int, to: Int, withSound: Boolean): Boolean
+    external fun importContentSounds(json: String): String
+    // A note of a given length in sixteenths: new, or the one that is there made that long.
+    external fun putNote(scene: Int, synth: Int, step: Int, degree: Int, len: Int, accent: Boolean): Boolean
     external fun applyInstrument(synth: Int, preset: Int)
     external fun setActiveSynths(count: Int)
     external fun writeBreakPattern(scene: Int)

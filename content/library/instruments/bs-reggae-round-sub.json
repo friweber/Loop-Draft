@@ -1,0 +1,43 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "BS - Reggae Round Sub",
+  "style": "bass",
+  "comment": "Round and deep with almost no top, for melodic reggae and dub lines. It carries the song: keep it loud.",
+  "engine": "subtractive",
+  "osc1": "triangle",
+  "osc2": "sine",
+  "detune": 0,
+  "cutoff": 320,
+  "res": 1.0,
+  "attack": 0.004,
+  "decay": 0.6,
+  "sustain": 0.55,
+  "release": 0.12,
+  "level": 0.86,
+  "lfo": {
+    "target": "off",
+    "rate": 3.0,
+    "depth": 0.4
+  },
+  "slideTime": 0.05,
+  "warmth": 0.9,
+  "motion": 0.05,
+  "octave": -2,
+  "track": {
+    "level": 0.86,
+    "drive": 0.0,
+    "eqLow": 3.0,
+    "eqHigh": -3.0,
+    "delay": 0.0,
+    "reverb": 0.0,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.4,
+        "rate": 0.3,
+        "p3": 0.65
+      }
+    ]
+  }
+}

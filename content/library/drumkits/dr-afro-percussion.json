@@ -1,0 +1,173 @@
+{
+  "kind": "drumkit",
+  "format": 1,
+  "name": "DR - Afro Percussion",
+  "style": "afro house / tribal",
+  "comment": "A soft round kick under hand drums: a low and a high conga, a wood block on the rim pad, shakers for hats.",
+  "kit": "909 Punch",
+  "hardness": 0.12,
+  "track": {
+    "level": 0.82,
+    "drive": 0.0,
+    "eqLow": 2.0,
+    "eqHigh": 1.5,
+    "delay": 0.0,
+    "reverb": 0.14,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.4,
+        "rate": 0.3
+      }
+    ]
+  },
+  "pads": {
+    "kick": {
+      "vol": 0.94,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.34,
+      "choke": 0,
+      "synth": {
+        "pitch": 54,
+        "drop": 110,
+        "dropTime": 0.03,
+        "length": 0.34,
+        "tone": 1.0,
+        "noise": 0.03,
+        "noiseFreq": 2000,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.2,
+        "click": 0.3
+      }
+    },
+    "snare": {
+      "vol": 0.62,
+      "pan": 0.0,
+      "pitch": 3,
+      "decay": 0.14,
+      "choke": 0
+    },
+    "clap": {
+      "vol": 0.672,
+      "pan": 0.2,
+      "pitch": 0.0,
+      "decay": 0.16,
+      "choke": 0,
+      "synth": {
+        "pitch": 800,
+        "drop": 0,
+        "dropTime": 0.01,
+        "length": 0.14,
+        "tone": 0.03,
+        "noise": 0.97,
+        "noiseFreq": 8000,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.05,
+        "click": 0.0
+      }
+    },
+    "ch": {
+      "vol": 0.7,
+      "pan": -0.25,
+      "pitch": 0.0,
+      "decay": 0.06,
+      "choke": 1,
+      "synth": {
+        "pitch": 900,
+        "drop": 0,
+        "dropTime": 0.01,
+        "length": 0.05,
+        "tone": 0.03,
+        "noise": 0.97,
+        "noiseFreq": 9000,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.0,
+        "click": 0.0
+      }
+    },
+    "oh": {
+      "vol": 0.644,
+      "pan": 0.25,
+      "pitch": 0.0,
+      "decay": 0.2,
+      "choke": 1,
+      "synth": {
+        "pitch": 900,
+        "drop": 0,
+        "dropTime": 0.01,
+        "length": 0.2,
+        "tone": 0.03,
+        "noise": 0.97,
+        "noiseFreq": 7000,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.0,
+        "click": 0.0
+      }
+    },
+    "rim": {
+      "vol": 0.72,
+      "pan": 0.15,
+      "pitch": 0.0,
+      "decay": 0.08,
+      "choke": 0,
+      "synth": {
+        "pitch": 820,
+        "drop": 0,
+        "dropTime": 0.005,
+        "length": 0.07,
+        "tone": 1.0,
+        "noise": 0.0,
+        "noiseFreq": 3000,
+        "fm": 0.8,
+        "fmRatio": 2.7,
+        "drive": 0.15,
+        "click": 0.4
+      }
+    },
+    "tom": {
+      "vol": 0.82,
+      "pan": -0.3,
+      "pitch": 0.0,
+      "decay": 0.26,
+      "choke": 0,
+      "synth": {
+        "pitch": 180,
+        "drop": 30,
+        "dropTime": 0.03,
+        "length": 0.25,
+        "tone": 0.95,
+        "noise": 0.05,
+        "noiseFreq": 2500,
+        "fm": 0.2,
+        "fmRatio": 1.6,
+        "drive": 0.15,
+        "click": 0.4
+      }
+    },
+    "perc": {
+      "vol": 0.76,
+      "pan": 0.3,
+      "pitch": 0.0,
+      "decay": 0.16,
+      "choke": 0,
+      "synth": {
+        "pitch": 330,
+        "drop": 50,
+        "dropTime": 0.015,
+        "length": 0.14,
+        "tone": 0.9,
+        "noise": 0.2,
+        "noiseFreq": 4500,
+        "fm": 0.5,
+        "fmRatio": 1.7,
+        "drive": 0.2,
+        "click": 0.6
+      }
+    }
+  }
+}

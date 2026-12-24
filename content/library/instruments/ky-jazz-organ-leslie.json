@@ -1,0 +1,57 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "KY - Jazz Organ Leslie",
+  "style": "keys & chords",
+  "comment": "Drawbars with the percussion on, through a turning speaker and a warm tube amp.",
+  "engine": "organ",
+  "cutoff": 5200,
+  "res": 0.8,
+  "attack": 0.003,
+  "decay": 0.4,
+  "sustain": 1.0,
+  "release": 0.05,
+  "level": 0.76,
+  "lfo": {
+    "target": "off",
+    "rate": 3.0,
+    "depth": 0.4
+  },
+  "fm": {
+    "ratio": 2.0,
+    "index": 3.0,
+    "decay": 0.12,
+    "feedback": 0.0
+  },
+  "vector": {
+    "x": 0.55,
+    "y": 0.2
+  },
+  "warmth": 0.65,
+  "motion": 0.2,
+  "octave": 0,
+  "track": {
+    "level": 0.555,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.14,
+    "fx": [
+      {
+        "type": "amp",
+        "amount": 0.3,
+        "rate": 0.5,
+        "p3": 0.5,
+        "p4": 0.4
+      },
+      {
+        "type": "rotary",
+        "amount": 0.6,
+        "rate": 0.7,
+        "p3": 0.5,
+        "p4": 0.2
+      }
+    ]
+  }
+}

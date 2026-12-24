@@ -1,0 +1,126 @@
+{
+  "kind": "drumkit",
+  "format": 1,
+  "name": "DR - Dubstep Halftime",
+  "style": "dubstep / halftime",
+  "comment": "Built for half-time: a kick with a hard front, a wide snare that fills the bar, dark short hats.",
+  "kit": "Neuro Techstep",
+  "hardness": 0.4,
+  "track": {
+    "level": 0.84,
+    "drive": 0.0,
+    "eqLow": 2.0,
+    "eqHigh": 1.0,
+    "delay": 0.0,
+    "reverb": 0.14,
+    "fx": [
+      {
+        "type": "punch",
+        "amount": 0.55,
+        "rate": 0.55
+      },
+      {
+        "type": "compressor",
+        "amount": 0.55,
+        "rate": 0.3
+      }
+    ]
+  },
+  "pads": {
+    "kick": {
+      "vol": 0.96,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.5,
+      "choke": 0,
+      "synth": {
+        "pitch": 50,
+        "drop": 220,
+        "dropTime": 0.03,
+        "length": 0.45,
+        "tone": 1.0,
+        "noise": 0.05,
+        "noiseFreq": 2500,
+        "fm": 0.3,
+        "fmRatio": 2.0,
+        "drive": 0.5,
+        "click": 0.6
+      }
+    },
+    "snare": {
+      "vol": 0.94,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.5,
+      "choke": 0,
+      "synth": {
+        "pitch": 200,
+        "drop": 90,
+        "dropTime": 0.02,
+        "length": 0.42,
+        "tone": 0.5,
+        "noise": 0.85,
+        "noiseFreq": 4200,
+        "fm": 1.0,
+        "fmRatio": 2.3,
+        "drive": 0.45,
+        "click": 0.5
+      }
+    },
+    "clap": {
+      "vol": 0.7,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.35,
+      "choke": 0
+    },
+    "ch": {
+      "vol": 0.756,
+      "pan": -0.2,
+      "pitch": 0.0,
+      "decay": 0.04,
+      "choke": 1
+    },
+    "oh": {
+      "vol": 0.672,
+      "pan": 0.2,
+      "pitch": 0.0,
+      "decay": 0.22,
+      "choke": 1
+    },
+    "rim": {
+      "vol": 0.66,
+      "pan": 0.2,
+      "pitch": 0.0,
+      "decay": 0.08,
+      "choke": 0
+    },
+    "tom": {
+      "vol": 0.78,
+      "pan": 0.0,
+      "pitch": -4,
+      "decay": 0.45,
+      "choke": 0
+    },
+    "perc": {
+      "vol": 0.56,
+      "pan": -0.3,
+      "pitch": 0.0,
+      "decay": 0.3,
+      "choke": 0,
+      "synth": {
+        "pitch": 260,
+        "drop": 40,
+        "dropTime": 0.02,
+        "length": 0.3,
+        "tone": 0.85,
+        "noise": 0.2,
+        "noiseFreq": 6000,
+        "fm": 6.0,
+        "fmRatio": 2.71,
+        "drive": 0.5,
+        "click": 0.3
+      }
+    }
+  }
+}

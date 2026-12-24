@@ -366,6 +366,25 @@ bool Session::toggleNote(int scene, int synth, int step, int degree, bool accent
   return now;
 }
 
+bool Session::putNote(int scene, int synth, int step, int degree, int len, bool accent) {
+  if (!sceneOk(scene) || synth < 0 || synth >= kNumSynths || step < 0 || step >= kMaxSteps) return false;
+  if (len < 1) len = 1;
+  if (len > 255) len = 255;
+  beginEdit();
+  SynthPattern& pat = proj_.scenes[scene].synth[synth];
+  bool there = false;
+  for (int i = 0; i < pat.count; ++i) {
+    if (pat.notes[i].step == step && pat.notes[i].degree == degree) {
+      pat.notes[i].len = uint8_t(len);
+      if (accent) pat.notes[i].vel = 2;
+      there = true;
+    }
+  }
+  if (!there) there = addNote(pat, step, degree, len, accent ? 2 : 1);
+  commit();
+  return there;
+}
+
 void Session::setSceneBars(int scene, int bars) {
   if (!sceneOk(scene)) return;
   beginEdit(); proj_.scenes[scene].bars = bars; commit();
@@ -492,10 +511,94 @@ void Session::setChain(const int* scenes, int count) {
   for (int i = 0; i < proj_.chainLen; ++i) { proj_.chain[i] = sceneOk(scenes[i]) ? scenes[i] : 0; proj_.chainAuto[i] = ChainAuto{}; }
   commit();
 }
+// Reads a groove file on a copy of the project, so that nothing of the project changes, and hands out one part.
+// The sound of one part of `src` (0 its drum kit, 1 .. its synths) on track `to` of `dst`. A muted track stays muted.
+static void takePartSound(const Project& src, int part, int to, Project& dst) {
+  const bool muted = dst.fx[to].mute;
+  if (part == 0) {
+    setDrumEngine(dst, int(src.drumEngine));       // into or out of the break slicer: pads and patterns change places
+    dst.junglePitch = src.junglePitch; dst.jungleTight = src.jungleTight; dst.jungleCrunch = src.jungleCrunch;
+    dst.kitHardness = src.kitHardness; dst.breakId = src.breakId;
+    for (int i = 0; i < kNumPads; ++i) { dst.customDrums[i] = src.customDrums[i]; dst.pads[i] = src.pads[i]; }
+  } else {
+    dst.synths[to - 1] = src.synths[part - 1];
+  }
+  dst.fx[to] = src.fx[part];
+  dst.fx[to].mute = muted;
+}
+
+bool Session::contentPart(const std::string& json, int from, int to, Scene& out, std::string& error, std::unique_ptr<Project>* applied) const {
+  if (from < 0 || from > kNumSynths || (from == 0) != (to == 0) || to < 0 || to > kNumSynths) { error = "no such part"; return false; }
+  auto work = std::make_unique<Project>(proj_);
+  work->scenes[0] = Scene{};
+  ContentTarget t;
+  t.scene = 0; t.tempoAndKey = false;              // the notes are steps of the scale: they follow the project's key
+  ContentInfo info;
+  if (!applyContent(json, *work, t, error, &info)) return false;
+  if (info.kind != "groove") { error = "not a groove"; return false; }
+  const Scene& src = work->scenes[0];
+  out = Scene{};
+  out.bars = src.bars;
+  if (from == 0) {
+    out.drums = src.drums;
+    bool any = false;
+    for (int pad = 0; pad < kNumPads && !any; ++pad) for (int st = 0; st < kMaxSteps; ++st) if (src.drums.steps[pad][st]) { any = true; break; }
+    if (!any) { error = "the groove has no drums"; return false; }
+    if (applied) *applied = std::move(work);
+    return true;
+  }
+  const SynthPattern& sp = src.synth[from - 1];
+  if (sp.count == 0) { error = "the groove has no notes on that track"; return false; }
+  SynthPattern& dp = out.synth[to - 1];
+  dp = sp;
+  // The file's notes were written for the file's own sound, which may sit an octave away from the sound that is on
+  // the track now: keep the pitch, not the number.
+  const int span = proj_.scale == Scale::Pentatonic ? 5 : 7;
+  for (int i = 0; i < dp.count && !applied; ++i) {  // (with its own sound the notes stay as written)
+    const int midi = degreeToMidi(*work, work->synths[from - 1].octaveShift, sp.notes[i].degree);
+    int d = midiToDegree(proj_, to - 1, midi);
+    while (d < -21) d += span;
+    while (d > 35) d -= span;
+    dp.notes[i].degree = int8_t(d);
+  }
+  if (applied) *applied = std::move(work);
+  return true;
+}
+int Session::putContentPart(const std::string& json, int scene, int from, int to, std::string& error, bool withSound) {
+  if (!sceneOk(scene)) { error = "no such groove"; return 0; }
+  auto sc = std::make_unique<Scene>();
+  std::unique_ptr<Project> applied;
+  if (!contentPart(json, from, to, *sc, error, withSound ? &applied : nullptr)) return 0;
+  beginBatch();                                    // sound and pattern: one undo step
+  if (applied) { beginEdit(); takePartSound(*applied, from, to, proj_); commit(); }
+  if (to == 0) putDrums(scene, sc->drums, sc->bars); else putSynth(scene, to - 1, sc->synth[to - 1], sc->bars);
+  endBatch();
+  return sc->bars;
+}
+bool Session::previewContentPart(const std::string& json, int from, int to, std::string& error, bool withSound) {
+  auto sc = std::make_unique<Scene>();
+  std::unique_ptr<Project> applied;
+  if (!contentPart(json, from, to, *sc, error, withSound ? &applied : nullptr)) return false;
+  preview(sc.get(), to, applied.get(), from);
+  return true;
+}
+bool Session::importContentSounds(const std::string& json, std::string& error) {
+  auto work = std::make_unique<Project>(proj_);
+  ContentTarget t;
+  t.scene = 0; t.tempoAndKey = false;
+  ContentInfo info;
+  if (!applyContent(json, *work, t, error, &info)) return false;
+  if (info.kind == "groove") work->scenes[0] = proj_.scenes[0];    // its patterns are not wanted, only what plays them
+  beginEdit();
+  proj_ = *work;
+  commit();
+  return true;
+}
 // part: -1 the whole groove, 0 its drums, 1 .. its synths. The project itself stays as it is; only what sounds changes.
-void Session::preview(const Scene* sc, int part) {
+void Session::preview(const Scene* sc, int part, const Project* soundOf, int soundPart) {
   if (!sc) { if (previewing_) { previewing_ = false; engine_.setProject(proj_); } return; }
   auto tmp = std::make_unique<Project>(proj_);
+  if (soundOf && part >= 0 && part <= kNumSynths) takePartSound(*soundOf, soundPart, part, *tmp);   // heard with its own sound
   for (auto& dst : tmp->scenes) {
     if (part < 0) dst = *sc;
     else {

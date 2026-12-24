@@ -1,0 +1,121 @@
+{
+  "kind": "drumkit",
+  "format": 1,
+  "name": "DR - Jazz Brush Club",
+  "style": "jazz / neo soul",
+  "comment": "Played softly: a feathered kick, a brush on the snare, a ride on the open-hat pad and a foot hat. No drive at all.",
+  "kit": "Lo-Fi Acoustic",
+  "hardness": 0.04,
+  "track": {
+    "level": 0.851,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 1.0,
+    "delay": 0.0,
+    "reverb": 0.2,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.25,
+        "rate": 0.3
+      }
+    ]
+  },
+  "pads": {
+    "kick": {
+      "vol": 0.806,
+      "pan": 0.0,
+      "pitch": 2,
+      "decay": 0.3,
+      "choke": 0
+    },
+    "snare": {
+      "vol": 0.78,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.25,
+      "choke": 0,
+      "synth": {
+        "pitch": 180,
+        "drop": 20,
+        "dropTime": 0.02,
+        "length": 0.22,
+        "tone": 0.12,
+        "noise": 0.9,
+        "noiseFreq": 3200,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.05,
+        "click": 0.05
+      }
+    },
+    "clap": {
+      "vol": 0.4,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "decay": 0.2,
+      "choke": 0
+    },
+    "ch": {
+      "vol": 0.65,
+      "pan": -0.2,
+      "pitch": 0.0,
+      "decay": 0.05,
+      "choke": 1
+    },
+    "oh": {
+      "vol": 0.743,
+      "pan": 0.25,
+      "pitch": 0.0,
+      "decay": 1.0,
+      "choke": 0,
+      "synth": {
+        "pitch": 420,
+        "drop": 0,
+        "dropTime": 0.01,
+        "length": 0.9,
+        "tone": 0.35,
+        "noise": 0.55,
+        "noiseFreq": 8500,
+        "fm": 4.2,
+        "fmRatio": 3.4,
+        "drive": 0.1,
+        "click": 0.15
+      }
+    },
+    "rim": {
+      "vol": 0.759,
+      "pan": 0.1,
+      "pitch": 0.0,
+      "decay": 0.08,
+      "choke": 0
+    },
+    "tom": {
+      "vol": 0.78,
+      "pan": -0.2,
+      "pitch": 0.0,
+      "decay": 0.4,
+      "choke": 0
+    },
+    "perc": {
+      "vol": 0.56,
+      "pan": 0.3,
+      "pitch": 0.0,
+      "decay": 0.1,
+      "choke": 0,
+      "synth": {
+        "pitch": 900,
+        "drop": 0,
+        "dropTime": 0.01,
+        "length": 0.1,
+        "tone": 0.03,
+        "noise": 0.97,
+        "noiseFreq": 7000,
+        "fm": 0.0,
+        "fmRatio": 2.0,
+        "drive": 0.0,
+        "click": 0.0
+      }
+    }
+  }
+}

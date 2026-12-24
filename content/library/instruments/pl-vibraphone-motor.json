@@ -1,0 +1,38 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "PL - Vibraphone Motor",
+  "style": "pluck & arp",
+  "comment": "Metal bars that ring long, with the slow pulsing of the motor. For jazz melodies and soft chords.",
+  "engine": "fm",
+  "cutoff": 5200,
+  "res": 0.8,
+  "attack": 0.001,
+  "decay": 1.8,
+  "sustain": 0.0,
+  "release": 1.0,
+  "level": 1.0,
+  "lfo": {
+    "target": "volume",
+    "rate": 5.0,
+    "depth": 0.3
+  },
+  "fm": {
+    "ratio": 4.0,
+    "index": 0.9,
+    "decay": 0.3,
+    "feedback": 0.0
+  },
+  "warmth": 0.6,
+  "motion": 0.1,
+  "octave": 0,
+  "track": {
+    "level": 0.92,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.26,
+    "fx": []
+  }
+}

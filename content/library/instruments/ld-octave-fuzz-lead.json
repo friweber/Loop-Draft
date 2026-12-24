@@ -1,0 +1,72 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "LD - Octave Fuzz Lead",
+  "style": "lead & acid",
+  "comment": "A saw wave with a fuzz and a copy of itself an octave up, through a stack and an echo. Holds its notes: for solos.",
+  "engine": "subtractive",
+  "osc1": "saw",
+  "osc2": "square",
+  "detune": 5,
+  "cutoff": 3400,
+  "res": 1.2,
+  "attack": 0.004,
+  "decay": 0.7,
+  "sustain": 0.78,
+  "release": 0.22,
+  "level": 0.72,
+  "lfo": {
+    "target": "pitch",
+    "rate": 5.2,
+    "depth": 0.06
+  },
+  "slideTime": 0.08,
+  "warmth": 0.5,
+  "motion": 0.15,
+  "octave": 0,
+  "track": {
+    "level": 0.68,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.1,
+    "reverb": 0.12,
+    "fx": [
+      {
+        "type": "fuzz",
+        "amount": 0.6,
+        "rate": 0.55,
+        "p3": 0.5,
+        "p4": 0.5
+      },
+      {
+        "type": "pitch",
+        "amount": 1.0,
+        "rate": 0.4,
+        "voice": 1,
+        "p3": 0.5,
+        "mix": 0.35
+      },
+      {
+        "type": "amp",
+        "amount": 0.6,
+        "rate": 0.55,
+        "voice": 3
+      },
+      {
+        "type": "cab",
+        "amount": 0.6,
+        "rate": 0.55
+      },
+      {
+        "type": "delay",
+        "amount": 0.3,
+        "rate": 0.45,
+        "voice": 1,
+        "p3": 0.35,
+        "mix": 0.25,
+        "sync": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "LD - Trap Bell Pluck",
+  "style": "lead & acid",
+  "comment": "A cold glassy bell that rings out in delay and reverb. For slow minor melodies an octave up.",
+  "engine": "fm",
+  "cutoff": 7000,
+  "res": 0.8,
+  "attack": 0.001,
+  "decay": 0.7,
+  "sustain": 0.0,
+  "release": 0.5,
+  "level": 1.0,
+  "lfo": {
+    "target": "off",
+    "rate": 3.0,
+    "depth": 0.4
+  },
+  "fm": {
+    "ratio": 3.5,
+    "index": 3.0,
+    "decay": 0.25,
+    "feedback": 0.05
+  },
+  "warmth": 0.4,
+  "motion": 0.1,
+  "octave": 1,
+  "track": {
+    "level": 0.92,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 1.0,
+    "delay": 0.24,
+    "reverb": 0.26,
+    "fx": []
+  }
+}

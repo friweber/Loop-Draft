@@ -1,0 +1,36 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "LD - G-Funk Whistle",
+  "style": "lead & acid",
+  "comment": "A high sine that slides from note to note with a slow vibrato. Mark notes as slides to make it sing.",
+  "engine": "subtractive",
+  "osc1": "sine",
+  "osc2": "sine",
+  "detune": 3,
+  "cutoff": 3200,
+  "res": 0.8,
+  "attack": 0.02,
+  "decay": 0.3,
+  "sustain": 0.85,
+  "release": 0.15,
+  "level": 0.959,
+  "lfo": {
+    "target": "pitch",
+    "rate": 5.5,
+    "depth": 0.1
+  },
+  "slideTime": 0.11,
+  "warmth": 0.6,
+  "motion": 0.1,
+  "octave": 1,
+  "track": {
+    "level": 0.92,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.18,
+    "reverb": 0.16,
+    "fx": []
+  }
+}

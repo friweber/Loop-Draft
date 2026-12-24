@@ -37,6 +37,7 @@ class Session {
   bool undo();
   bool redo();
   bool canUndo() const { return !undo_.empty(); }
+  size_t undoDepth() const { return undo_.size(); }   // how many steps UNDO can take back
   bool canRedo() const { return !redo_.empty(); }
 
   float getParam(int id, int index) const;
@@ -72,6 +73,8 @@ class Session {
   void clearCustomPad(int pad);                              // back to the kit's own sound
   // true if the note now exists. slide: adds the note as a slide note, or switches slide on/off on an existing one.
   bool toggleNote(int scene, int synth, int step, int degree, bool accent, int len = 1, bool slide = false);
+  // A note of a given length (in sixteenths): put it there, or make the one that is there that long. Its slide stays.
+  bool putNote(int scene, int synth, int step, int degree, int len, bool accent);
   void setSceneBars(int scene, int bars);
   void copyBar(int scene, int bar, Scene& clip) const;                   // one bar, as a groove one bar long
   void pasteBar(int scene, int bar, const Scene& clip, int part = -1);   // part: -1 everything, 0 drums, 1.. a synth
@@ -82,12 +85,21 @@ class Session {
   void putSynth(int scene, int synth, const SynthPattern& pat, int bars);
   // Listening before choosing: the engine plays `sc` (part: -1 all of it, 0 drums, 1.. a synth) in place of every
   // groove; the project is untouched. preview(nullptr) or any edit ends it.
-  void preview(const Scene* sc, int part = -1);
+  void preview(const Scene* sc, int part = -1, const Project* soundOf = nullptr, int soundPart = 0);
   // The same from a MIDI file in memory (see midiToScene): put it into a groove, or listen to it first.
   // part 0 drums, 1.. a synth. putMidi returns the pattern's length in bars, 0 if the file holds nothing for that part.
   int  putMidi(int scene, int part, const uint8_t* data, size_t size);
   bool previewMidi(const uint8_t* data, size_t size, int part);
   void setChain(const int* scenes, int count);     // the whole order of the song at once
+  // One part of a groove file (docs/CONTENT_FORMAT.md) without its sounds: its drums (from = 0) onto the drum track,
+  // or the notes of its bass, lead, synth 3 or 4 (from = 1 .. 4) onto synth track `to` (1 .. 4), at the pitch they were
+  // written for. putContentPart returns the length in bars, 0 if the file is no groove or holds nothing there.
+  // withSound: the part also brings the sound it was written for (drum kit and drum pedals, or the instrument and its
+  // pedals) onto the track; then its notes stay as written.
+  int  putContentPart(const std::string& json, int scene, int from, int to, std::string& error, bool withSound = false);
+  bool previewContentPart(const std::string& json, int from, int to, std::string& error, bool withSound = false);
+  // The sounds of a content file without its patterns: of a groove its kit, instruments, pedals and strips.
+  bool importContentSounds(const std::string& json, std::string& error);
   bool previewing() const { return previewing_; }
   // Knob movements inside a groove (SceneLane). point: 0 .. kLanePoints - 1, one per beat.
   int  findLane(int scene, int paramId, int index) const;
@@ -137,6 +149,7 @@ class Session {
   Engine engine_;
   Project proj_;
   std::vector<Project> undo_, redo_;
+  bool contentPart(const std::string& json, int from, int to, Scene& out, std::string& error, std::unique_ptr<Project>* applied = nullptr) const;
   bool dirty_ = false, previewing_ = false;
   int batch_ = 0;
 };

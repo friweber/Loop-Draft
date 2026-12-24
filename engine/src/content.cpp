@@ -231,7 +231,9 @@ const std::initializer_list<Choice> kEngines = {{"subtractive", 0}, {"fm", 1}, {
                                                 {"unison", 4}, {"organ", 5}, {"phase", 6}};
 const std::initializer_list<Choice> kLfoTargets = {{"off", 0}, {"cutoff", 1}, {"pitch", 2}, {"volume", 3}, {"amp", 3}};
 const std::initializer_list<Choice> kFxTypes = {{"off", 0}, {"overdrive", 1}, {"bitcrush", 2}, {"chorus", 3}, {"phaser", 4}, {"filter", 5}, {"compressor", 6}, {"distortion", 7}, {"fuzz", 8}, {"booster", 9}, {"tremolo", 10}, {"vibrato", 11}, {"flanger", 12}, {"rotary", 13}, {"wah", 14}, {"autowah", 15}, {"octaver", 16}, {"ringmod", 17}, {"delay", 18}, {"tapeecho", 19}, {"reverb", 20}, {"gate", 21},
-    {"punch", 22}, {"crusher", 23}, {"slicer", 24}, {"gatedverb", 25}, {"boom", 26}, {"cloud", 27}, {"lofi", 28}, {"dubdelay", 29}, {"freqshift", 30}, {"resonator", 31}, {"shimmer", 32}};
+    {"punch", 22}, {"crusher", 23}, {"slicer", 24}, {"gatedverb", 25}, {"boom", 26}, {"cloud", 27}, {"lofi", 28}, {"dubdelay", 29}, {"freqshift", 30}, {"resonator", 31}, {"shimmer", 32},
+    {"amp", 33}, {"cab", 34}, {"eq", 35}, {"amp2", 36}, {"pitch", 37}};
+static_assert(kNumFxTypes == 38, "a new effect type needs its name in kFxTypes above (what files may say) and in kFxNames (what is written)");
 const std::initializer_list<Choice> kScales = {{"minor", 0}, {"major", 1}, {"dorian", 2}, {"pentatonic", 3}};
 const std::initializer_list<Choice> kRoots = {{"C", 0}, {"C#", 1}, {"D", 2}, {"D#", 3}, {"E", 4}, {"F", 5}, {"F#", 6}, {"G", 7}, {"G#", 8}, {"A", 9}, {"A#", 10}, {"B", 11},
                                               {"Db", 1}, {"Eb", 3}, {"Gb", 6}, {"Ab", 8}, {"Bb", 10}};

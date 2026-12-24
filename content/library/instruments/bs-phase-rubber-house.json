@@ -1,0 +1,46 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "BS - Phase Rubber House",
+  "style": "bass",
+  "comment": "A sine bent towards a saw at the start of each note: the rubbery digital bass of 1990s house.",
+  "engine": "phase",
+  "osc1": "saw",
+  "cutoff": 3200,
+  "res": 1.0,
+  "attack": 0.002,
+  "decay": 0.22,
+  "sustain": 0.2,
+  "release": 0.06,
+  "level": 0.82,
+  "lfo": {
+    "target": "off",
+    "rate": 3.0,
+    "depth": 0.4
+  },
+  "fm": {
+    "ratio": 1.0,
+    "index": 4.2,
+    "decay": 0.12,
+    "feedback": 0.15
+  },
+  "warmth": 0.55,
+  "motion": 0.1,
+  "octave": -1,
+  "track": {
+    "level": 0.8,
+    "drive": 0.0,
+    "eqLow": 1.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.0,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.45,
+        "rate": 0.3,
+        "p3": 0.85
+      }
+    ]
+  }
+}

@@ -1,0 +1,272 @@
+{
+  "format": 1,
+  "about": "One example per style: four grooves of the library that belong together (A main, B variation, C break, D fill), and the order they make a tune in. Written by content/tools/make_styles.py.",
+  "styles": [
+    {
+      "name": "Afro House",
+      "example": "Sun Drum 122",
+      "bpm": 122,
+      "key": "D dorian",
+      "about": "A steady kick under congas, shakers and a clave, a rubbery bass, an off-beat marimba and a kalimba.",
+      "grooves": [
+        "Sun Drum 122: Sun Groove",
+        "Sun Drum 122: Kalimba Lift",
+        "Sun Drum 122: Hand Drum Break",
+        "Sun Drum 122: Conga Fill"
+      ],
+      "chain": "AAADBBBDCCCCBBBD"
+    },
+    {
+      "name": "Ambient / Berlin School",
+      "example": "Potsdam Sequencer 95",
+      "bpm": 95,
+      "key": "D minor",
+      "about": "Slow sequencer patterns and wide textures, hardly any drums.",
+      "grooves": [
+        "Potsdam Sequencer 95: Berlin Subtle Pulse",
+        "Potsdam Sequencer 95: Berlin Industrial Clock",
+        "Potsdam Sequencer 95: Ambient Sparse Texture",
+        "Potsdam Sequencer 95: Berlin Quiet Heartbeat"
+      ],
+      "chain": "AAADBBBDCCCCBBBD"
+    },
+    {
+      "name": "Breakcore / IDM",
+      "example": "Glitch Cortex 180",
+      "bpm": 180,
+      "key": "C minor",
+      "about": "Fast, cut-up drums and glitches.",
+      "grooves": [
+        "Glitch Cortex 180: Breakcore Hyper Chop",
+        "Glitch Cortex 180: IDM Aphex Syncopation",
+        "Glitch Cortex 180: Glitch Micro Break",
+        "Glitch Cortex 180: Breakcore 4x Snare Chaos"
+      ],
+      "chain": "AAADBBBDCCCCBBBD"
+    },
+    {
+      "name": "Deep House",
+      "example": "Velvet Garage 124",
+      "bpm": 124,
+      "key": "A dorian",
+      "about": "Skippy 909 drums with swing, a warm bass, organ and electric piano.",
+      "grooves": [
+        "Velvet Garage 124: Classic House Skippy 909",
+        "Velvet Garage 124: Deep House Shaker Swing",
+        "Velvet Garage 124: House Filter Break",
+        "Velvet Garage 124: House Jackin Fill"
+      ],
+      "chain": "AAADBBBDCCCCBBBD"
+    },
+    {
+      "name": "Disco / Funk",
+      "example": "Mirror Ball 116",
+      "bpm": 116,
+      "key": "A minor",
+      "about": "Four on the floor with open hats on the off-beats, an octave bass, string stabs and a clavinet.",
+      "grooves": [
+        "Mirror Ball 116: Four on the Floor",
+        "Mirror Ball 116: Strings Lift",
+        "Mirror Ball 116: Filter Break",
+        "Mirror Ball 116: Tom Fill"
+      ],
+      "chain": "ADBDCCBD"
+    },
+    {
+      "name": "Dubstep",
+      "example": "Concrete Wobble 140",
+      "bpm": 140,
+      "key": "E minor",
+      "about": "Half-time dubstep: one kick and one snare per bar, a wobbling bass, an eerie chime over a drone.",
+      "grooves": [
+        "Concrete Wobble 140: Half-Time Main",
+        "Concrete Wobble 140: Wobble Drop",
+        "Concrete Wobble 140: Eerie Break",
+        "Concrete Wobble 140: Build Fill"
+      ],
+      "chain": "AAADBBBDCCCCBBBD"
+    },
+    {
+      "name": "Electro",
+      "example": "Planet Steady 126",
+      "bpm": 126,
+      "key": "E minor",
+      "about": "Machine funk: a syncopated 808 beat with a cowbell, a square-wave bass, a fast arpeggio and a robot lead.",
+      "grooves": [
+        "Planet Steady 126: Planet Beat",
+        "Planet Steady 126: Robot Lead",
+        "Planet Steady 126: Strings Break",
+        "Planet Steady 126: Zap Fill"
+      ],
+      "chain": "AAADBBBDCCCCBBBD"
+    },
+    {
+      "name": "Hard Techno / Gabber",
+      "example": "Iron Foundry 152",
+      "bpm": 152,
+      "key": "F minor",
+      "about": "Distorted kicks at 152 and industrial noise.",
+      "grooves": [
+        "Iron Foundry 152: Schranz Main Drive",
+        "Iron Foundry 152: Schranz 16th Perc Shuffle",
+        "Iron Foundry 152: Industrial Break Snare Rush",
+        "Iron Foundry 152: Gabber Kick Rolls"
+      ],
+      "chain": "AAADBBBDCCCCBBBD"
+    },
+    {
+      "name": "Jungle",
+      "example": "Amen Horizon 168",
+      "bpm": 168,
+      "key": "D minor",
+      "about": "Chopped breaks at 168 with a deep sub and atmospheres.",
+      "grooves": [
+        "Amen Horizon 168: Amen Classic TwoStep",
+        "Amen Horizon 168: Amen Chopped Syncopated",
+        "Amen Horizon 168: Atmospheric Jungle Filter Brea",
+        "Amen Horizon 168: Jungle Snare Rush Turnaround"
+      ],
+      "chain": "AAADBBBDCCCCBBBD"
+    },
+    {
+      "name": "Liquid Drum & Bass",
+      "example": "Glass River 174",
+      "bpm": 174,
+      "key": "A minor",
+      "about": "A clean two-step at 174, a rolling sine bass, electric piano chords, vibraphone and a wide pad.",
+      "grooves": [
+        "Glass River 174: Two-Step Roller",
+        "Glass River 174: Rolling Lift",
+        "Glass River 174: Air Break",
+        "Glass River 174: Snare Roll Fill"
+      ],
+      "chain": "ADBDCCBD"
+    },
+    {
+      "name": "Lo-Fi Hip-Hop",
+      "example": "Dusty Vinyl 84",
+      "bpm": 84,
+      "key": "F minor",
+      "about": "A lazy, swung boom-bap beat with dusty keys.",
+      "grooves": [
+        "Dusty Vinyl 84: BoomBap Dilla Swing",
+        "Dusty Vinyl 84: LoFi Minimal Dusty Verse",
+        "Dusty Vinyl 84: LoFi Chill Breakdown",
+        "Dusty Vinyl 84: BoomBap Ghost Snare Fill"
+      ],
+      "chain": "AAADBBBDCCCCBBBD"
+    },
+    {
+      "name": "Neo Soul / Jazz",
+      "example": "Blue Room 88",
+      "bpm": 88,
+      "key": "F dorian",
+      "about": "A late-night pocket with a heavy swing: brushes and a ride, a walking upright bass, electric piano chords, vibraphone.",
+      "grooves": [
+        "Blue Room 88: Late Night Pocket",
+        "Blue Room 88: Vibes Head",
+        "Blue Room 88: Keys Alone",
+        "Blue Room 88: Turnaround"
+      ],
+      "chain": "ADBDCCBD"
+    },
+    {
+      "name": "Neurofunk",
+      "example": "Neuro Spine 174",
+      "bpm": 174,
+      "key": "F minor",
+      "about": "Tight two-step drums and a growling, moving bass.",
+      "grooves": [
+        "Neuro Spine 174: Neuro TwoStep Main",
+        "Neuro Spine 174: Neuro Ghost Shuffle",
+        "Neuro Spine 174: Techstep Minimal Roll",
+        "Neuro Spine 174: Neuro Turnaround Fill"
+      ],
+      "chain": "AAADBBBDCCCCBBBD"
+    },
+    {
+      "name": "Nu Metal",
+      "example": "Seven String 96",
+      "bpm": 96,
+      "key": "D minor",
+      "about": "A bouncing down-tuned riff doubled by a grinding bass, a wide chorus of held chords, a clean eerie verse.",
+      "grooves": [
+        "Seven String 96: Bounce Riff",
+        "Seven String 96: Chorus Wall",
+        "Seven String 96: Clean Verse",
+        "Seven String 96: Stop Fill"
+      ],
+      "chain": "AAADBBBDCCCCBBBD"
+    },
+    {
+      "name": "Reggae / Dub",
+      "example": "Kingston Tape 76",
+      "bpm": 76,
+      "key": "A minor",
+      "about": "One drop: kick and rim together on the third beat, a deep melodic bass, off-beat guitar and organ, a melodica in echo.",
+      "grooves": [
+        "Kingston Tape 76: One Drop",
+        "Kingston Tape 76: Steppers",
+        "Kingston Tape 76: Dub Break",
+        "Kingston Tape 76: Timbale Fill"
+      ],
+      "chain": "AAADBBBDCCCCBBBD"
+    },
+    {
+      "name": "Rock",
+      "example": "Garage Door 124",
+      "bpm": 124,
+      "key": "E minor",
+      "about": "A band in a room: straight eighths on bass and hats, power chords, a picked clean guitar, a fuzz lead in the chorus.",
+      "grooves": [
+        "Garage Door 124: Verse Drive",
+        "Garage Door 124: Chorus Open",
+        "Garage Door 124: Half-Time Bridge",
+        "Garage Door 124: Tom Fill"
+      ],
+      "chain": "ADBDCCBD"
+    },
+    {
+      "name": "Synthwave",
+      "example": "Neon Horizon 108",
+      "bpm": 108,
+      "key": "A minor",
+      "about": "The 1980s as remembered: gated drums, an eighth-note bass, bright leads.",
+      "grooves": [
+        "Neon Horizon 108: Outrun 80s Main",
+        "Neon Horizon 108: Synthwave Driving Half",
+        "Neon Horizon 108: Neon Atmospheric Break",
+        "Neon Horizon 108: Retrowave 80s Tom Fill"
+      ],
+      "chain": "AAADBBBDCCCCBBBD"
+    },
+    {
+      "name": "Trap",
+      "example": "Night Ledger 140",
+      "bpm": 140,
+      "key": "F minor",
+      "about": "Half-time trap: a sliding 808, rolling hats, a cold bell over dark piano chords.",
+      "grooves": [
+        "Night Ledger 140: 808 Main",
+        "Night Ledger 140: Bell Lift",
+        "Night Ledger 140: Dark Break",
+        "Night Ledger 140: Snare Roll Fill"
+      ],
+      "chain": "AAADBBBDCCCCBBBD"
+    },
+    {
+      "name": "UK Garage",
+      "example": "Rinse Skip 132",
+      "bpm": 132,
+      "key": "G minor",
+      "about": "Two-step garage: the kick skips the second beat, hats shuffle, an organ bass bounces under chord stabs.",
+      "grooves": [
+        "Rinse Skip 132: 2-Step Main",
+        "Rinse Skip 132: Skippy Lift",
+        "Rinse Skip 132: Rim Break",
+        "Rinse Skip 132: Snare Skip Fill"
+      ],
+      "chain": "AAADBBBDCCCCBBBD"
+    }
+  ]
+}

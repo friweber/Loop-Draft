@@ -1,0 +1,54 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "GT - Jazz Hollow Body",
+  "style": "guitar & amps",
+  "comment": "A dark, round archtop through a clean amp. For melodies and soft chords.",
+  "engine": "pluck",
+  "cutoff": 2300,
+  "res": 0.8,
+  "attack": 0.002,
+  "decay": 0.6,
+  "sustain": 0.0,
+  "release": 0.15,
+  "level": 0.8,
+  "lfo": {
+    "target": "off",
+    "rate": 3.0,
+    "depth": 0.4
+  },
+  "pluckBright": 0.26,
+  "warmth": 0.9,
+  "motion": 0.05,
+  "octave": 0,
+  "track": {
+    "level": 0.74,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.16,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.3,
+        "rate": 0.3
+      },
+      {
+        "type": "amp2",
+        "amount": 0.25,
+        "rate": 0.35,
+        "voice": 2,
+        "p3": 0.5,
+        "p4": 0.3
+      },
+      {
+        "type": "cab",
+        "amount": 0.45,
+        "rate": 0.4,
+        "voice": 2,
+        "p3": 0.8
+      }
+    ]
+  }
+}

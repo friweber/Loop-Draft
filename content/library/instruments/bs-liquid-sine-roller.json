@@ -1,0 +1,43 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "BS - Liquid Sine Roller",
+  "style": "bass",
+  "comment": "A soft sine with a little growl from the wavefolder, for long rolling notes under fast breaks.",
+  "engine": "subtractive",
+  "osc1": "sine",
+  "osc2": "triangle",
+  "detune": 0,
+  "cutoff": 650,
+  "res": 1.0,
+  "attack": 0.006,
+  "decay": 0.8,
+  "sustain": 0.85,
+  "release": 0.14,
+  "level": 0.84,
+  "lfo": {
+    "target": "off",
+    "rate": 3.0,
+    "depth": 0.4
+  },
+  "fold": 0.2,
+  "slideTime": 0.08,
+  "warmth": 0.8,
+  "motion": 0.1,
+  "octave": -1,
+  "track": {
+    "level": 0.84,
+    "drive": 0.0,
+    "eqLow": 2.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.0,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.45,
+        "rate": 0.3
+      }
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "LD - Muted Trumpet",
+  "style": "lead & acid",
+  "comment": "A thin, nasal brass voice with a little vibrato. For jazz and soul lines; hold notes.",
+  "engine": "phase",
+  "osc1": "saw",
+  "cutoff": 1900,
+  "res": 5.0,
+  "attack": 0.03,
+  "decay": 0.4,
+  "sustain": 0.8,
+  "release": 0.12,
+  "level": 1.0,
+  "lfo": {
+    "target": "pitch",
+    "rate": 5.2,
+    "depth": 0.07
+  },
+  "fm": {
+    "ratio": 1.0,
+    "index": 3.0,
+    "decay": 0.3,
+    "feedback": 0.5
+  },
+  "warmth": 0.5,
+  "motion": 0.1,
+  "octave": 0,
+  "track": {
+    "level": 0.92,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.2,
+    "fx": []
+  }
+}
