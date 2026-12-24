@@ -45,9 +45,8 @@ go --ei tab 1 --ei track 1 --ei page 2;     shot 7_sound_synth_movement
 go --ei tab 2 --ei track 1;                 shot 8_pedals
 go --ei tab 3;                              shot 9_mix
 go --ei tab 4;                              shot 10_song
-go --ei tab 5 --ei track 1 --ei page 0;     shot 11_browse_genres
-go --ei tab 5 --ei track 1 --ei page 1;     shot 11b_browse_patterns
-go --ei tab 5 --ei track 1 --ei page 2;     shot 11c_browse_library
+go --ei tab 5 --ei track 1 --ei page 0;     shot 11_browse_styles
+go --ei tab 5 --ei track 1 --ei page 1;     shot 11c_browse_library
 go --ei tab 0 --ei track 0 --ez jungle true; shot 12_jungle
 # landscape, with four synth tracks and a pedal chain
 adb shell cmd window user-rotation lock 1
@@ -107,13 +106,32 @@ go --ei tab 3 --es kit lfo --ez picking true; shot 45_lfo_choosing
 go --ei tab 0 --ei track 0 --es kit long;   shot 46_groove_h_16_bars
 go --ei tab 4 --ei groove 7;                shot 47_song_groove_h
 # the techno database: a pattern listened to and put on a track, a whole song built from a genre, a starter song
-go --ei tab 5 --ei track 1 --ei genre 3 --ei page 1 --es kit put; sleep 3; shot 48_pattern_put
+go --ei tab 0 --ei track 1 --ei genre 3 --ez grooves true --es gstyle dub_techno --es kit put; sleep 3; shot 48_pattern_put
 go --ei tab 5 --ei track 0 --ei genre 1 --ei page 0 --es kit genre; sleep 5; shot 49_genre_song_built
 go --ei tab 4;                              shot 50_genre_song
 go --ei tab 0 --ei track 1 --ei groove 3 --ez roll true; shot 51_genre_bass_notes
 go --ei tab 2 --ei track 1 --ei slot 0;     shot 52_genre_bass_pedals
 go --ei tab 1 --ei track 3;                 shot 53_genre_chords_sound
 go --ei tab 5 --ei track 2 --ei page 0 --es kit starter; sleep 5; shot 54_starter_song
+# 0.17: patterns for every track (listened to and put with their own sound), notes of any length, the library's
+# sounds on the SOUND screens, one example per style
+go --ei tab 0 --ei track 0 --es gstyle trap --es kit grooves; sleep 5; shot 55_grooves_drums_trap
+go --ei tab 0 --ei track 0;                 shot 56_grooves_drums_put
+go --ei tab 0 --ei track 1 --ei groove 1 --es gstyle reggae --es kit grooves; sleep 5; shot 57_grooves_bass_reggae
+go --ei tab 0 --ei track 3 --ez grooves true --es gstyle disco --ez allparts true; shot 58_grooves_other_parts
+go --ei tab 0 --ei track 0 --ez grooves true --ez gopen true; shot 59_grooves_pick_a_style
+go --ei tab 0 --es kit longnote;            shot 60_long_notes
+go --ei tab 1 --es kit shelf; sleep 4;      shot 61_sound_shelf_guitars
+go --ei tab 1 --ei track 0 --ez shelf true; shot 62_sound_shelf_kits
+go --ei tab 1 --ei track 1 --ez shelf true; shot 63_sound_shelf_basses
+go --ei tab 5 --ei page 0 --es stylename Afro_House --es kit style; sleep 6; shot 64_style_afro_house
+go --ei tab 4;                              shot 65_style_song
+go --ei tab 0 --ei track 0;                 shot 66_style_drums
+go --ei tab 0 --ei track 3 --ez roll true;  shot 67_style_chords
+go --ei tab 5 --ei page 0 --es kit allstyles; sleep 20
+land --ei tab 0 --ei track 2 --ez grooves true --es gstyle trap; shot 68_land_grooves
+land --ei tab 0 --ei track 1 --ez roll true; shot 69_land_piano_roll
+adb shell cmd window user-rotation lock 0; sleep 1
 adb shell pidof com.loopdraft.app || { echo "FAIL: app died while switching screens"; fail=1; }
 
 adb logcat -d > "$OUT/logcat.txt"
@@ -135,7 +153,7 @@ grep -q "kit engine=4 ownBreak=true" "$OUT/selftest.txt" || { echo "FAIL: the bo
 grep -q "kit back in slicer ownBreak=true" "$OUT/selftest.txt" || { echo "FAIL: the bounced loop was gone after leaving the slicer and restarting"; fail=1; }
 grep -q "project reopened mode=3 list=1" "$OUT/selftest.txt" || { echo "FAIL: saving and reopening a named project did not work"; fail=1; }
 grep -q "dsyn after restart engine=5 pad0=true" "$OUT/selftest.txt" || { echo "FAIL: the synthesized drum pad was gone after a restart"; fail=1; }
-grep -Eq 'lib items=1[0-9][0-9] bad=0 groove=\[Loaded "' "$OUT/selftest.txt" || { echo "FAIL: the built-in library did not load"; fail=1; }
+grep -Eq 'lib items=[12][0-9][0-9] bad=0 groove=\[Loaded "' "$OUT/selftest.txt" || { echo "FAIL: the built-in library did not load"; fail=1; }
 grep -q 'own=\[Loaded "CI bass"' "$OUT/selftest.txt" || { echo "FAIL: saving and loading an own instrument did not work"; fail=1; }
 grep -q "autopick bass=23,81 drums=62" "$OUT/selftest.txt" || { echo "FAIL: adding automation from a control did not work"; fail=1; }
 grep -q "techno genres=10 patterns=120 songs=3" "$OUT/selftest.txt" || { echo "FAIL: the techno database did not load"; fail=1; }
@@ -149,5 +167,12 @@ grep -Eq "genre 1 built bpm=138 chain=12 bars=[0-9,]+ fill=[1-9][0-9]*/0/[1-9][0
 grep -Eq "genre 1 built .* undo=true redo=138 msg=Acid Techno" "$OUT/selftest.txt" || { echo "FAIL: a built song is not one undo step"; fail=1; }
 if grep -q "genre 1 built .*Not found in the library" "$OUT/selftest.txt"; then echo "FAIL: a genre asks for a kit or sound the library does not have"; fail=1; fi
 grep -Eq "starter bpm=136 chain=12 fill=[1-9][0-9]*,[1-9][0-9]*,[1-9][0-9]*,[1-9][0-9]*" "$OUT/selftest.txt" || { echo "FAIL: loading a starter song did not work"; fail=1; }
+# 0.17
+grep -Eq "grooves style=trap track=0 styles=[23][0-9] rows=4 all=4 first=\[808 Main\] heard=true untouched=true bars=2 fill=[1-9][0-9]* kit=0 mode=[0-6] pad0=true after=false undo=true" "$OUT/selftest.txt" || { echo "FAIL: listening to a drum groove with its kit and putting it did not work"; fail=1; }
+grep -Eq "grooves style=reggae track=1 styles=[23][0-9] rows=4 all=13 first=\[One Drop\] heard=true untouched=true bars=2 fill=[1-9][0-9]* kit=[0-9] mode=0 pad0=(true|false) after=false undo=true" "$OUT/selftest.txt" || { echo "FAIL: listening to a bass line with its sound and putting it did not work"; fail=1; }
+grep -q "longnote count=4 lens=0:6,2:1,4:8,8:2 in=true,false,true" "$OUT/selftest.txt" || { echo "FAIL: notes of several lengths did not come back as written"; fail=1; }
+grep -Eq "shelf mode=2 pedals=6,33,34,20,0,0 kit=0 pad0=true kits=30 sounds=9[0-9]" "$OUT/selftest.txt" || { echo "FAIL: loading an instrument and a kit from the SOUND screen did not work"; fail=1; }
+grep -Eq "style Afro House entries=29 examples=19 sound\[bpm=122 kit=1 notesKept=true undo=true\] tune\[bpm=122 chain=16 bars=2,2,2,2 fill=[1-9][0-9]*/[1-9][0-9]*/0/[1-9][0-9]*/[1-9][0-9]*,[1-9].* synths=4 undo=true\]" "$OUT/selftest.txt" || { echo "FAIL: a style's example (sound only, then sound and tune) did not come out right"; fail=1; }
+grep -q "allstyles entries=29 bad=0" "$OUT/selftest.txt" || { echo "FAIL: not every style on the STYLES page builds its tune"; fail=1; }
 [ "$fail" = 0 ] && echo "SMOKE TEST PASSED"
 exit "$fail"

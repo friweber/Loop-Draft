@@ -1,6 +1,6 @@
 # Loop Master MIDI patterns: what is here and how to write more
 
-This folder holds the 62 grooves that ship with Loop Master and Loop Draft, exported as Standard MIDI Files, and
+This folder holds the 106 grooves that ship with Loop Master and Loop Draft, exported as Standard MIDI Files, and
 the rules a new file has to follow so that Loop Master's pattern browser can use it. It is written for someone
 (or an AI agent) who will draft more patterns.
 

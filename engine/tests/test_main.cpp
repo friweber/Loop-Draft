@@ -1831,7 +1831,25 @@ static void testGroovePartsAndLongNotes() {
   CHECK(a.project().synths[0].mode == SynthMode::Fm && a.project().drumEngine == DrumEngine::Punch909 && a.project().bpm == bpm);
   CHECK(std::memcmp(&a.project().scenes[0], &sceneA, sizeof(Scene)) == 0);
   CHECK(a.undo() && a.project().synths[0].mode == mode0 && a.project().drumEngine == kit);
+  CHECK(a.importContentSounds(groove, err, true));               // and with the tempo and key of its style
+  CHECK(a.project().bpm == 97.0f && a.project().scale == Scale::Major && a.project().root == 9);
+  CHECK(std::memcmp(&a.project().scenes[0], &sceneA, sizeof(Scene)) == 0);
+  CHECK(a.undo() && a.project().bpm == bpm);
   CHECK(!a.importContentSounds("{}", err));
+  // the sounds of a groove that plays a hit kit, taken into a project that is in the break slicer: the slicer's
+  // patterns go to rest and the hit kit's own come back, in every groove alike
+  {
+    Session j(48000.0);
+    const DrumPattern hitA = j.project().scenes[0].drums, hitB = j.project().scenes[1].drums;
+    j.setDrumEngine(4);
+    j.setDrumStep(0, 3, 5, 2);
+    const DrumPattern sliceA = j.project().scenes[0].drums;
+    CHECK(j.importContentSounds(groove, err));
+    CHECK(j.project().drumEngine == DrumEngine::Punch909);
+    CHECK(std::memcmp(&j.project().scenes[0].drums, &hitA, sizeof(hitA)) == 0 && std::memcmp(&j.project().scenes[1].drums, &hitB, sizeof(hitB)) == 0);
+    j.setDrumEngine(4);
+    CHECK(std::memcmp(&j.project().scenes[0].drums, &sliceA, sizeof(sliceA)) == 0);
+  }
   // every pedal there is can be written into a file and read back (the amps, the cabinet and the pitch shifter too)
   for (int type = 1; type < kNumFxTypes; ++type) {
     Session w(48000.0);

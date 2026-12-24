@@ -3,6 +3,7 @@
 //   ld_content render <file.json> <out.wav>  what the file sounds like on top of the start project
 //   ld_content midi <file.json> <out.mid>    a groove as a MIDI file
 #include <cmath>
+#include <cstring>
 #include <cstdio>
 #include <fstream>
 #include <memory>
@@ -11,6 +12,7 @@
 
 #include "loopdraft/content.h"
 #include "loopdraft/engine.h"
+#include "loopdraft/session.h"
 
 static bool readFile(const char* path, std::string& out) {
   std::ifstream f(path, std::ios::binary);
@@ -30,6 +32,23 @@ int main(int argc, char** argv) {
       ld::ContentInfo info;
       if (!readFile(argv[i], text)) { std::printf("ERROR %s: cannot open\n", argv[i]); ++bad; continue; }
       if (!ld::checkContent(text, err, &info)) { std::printf("ERROR %s: %s\n", argv[i], err.c_str()); ++bad; continue; }
+      if (info.kind == "groove") {
+        // Its parts one by one, the way the apps' groove pickers take them: with the sound that is on the track, and
+        // with their own. A part may be empty; what is there has to arrive, and its sound must not move the others.
+        for (int part = 0; part <= ld::kNumSynths && err.empty(); ++part) {
+          for (int own = 0; own < 2 && err.empty(); ++own) {
+            ld::Session s(48000.0);
+            const ld::SynthParams other = s.project().synths[part == 1 ? 1 : 0];
+            std::string why;
+            const int bars = s.putContentPart(text, 2, part, part, why, own == 1);
+            const bool empty = why.find("has no") != std::string::npos;
+            if (bars <= 0 && !empty) err = "part " + std::to_string(part) + ": " + why;
+            else if (bars > 0 && s.project().scenes[2].bars < bars) err = "part " + std::to_string(part) + " is longer than the groove it was put into";
+            else if (std::memcmp(&other, &s.project().synths[part == 1 ? 1 : 0], sizeof(other)) != 0) err = "part " + std::to_string(part) + " changed the sound of another track";
+          }
+        }
+        if (!err.empty()) { std::printf("ERROR %s: %s\n", argv[i], err.c_str()); ++bad; continue; }
+      }
       std::printf("ok    %s: %s \"%s\"%s%s\n", argv[i], info.kind.c_str(), info.name.c_str(), info.style.empty() ? "" : ", ", info.style.c_str());
       for (const auto& w : info.warnings) std::printf("      warning: %s\n", w.c_str());
     }

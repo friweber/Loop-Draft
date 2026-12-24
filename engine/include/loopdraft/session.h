@@ -99,7 +99,7 @@ class Session {
   int  putContentPart(const std::string& json, int scene, int from, int to, std::string& error, bool withSound = false);
   bool previewContentPart(const std::string& json, int from, int to, std::string& error, bool withSound = false);
   // The sounds of a content file without its patterns: of a groove its kit, instruments, pedals and strips.
-  bool importContentSounds(const std::string& json, std::string& error);
+  bool importContentSounds(const std::string& json, std::string& error, bool tempoAndKey = false);
   bool previewing() const { return previewing_; }
   // Knob movements inside a groove (SceneLane). point: 0 .. kLanePoints - 1, one per beat.
   int  findLane(int scene, int paramId, int index) const;

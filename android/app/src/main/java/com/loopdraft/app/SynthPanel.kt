@@ -487,7 +487,6 @@ fun SynthPanel(s: AppState) {
     val mode = remember(s.rev, synth) { Native.getParam(P.SYN_MODE, synth).roundToInt().coerceIn(0, 6) }
     val face = SYNTH_FACES[mode]
     val ink = inkOf(face)
-    val curInst = remember(s.rev, synth) { Native.getParam(P.SYN_INSTRUMENT, synth).roundToInt() }
     val waves = listOf("SAW", "SQUARE", "TRI", "SINE")
 
     // one clock for the three displays; they read it (and the controls) while drawing, so nothing else is redone per frame
@@ -524,12 +523,6 @@ fun SynthPanel(s: AppState) {
             else -> {}
         }
         KnobRows(s, synth, face, ownKnobs(mode))
-        FaceHeading(face, "START FROM A PRESET")
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            INSTRUMENT_NAMES.forEachIndexed { idx, nm ->
-                if (idx > 0) HwButton(nm, on = curInst == idx, ledColor = litOf(face), height = 34.dp, pad = 9.dp) { Native.applyInstrument(synth, idx); s.rev++ }
-            }
-        }
     }
     val shapePage: @Composable ColumnScope.() -> Unit = {
         FilterDisplay(face, live, clock, Modifier.fillMaxWidth().height(82.dp))
@@ -552,6 +545,7 @@ fun SynthPanel(s: AppState) {
     if (s.wide) {
         Panes(s, left = {
             SynthShelf(s, synth, mode)
+            SoundShelf(s, "instrument")
             FaceCard(face) { head(); tone() }
         }, right = {
             FaceCard(face) { shapePage(); move() }
@@ -560,6 +554,7 @@ fun SynthPanel(s: AppState) {
         val page = s.soundPage.coerceIn(0, 2)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SynthShelf(s, synth, mode)
+            SoundShelf(s, "instrument")
             FaceCard(face) {
                 head()
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {

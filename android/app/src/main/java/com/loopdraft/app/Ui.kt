@@ -10,6 +10,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +39,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -50,7 +53,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -123,7 +128,7 @@ class AppState {
     // Three LFOs. pickLfo >= 0: that LFO is waiting for a tap on the control it should move.
     var selLfo by mutableIntStateOf(0)
     var mixPage by mutableIntStateOf(0)      // the MIX screen: 0 levels, 1 the three LFOs
-    var browsePage by mutableIntStateOf(0)   // the BROWSE screen: 0 genres, 1 the genre's patterns, 2 the library
+    var browsePage by mutableIntStateOf(0)   // the BROWSE screen: 0 styles, 1 the library
     var pickLfo by mutableIntStateOf(-1)
     var lfoMsg by mutableStateOf("")
     private var lfoRev = -1
@@ -152,11 +157,31 @@ class AppState {
     var techno by mutableStateOf<TechnoPack?>(null)
     var genre by mutableIntStateOf(0)
     var genreMsg by mutableStateOf("")
-    var heard by mutableIntStateOf(-1)       // the pattern of the database that is being listened to, or -1
+    var starterMsg by mutableStateOf("")
+    // NOTES > GROOVES: patterns for the selected track, to listen to and to put into the open groove.
+    val grooveInfos = mutableStateListOf<GrooveInfo>()   // what each groove of the library holds
+    var groovePicker by mutableStateOf(false) // the GROOVES page of the NOTES screen is open
+    var grooveStyle by mutableStateOf("")    // the style whose patterns are listed ("" = the first one)
+    var grooveStyleOpen by mutableStateOf(false)
+    var grooveWithSound by mutableStateOf(false) // a pattern is heard and put together with the sound it was written for
+    var grooveAllParts by mutableStateOf(false)  // a synth track also sees what was written for the other synth tracks
+    var grooveMsg by mutableStateOf("")
+    var heardKey by mutableStateOf("")       // the pattern that is being listened to, or ""
     var heardFrames = 0
-    var heardTrack = 0                       // what was on screen when listening began: leaving it ends the listening
-    var heardGenre = 0
-    var patternMsg by mutableStateOf("")
+    var heardTrack = 0                       // the track it is heard on: leaving it ends the listening
+    var heardStarted = false                 // the transport only runs because of the listening
+    // SOUND > MORE: the library's kits and instruments on the sound screen.
+    var shelfOpen by mutableStateOf(false)
+    var shelfFamily by mutableStateOf("")
+    var shelfLast by mutableStateOf("")
+    var shelfMsg by mutableStateOf("")
+    // BROWSE > STYLES: one example per style.
+    var styles by mutableStateOf<List<StyleExample>>(emptyList())
+    var styleSel by mutableIntStateOf(-1)
+    var styleMsg by mutableStateOf("")
+    // Piano roll: how long a new note is, in sixteenths.
+    var noteLen by mutableIntStateOf(1)
+    var noteDrag = false                     // a finger is stretching a note (one undo step, closed when it lifts)
     var libText: (LibItem) -> String? = { null }
     var drumBar by mutableIntStateOf(0)
     var rollPage by mutableIntStateOf(0)     // half bars
@@ -259,9 +284,9 @@ class AppState {
         if (playing && sc != scene) scene = sc
         peakL = Native.peak(0)
         peakR = Native.peak(1)
-        if (heard >= 0) {                        // listening to a pattern ends when the transport stops
+        if (heardKey.isNotEmpty()) {             // listening to a pattern ends when the transport stops or its page is left
             heardFrames++
-            if ((!playing && heardFrames > 45) || tab != TAB_BROWSE || track != heardTrack || genre != heardGenre) { Native.stopPreview(); heard = -1; rev++ }
+            if ((!playing && heardFrames > 45) || tab != TAB_NOTES || !groovePicker || track != heardTrack) stopListening()
         }
         frames++
         if (frames % 180 == 0) Native.saveIfDirty()
@@ -1167,20 +1192,28 @@ fun DrumsTab(s: AppState, sound: Boolean) {
     }
 
     if (!sound) {
+        val pages: @Composable () -> Unit = {
+            LayerSwitcher(layers = listOf("STEPS AND PADS", "GROOVES"), selected = if (s.groovePicker) 1 else 0, accent = accent, onSelect = { s.groovePicker = it == 1 })
+        }
         if (s.wide) {
-            Panes(s, left = { padsPanel(); stepStripPanel() }, right = { DrumGridAssembler(s, grid, bars, bar, jungle, accent) })
+            Panes(s, left = { pages(); if (s.groovePicker) TrackGrooves(s) else { padsPanel(); stepStripPanel() } }, right = { DrumGridAssembler(s, grid, bars, bar, jungle, accent) })
         } else {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                DrumGridAssembler(s, grid, bars, bar, jungle, accent)
-                padsPanel()
-                stepStripPanel()
+                pages()
+                if (s.groovePicker) {
+                    TrackGrooves(s)
+                } else {
+                    DrumGridAssembler(s, grid, bars, bar, jungle, accent)
+                    padsPanel()
+                    stepStripPanel()
+                }
             }
         }
     } else {
         // the page that builds a drum opens by itself when a test asks for it
         val page = if (s.showDrumSynth) 1 else s.drumSoundPage.coerceIn(0, 1)
         if (s.wide) {
-            Panes(s, left = { kitPanel(); padTonePanel() }, right = { if (jungle) slicerPanel() else drumSynthPanel() })
+            Panes(s, left = { kitPanel(); SoundShelf(s, "drumkit"); padTonePanel() }, right = { if (jungle) slicerPanel() else drumSynthPanel() })
         } else {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 LayerSwitcher(
@@ -1189,7 +1222,7 @@ fun DrumsTab(s: AppState, sound: Boolean) {
                     accent = accent,
                     onSelect = { idx -> s.drumSoundPage = idx; s.showDrumSynth = false }
                 )
-                if (page == 0) { kitPanel(); padTonePanel() } else if (jungle) slicerPanel() else drumSynthPanel()
+                if (page == 0) { kitPanel(); SoundShelf(s, "drumkit"); padTonePanel() } else if (jungle) slicerPanel() else drumSynthPanel()
             }
         }
     }
@@ -1242,6 +1275,19 @@ private data class GhostCellHit(
  * Ghost-Layered Piano Roll: overlays active synth notes on top of high-alpha ghost notes
  * from all other enabled synths (with octave-offset indicators) AND drum Kick/Snare/Hat rhythm guides.
  */
+/** The note lengths the piano roll offers, in sixteenths. */
+val NOTE_LENGTHS = listOf("1/16" to 1, "1/8" to 2, "1/4" to 4, "1/2" to 8, "1 BAR" to 16)
+
+/** The note on this pitch that sounds at step `st`: its place in the list Native.notes() gives (5 numbers a note), or -1. */
+fun noteAt(notes: IntArray, st: Int, deg: Int): Int {
+    var k = 0
+    while (k + 4 < notes.size) {
+        if (notes[k + 1] == deg && st >= notes[k] && st < notes[k] + notes[k + 2].coerceAtLeast(1)) return k
+        k += 5
+    }
+    return -1
+}
+
 @Composable
 fun GhostPianoRoll(
     s: AppState,
@@ -1322,7 +1368,21 @@ fun GhostPianoRoll(
         }
     }
 
-    // 8 rows x 8 steps
+    // How long a new note is. (Any note can also be stretched with a finger, see below.)
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        SilkLabel("LENGTH", color = skin.muted, size = 8, mono = true, modifier = Modifier.width(44.dp))
+        for (choice in NOTE_LENGTHS) {
+            HwButton(choice.first, Modifier.weight(1f), on = s.noteLen == choice.second, ledColor = activeColor, height = 30.dp, pad = 1.dp) { s.noteLen = choice.second }
+        }
+    }
+
+    // 8 rows x 8 steps. A row is one surface: a tap on an empty step writes a note of the chosen length, a tap on a
+    // note removes it, and a finger dragged sideways from a note (or from an empty step) sets how long it is held.
+    val notesNow = rememberUpdatedState(notes)
+    val totalSteps = bars * 16
+    DisposableEffect(Unit) {
+        onDispose { if (s.noteDrag) { s.noteDrag = false; Native.endBatch() } }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         for (i in 7 downTo 0) {
             val deg = degOffset + i
@@ -1330,137 +1390,197 @@ fun GhostPianoRoll(
             val name = noteName(rowMidi)
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
                 SilkLabel(name, color = skin.silk, size = 9, mono = true, modifier = Modifier.width(30.dp))
-                for (col in 0 until 8) {
-                    val st = page * 8 + col
-                    val isBeat = col % 4 == 0
-                    val playhead = s.playing && s.step == st
-
-                    // Active synth note at (st, deg)
-                    var v = 0
-                    var sl = false
-                    var k = 0
-                    while (k + 4 < notes.size) {
-                        if (notes[k] == st && notes[k + 1] == deg) {
-                            v = notes[k + 3]
-                            sl = (notes[k + 4] and 1) != 0
-                        }
-                        k += 5
-                    }
-
-                    // High-alpha ghost note lookup across enabled other synths
-                    var ghostHit: GhostCellHit? = null
-                    if (s.ghostAlpha > 0.05f) {
-                        for ((other, arr) in otherNotes) {
-                            if ((s.ghostSynthMask and (1 shl other)) == 0) continue
-                            var idx = 0
-                            while (idx + 4 < arr.size) {
-                                val nSt = arr[idx]
-                                val nDeg = arr[idx + 1]
-                                val nLen = arr[idx + 2].coerceAtLeast(1)
-                                if (st >= nSt && st < nSt + nLen) {
-                                    val otherMidi = Native.degreeMidi(other, nDeg)
-                                    val exact = otherMidi == rowMidi
-                                    val samePitchClass = ((otherMidi - rowMidi) % 12) == 0
-                                    if (exact || (samePitchClass && ghostHit == null)) {
-                                        val dir = if (exact) 0 else if (otherMidi > rowMidi) 1 else -1
-                                        ghostHit = GhostCellHit(
-                                            color = SYNTH_GHOST_COLORS[other],
-                                            tag = SYNTH_TAG[other],
-                                            exactOctave = exact,
-                                            octDir = dir,
-                                            isStart = (st == nSt)
-                                        )
-                                        if (exact) break
-                                    }
-                                }
-                                idx += 5
-                            }
-                            if (ghostHit?.exactOctave == true) break
-                        }
-                    }
-
-                    // Drum beat column background guide (Kick / Snare pocket)
-                    val drumKick = s.ghostDrums && s.ghostAlpha > 0.05f && drumGrid[0 * 256 + st].toInt() > 0
-                    val drumSnare = s.ghostDrums && s.ghostAlpha > 0.05f && (drumGrid[1 * 256 + st].toInt() > 0 || drumGrid[2 * 256 + st].toInt() > 0)
-                    val baseBg = when {
-                        drumKick -> PAD_ROW_COLORS[0].copy(alpha = (s.ghostAlpha * 0.24f).coerceIn(0.06f, 0.24f))
-                        drumSnare -> PAD_ROW_COLORS[1].copy(alpha = (s.ghostAlpha * 0.20f).coerceIn(0.05f, 0.20f))
-                        else -> skin.recess
-                    }
-
-                    val cellShape = RoundedCornerShape(5.dp)
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(30.dp)
-                            .clip(cellShape)
-                            .background(baseBg)
-                            .border(
-                                width = if (playhead) 2.dp else 1.dp,
-                                color = when {
-                                    playhead -> skin.positive
-                                    v == 2 -> Color.White
-                                    isBeat -> skin.line.copy(alpha = 0.95f)
-                                    else -> skin.line.copy(alpha = 0.55f)
-                                },
-                                shape = cellShape
-                            )
-                            .clickable {
-                                if (Native.toggleNote(s.scene, s.synth, st, deg, s.accent, s.slide) && !s.slide) {
-                                    Native.noteOn(s.synth, deg, s.vel()); Native.noteOff(s.synth, deg)
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(30.dp)
+                        .pointerInput(s.scene, s.synth, deg, page, totalSteps) {
+                            detectTapGestures { off ->
+                                val st = page * 8 + (off.x / size.width * 8f).toInt().coerceIn(0, 7)
+                                val arr = notesNow.value
+                                val k = noteAt(arr, st, deg)
+                                if (k >= 0) {
+                                    // on a note: it goes (with SLIDE on, its glide is switched instead)
+                                    Native.toggleNote(s.scene, s.synth, arr[k], deg, s.accent, s.slide)
+                                } else {
+                                    val len = s.noteLen.coerceIn(1, (totalSteps - st).coerceAtLeast(1))
+                                    Native.beginBatch()
+                                    val added = Native.toggleNote(s.scene, s.synth, st, deg, s.accent, s.slide)
+                                    if (added && len > 1) Native.putNote(s.scene, s.synth, st, deg, len, s.accent)
+                                    Native.endBatch()
+                                    if (added && !s.slide) { Native.noteOn(s.synth, deg, s.vel()); Native.noteOff(s.synth, deg) }
                                 }
                                 s.rev++
                             }
-                    ) {
-                        // Ghost note layer (rendered underneath active note at high alpha!)
-                        if (ghostHit != null) {
-                            val g = ghostHit!!
-                            val gAlpha = if (g.exactOctave) s.ghostAlpha else (s.ghostAlpha * 0.52f)
+                        }
+                        .pointerInput(s.scene, s.synth, deg, page, totalSteps) {
+                            var anchor = -1          // the step the stretched note starts on
+                            var x = 0f
+                            var last = 0
+                            detectHorizontalDragGestures(
+                                onDragStart = { off ->
+                                    val st = page * 8 + (off.x / size.width * 8f).toInt().coerceIn(0, 7)
+                                    val arr = notesNow.value
+                                    val k = noteAt(arr, st, deg)
+                                    if (s.noteDrag) Native.endBatch()
+                                    Native.beginBatch(); s.noteDrag = true
+                                    if (k >= 0) {
+                                        anchor = arr[k]
+                                    } else {
+                                        anchor = st
+                                        Native.putNote(s.scene, s.synth, st, deg, 1, s.accent)
+                                    }
+                                    x = off.x; last = 0
+                                    s.rev++
+                                },
+                                onDragEnd = { if (s.noteDrag) { s.noteDrag = false; Native.endBatch() }; anchor = -1; s.rev++ },
+                                onDragCancel = { if (s.noteDrag) { s.noteDrag = false; Native.endBatch() }; anchor = -1; s.rev++ },
+                                onHorizontalDrag = { change, dx ->
+                                    change.consume()
+                                    x += dx
+                                    if (anchor >= 0) {
+                                        val st = page * 8 + (x / size.width * 8f).toInt().coerceIn(0, 7)
+                                        val len = (st - anchor + 1).coerceIn(1, (totalSteps - anchor).coerceAtLeast(1))
+                                        if (len != last) {
+                                            last = len
+                                            Native.putNote(s.scene, s.synth, anchor, deg, len, false)
+                                            s.rev++
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                ) {
+                    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        for (col in 0 until 8) {
+                            val st = page * 8 + col
+                            val isBeat = col % 4 == 0
+                            val playhead = s.playing && s.step == st
+
+                            // High-alpha ghost note lookup across enabled other synths
+                            var ghostHit: GhostCellHit? = null
+                            if (s.ghostAlpha > 0.05f) {
+                                for ((other, arr) in otherNotes) {
+                                    if ((s.ghostSynthMask and (1 shl other)) == 0) continue
+                                    var idx = 0
+                                    while (idx + 4 < arr.size) {
+                                        val nSt = arr[idx]
+                                        val nDeg = arr[idx + 1]
+                                        val nLen = arr[idx + 2].coerceAtLeast(1)
+                                        if (st >= nSt && st < nSt + nLen) {
+                                            val otherMidi = Native.degreeMidi(other, nDeg)
+                                            val exact = otherMidi == rowMidi
+                                            val samePitchClass = ((otherMidi - rowMidi) % 12) == 0
+                                            if (exact || (samePitchClass && ghostHit == null)) {
+                                                val dir = if (exact) 0 else if (otherMidi > rowMidi) 1 else -1
+                                                ghostHit = GhostCellHit(
+                                                    color = SYNTH_GHOST_COLORS[other],
+                                                    tag = SYNTH_TAG[other],
+                                                    exactOctave = exact,
+                                                    octDir = dir,
+                                                    isStart = (st == nSt)
+                                                )
+                                                if (exact) break
+                                            }
+                                        }
+                                        idx += 5
+                                    }
+                                    if (ghostHit?.exactOctave == true) break
+                                }
+                            }
+
+                            // Drum beat column background guide (Kick / Snare pocket)
+                            val drumKick = s.ghostDrums && s.ghostAlpha > 0.05f && drumGrid[0 * 256 + st].toInt() > 0
+                            val drumSnare = s.ghostDrums && s.ghostAlpha > 0.05f && (drumGrid[1 * 256 + st].toInt() > 0 || drumGrid[2 * 256 + st].toInt() > 0)
+                            val baseBg = when {
+                                drumKick -> PAD_ROW_COLORS[0].copy(alpha = (s.ghostAlpha * 0.24f).coerceIn(0.06f, 0.24f))
+                                drumSnare -> PAD_ROW_COLORS[1].copy(alpha = (s.ghostAlpha * 0.20f).coerceIn(0.05f, 0.20f))
+                                else -> skin.recess
+                            }
+
+                            val cellShape = RoundedCornerShape(5.dp)
                             Box(
                                 Modifier
-                                    .fillMaxSize()
-                                    .padding(if (g.exactOctave) 1.5.dp else 3.dp)
-                                    .clip(RoundedCornerShape(3.5.dp))
-                                    .background(g.color.copy(alpha = gAlpha))
-                                    .border(1.dp, g.color.copy(alpha = (s.ghostAlpha + 0.2f).coerceAtMost(1f)), RoundedCornerShape(3.5.dp)),
-                                contentAlignment = Alignment.Center
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .clip(cellShape)
+                                    .background(baseBg)
+                                    .border(
+                                        width = if (playhead) 2.dp else 1.dp,
+                                        color = when {
+                                            playhead -> skin.positive
+                                            isBeat -> skin.line.copy(alpha = 0.95f)
+                                            else -> skin.line.copy(alpha = 0.55f)
+                                        },
+                                        shape = cellShape
+                                    )
                             ) {
-                                if (v == 0 && g.isStart) {
-                                    val arrow = when {
-                                        g.octDir > 0 -> "^"
-                                        g.octDir < 0 -> "v"
-                                        else -> ""
+                                // Ghost note layer (the track's own notes are drawn over it)
+                                val g = ghostHit
+                                if (g != null) {
+                                    val gAlpha = if (g.exactOctave) s.ghostAlpha else (s.ghostAlpha * 0.52f)
+                                    Box(
+                                        Modifier
+                                            .fillMaxSize()
+                                            .padding(if (g.exactOctave) 1.5.dp else 3.dp)
+                                            .clip(RoundedCornerShape(3.5.dp))
+                                            .background(g.color.copy(alpha = gAlpha))
+                                            .border(1.dp, g.color.copy(alpha = (s.ghostAlpha + 0.2f).coerceAtMost(1f)), RoundedCornerShape(3.5.dp)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (g.isStart) {
+                                            val arrow = when {
+                                                g.octDir > 0 -> "^"
+                                                g.octDir < 0 -> "v"
+                                                else -> ""
+                                            }
+                                            SilkLabel("${g.tag}$arrow", color = Color.White, size = 8, mono = true)
+                                        }
                                     }
-                                    SilkLabel("${g.tag}$arrow", color = Color.White, size = 8, mono = true)
                                 }
                             }
                         }
+                    }
 
-                        // Active track note layer
-                        if (v > 0) {
-                            Box(
-                                Modifier
-                                    .fillMaxSize()
-                                    .clip(cellShape)
-                                    .background(if (v == 2) activeColor else activeColor.copy(alpha = 0.80f))
-                                    .border(1.2.dp, if (v == 2) Color.White else activeColor, cellShape)
-                            ) {
-                                if (sl) {
-                                    Box(Modifier.align(Alignment.CenterStart).width(5.dp).fillMaxHeight().background(HwYellow))
+                    // The track's own notes: one bar from where a note starts to where it ends, however long it is.
+                    Canvas(Modifier.fillMaxSize()) {
+                        val gap = 3.dp.toPx()
+                        val cw = (size.width - gap * 7f) / 8f
+                        val first = page * 8
+                        val edge = 1.2.dp.toPx()
+                        val radius = CornerRadius(5.dp.toPx())
+                        var k = 0
+                        while (k + 4 < notes.size) {
+                            val start = notes[k]
+                            val end = start + notes[k + 2].coerceAtLeast(1)          // one past its last step
+                            if (notes[k + 1] == deg && end > first && start < first + 8) {
+                                val a = maxOf(start, first) - first
+                                val b = minOf(end, first + 8) - first
+                                val x0 = a * (cw + gap)
+                                val x1 = b * (cw + gap) - gap
+                                val loud = notes[k + 3] == 2
+                                drawRoundRect(if (loud) activeColor else activeColor.copy(alpha = 0.82f), topLeft = Offset(x0, 0f), size = Size(x1 - x0, size.height), cornerRadius = radius)
+                                drawRoundRect(if (loud) Color.White else activeColor, topLeft = Offset(x0 + edge / 2f, edge / 2f), size = Size(x1 - x0 - edge, size.height - edge), cornerRadius = radius, style = Stroke(edge))
+                                if ((notes[k + 4] and 1) != 0 && start >= first) drawRect(HwYellow, topLeft = Offset(x0, 0f), size = Size(5.dp.toPx(), size.height))
+                                val ink = Color(0xB3000000)
+                                val mid = size.height / 2f
+                                val tick = size.height * 0.2f
+                                if (end > first + 8) {
+                                    // it goes on beyond this half bar: an arrow at the right edge
+                                    drawLine(ink, Offset(x1 - 9.dp.toPx(), mid - tick), Offset(x1 - 4.dp.toPx(), mid), strokeWidth = 2.dp.toPx())
+                                    drawLine(ink, Offset(x1 - 4.dp.toPx(), mid), Offset(x1 - 9.dp.toPx(), mid + tick), strokeWidth = 2.dp.toPx())
+                                } else {
+                                    // its end: a grip to drag
+                                    drawLine(ink, Offset(x1 - 5.dp.toPx(), mid - tick), Offset(x1 - 5.dp.toPx(), mid + tick), strokeWidth = 1.5.dp.toPx())
+                                    drawLine(ink, Offset(x1 - 8.5.dp.toPx(), mid - tick), Offset(x1 - 8.5.dp.toPx(), mid + tick), strokeWidth = 1.5.dp.toPx())
                                 }
-                                // Tiny corner dot if a ghost note overlaps the exact same cell
-                                if (ghostHit != null) {
-                                    Box(
-                                        Modifier
-                                            .align(Alignment.TopEnd)
-                                            .padding(2.dp)
-                                            .size(6.dp)
-                                            .clip(CircleShape)
-                                            .background(ghostHit!!.color)
-                                            .border(0.8.dp, Color.White, CircleShape)
-                                    )
+                                if (start < first) {
+                                    // it began before this half bar
+                                    drawLine(ink, Offset(x0 + 9.dp.toPx(), mid - tick), Offset(x0 + 4.dp.toPx(), mid), strokeWidth = 2.dp.toPx())
+                                    drawLine(ink, Offset(x0 + 4.dp.toPx(), mid), Offset(x0 + 9.dp.toPx(), mid + tick), strokeWidth = 2.dp.toPx())
                                 }
                             }
+                            k += 5
                         }
                     }
                 }
@@ -1513,7 +1633,15 @@ fun SynthNotes(s: AppState) {
     val chord = remember(s.rev, s.synth) { Native.getParam(P.SYN_CHORD, s.synth) > 0.5f }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ModulePanel(
+        LayerSwitcher(
+            layers = listOf("PADS", "PIANO ROLL", "GROOVES"),
+            selected = if (s.groovePicker) 2 else if (s.rollMode) 1 else 0,
+            accent = SYNTH_GHOST_COLORS[s.synth % 4],
+            onSelect = { s.groovePicker = it == 2; if (it < 2) { s.rollMode = it == 1; if (it == 0) s.slide = false } }
+        )
+        if (s.groovePicker) {
+            TrackGrooves(s)
+        } else ModulePanel(
             title = "${TRACK_NAMES[s.synth + 1]}: " + (if (s.rollMode) "write" else "play") + "  •  octave ${if (octVal >= 0) "+$octVal" else "$octVal"}",
             accent = SYNTH_GHOST_COLORS[s.synth % 4],
             trailing = {
@@ -1521,22 +1649,24 @@ fun SynthNotes(s: AppState) {
                 HwButton("OCT+", enabled = octVal < 2, height = 28.dp, pad = 7.dp) { s.inputOctave[s.synth] = (octVal + 1).coerceIn(-2, 2) }
             }
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                HwButton("PADS", Modifier.weight(1f), on = !s.rollMode, ledColor = skin.secondary, height = 34.dp, pad = 2.dp) { s.rollMode = false; s.slide = false }
-                HwButton("PIANO ROLL", Modifier.weight(1.3f), on = s.rollMode, ledColor = skin.secondary, height = 34.dp, pad = 2.dp) { s.rollMode = true }
-                HwButton("ACCENT", Modifier.weight(1f), on = s.accent, ledColor = skin.primary, height = 34.dp, pad = 2.dp) { s.accent = !s.accent }
-            }
             if (!s.rollMode) {
                 for (row in 1 downTo 0) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (col in 0 until 4) ScalePad(s, degOffset + row * 4 + col, Modifier.weight(1f))
                 }
-                HwButton(if (chord) "CHORDS: ON (every pad plays three notes)" else "CHORDS: OFF", Modifier.fillMaxWidth(), on = chord, ledColor = skin.tertiary, height = 34.dp) {
-                    Native.beginEdit(); Native.setParam(P.SYN_CHORD, s.synth, if (chord) 0f else 1f); s.rev++
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    HwButton(if (chord) "CHORDS: ON (three notes a pad)" else "CHORDS: OFF", Modifier.weight(2f), on = chord, ledColor = skin.tertiary, height = 34.dp, pad = 2.dp) {
+                        Native.beginEdit(); Native.setParam(P.SYN_CHORD, s.synth, if (chord) 0f else 1f); s.rev++
+                    }
+                    HwButton("ACCENT", Modifier.weight(1f), on = s.accent, ledColor = skin.primary, height = 34.dp, pad = 2.dp) { s.accent = !s.accent }
                 }
                 SilkLabel("Press REC and PLAY, then play: your notes are written into groove ${SCENE_NAMES[s.scene]}.", color = skin.muted, size = 9, bold = false)
             } else {
                 GhostPianoRoll(s, bars, page, degOffset, activeSynths)
-                HwButton(if (s.slide) "SLIDE: ON (tap a note to make it glide in)" else "SLIDE", Modifier.fillMaxWidth(), on = s.slide, ledColor = skin.tertiary, height = 34.dp) { s.slide = !s.slide }
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    HwButton("ACCENT", Modifier.weight(1f), on = s.accent, ledColor = skin.primary, height = 34.dp, pad = 2.dp) { s.accent = !s.accent }
+                    HwButton(if (s.slide) "SLIDE: ON (tap a note)" else "SLIDE", Modifier.weight(1.6f), on = s.slide, ledColor = skin.tertiary, height = 34.dp, pad = 2.dp) { s.slide = !s.slide }
+                }
+                Prose("A tap writes a note as long as LENGTH says. Drag sideways on a note to hold it longer or shorter. A tap on a note removes it.", lines = 3)
             }
         }
     }
@@ -1798,7 +1928,7 @@ fun laneName(id: Int, track: Int): String {
     return "${info.name} $knob"
 }
 
-// ------------------------------------------------------------------ BROWSE: genres, patterns, grooves, kits, instruments
+// ------------------------------------------------------------------ BROWSE: styles, finished songs, the library
 
 @Composable
 fun BrowseTab(s: AppState) {
@@ -1809,20 +1939,19 @@ fun BrowseTab(s: AppState) {
         else LibraryPanel(s, "instrument", "INSTRUMENTS FOR ${TRACK_NAMES[s.track].uppercase()}", "Replaces the sound of ${TRACK_NAMES[s.track]}. Notes stay.", skin.secondary)
     }
     if (s.wide) {
-        Panes(s, left = { GenrePanel(s); StarterSongs(s) }, right = { GenrePatterns(s); library() })
+        Panes(s, left = { StylesPanel(s) }, right = { StarterSongs(s); library() })
     } else {
-        // one job per page: choose a genre, pick its patterns for the selected track, or open the library
-        val page = s.browsePage.coerceIn(0, 2)
+        // one job per page: start from a style, or open the library (single patterns are on NOTES > GROOVES)
+        val page = s.browsePage.coerceIn(0, 1)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             LayerSwitcher(
-                layers = listOf("GENRES", "PATTERNS", "LIBRARY"),
+                layers = listOf("STYLES", "LIBRARY"),
                 selected = page,
-                accent = listOf(skin.positive, skin.secondary, skin.tertiary)[page],
+                accent = listOf(skin.positive, skin.tertiary)[page],
                 onSelect = { s.browsePage = it }
             )
             when (page) {
-                0 -> { GenrePanel(s); StarterSongs(s) }
-                1 -> GenrePatterns(s)
+                0 -> { StylesPanel(s); StarterSongs(s) }
                 else -> {
                     library()
                     SilkLabel("The library follows the track bar: drum kits for the drums, instruments for a synth.", color = skin.muted, size = 9, bold = false)

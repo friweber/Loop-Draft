@@ -582,15 +582,22 @@ bool Session::previewContentPart(const std::string& json, int from, int to, std:
   preview(sc.get(), to, applied.get(), from);
   return true;
 }
-bool Session::importContentSounds(const std::string& json, std::string& error) {
+bool Session::importContentSounds(const std::string& json, std::string& error, bool tempoAndKey) {
   auto work = std::make_unique<Project>(proj_);
   ContentTarget t;
-  t.scene = 0; t.tempoAndKey = false;
+  t.scene = 0; t.tempoAndKey = tempoAndKey;        // a groove's tempo, swing and key belong to its style
   ContentInfo info;
   if (!applyContent(json, *work, t, error, &info)) return false;
-  if (info.kind == "groove") work->scenes[0] = proj_.scenes[0];    // its patterns are not wanted, only what plays them
   beginEdit();
-  proj_ = *work;
+  if (info.kind == "groove") {
+    // Its patterns are not wanted, only what plays them. The sounds come over track by track, so every groove of the
+    // project keeps its patterns (also when the kit changes between the break slicer and the hit kits).
+    for (int part = 0; part <= kNumSynths; ++part) takePartSound(*work, part, part, proj_);
+    if (work->activeSynths > proj_.activeSynths) proj_.activeSynths = work->activeSynths;
+    if (tempoAndKey) { proj_.bpm = work->bpm; proj_.swing = work->swing; proj_.root = work->root; proj_.scale = work->scale; proj_.octave = work->octave; }
+  } else {
+    proj_ = *work;
+  }
   commit();
   return true;
 }
