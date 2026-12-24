@@ -3,18 +3,16 @@ package com.loopdraft.app
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 // ---------------------------------------------------------------------------------------------------------------
-// The techno database on the phone: ten genres, each with a kit, four sounds and pedals (SET UP SOUNDS), twelve
-// patterns to listen to and put into a groove, and a whole song built from them (BUILD A SONG). The patterns are the
-// MIDI files of content/techno, packed into techno.pack; the engine reads them (midiToScene).
+// The techno database on the phone: ten genres, each with a kit, four sounds and pedals, twelve patterns and a whole
+// song built from them. BROWSE > STYLES lists the genres next to the library's styles (SOUND sets one up, + TUNE
+// builds its song); NOTES > GROOVES lists their patterns. The patterns are the MIDI files of content/techno, packed
+// into techno.pack; the engine reads them (midiToScene).
 // ---------------------------------------------------------------------------------------------------------------
 
 class TechnoGenre(val name: String, val bpm: Int, val root: Int, val scale: Int, val vibe: String)
@@ -115,7 +113,7 @@ fun AppState.setUpGenre(g: Int, song: Boolean) {
     val genre = pack?.genres?.getOrNull(g)
     val setup = GENRE_SETUPS.getOrNull(g)
     if (pack == null || genre == null || setup == null) { genreMsg = "The genre database is not loaded yet."; return }
-    Native.stopPreview(); heard = -1
+    stopListening()
     Native.beginBatch()
     Native.setParam(P.BPM, 0, genre.bpm.toFloat())
     Native.setParam(P.ROOT, 0, genre.root.toFloat())
@@ -154,9 +152,9 @@ fun AppState.setUpGenre(g: Int, song: Boolean) {
 fun AppState.loadStarterSong(n: Int) {
     val pack = techno
     val so = pack?.songs?.getOrNull(n)
-    if (pack == null || so == null) { genreMsg = "That song is not in the database."; return }
+    if (pack == null || so == null) { starterMsg = "That song is not in the database."; return }
     val setup = GENRE_SETUPS.getOrNull(so.genre)
-    Native.stopPreview(); heard = -1
+    stopListening()
     Native.beginBatch()
     Native.setParam(P.BPM, 0, so.bpm.toFloat())
     Native.setParam(P.ROOT, 0, so.root.toFloat())
@@ -175,106 +173,9 @@ fun AppState.loadStarterSong(n: Int) {
     songMode = true
     Native.setSongMode(true)
     scene = 0; drumBar = 0; rollPage = 0; selChainPos = 0
-    genreMsg = "${so.title} is in grooves A to ${SCENE_NAMES[(count - 1).coerceIn(0, NUM_SCENES - 1)]} and on the SONG screen. SONG is on, so PLAY runs it. UNDO takes it back."
+    styleMsg = ""
+    starterMsg = "${so.title} is in grooves A to ${SCENE_NAMES[(count - 1).coerceIn(0, NUM_SCENES - 1)]} and on the SONG screen. SONG is on, so PLAY runs it. UNDO takes it back."
     rev++
-}
-
-@Composable
-fun GenrePanel(s: AppState) {
-    val skin = LocalSkin.current
-    val pack = s.techno
-    ModulePanel("Techno genres", accent = skin.positive) {
-        if (pack == null || pack.genres.isEmpty()) {
-            SilkLabel("Loading the database...", color = skin.muted, size = 10, bold = false)
-        } else {
-            val g = s.genre.coerceIn(0, pack.genres.size - 1)
-            SilkLabel("Pick one. Then its sounds, or a whole song, are one tap away.", color = skin.muted, size = 9, bold = false)
-            for (row in pack.genres.indices.chunked(2)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    for (i in row) {
-                        HwButton(shortGenre(pack.genres[i].name), Modifier.weight(1f), on = g == i, ledColor = skin.positive, height = 38.dp, pad = 3.dp) {
-                            if (s.heard >= 0) { Native.stopPreview(); s.heard = -1 }
-                            s.genre = i; s.genreMsg = ""; s.patternMsg = ""
-                        }
-                    }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
-            val genre = pack.genres[g]
-            SilkLabel("${genre.name}  •  ${genre.bpm} BPM  •  ${NOTE_NAMES[((genre.root % 12) + 12) % 12]} ${SCALE_NAMES[genre.scale.coerceIn(0, 3)]}", color = skin.silk, size = 12)
-            Prose(genre.vibe, lines = 3)
-            Prose("Here: " + (GENRE_SETUPS.getOrNull(g)?.why ?: ""), color = skin.silk, lines = 3)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                HwButton("SET UP SOUNDS", Modifier.weight(1f), ledColor = skin.secondary, height = 48.dp, pad = 2.dp) { s.setUpGenre(g, false) }
-                HwButton("BUILD A SONG", Modifier.weight(1f), ledColor = skin.positive, height = 48.dp, pad = 2.dp) { s.setUpGenre(g, true) }
-            }
-            if (!s.wide) {
-                HwButton("ITS PATTERNS FOR ${TRACK_NAMES[s.track.coerceIn(0, 4)].uppercase()}: LISTEN AND PUT", Modifier.fillMaxWidth(), ledColor = skin.secondary, height = 40.dp, pad = 2.dp) { s.browsePage = 1 }
-            }
-            if (s.genreMsg.isNotEmpty()) Prose(s.genreMsg, color = skin.tertiary, lines = 6)
-        }
-    }
-}
-
-/** The genre's patterns for the selected track: listen to one on its own, put it into the open groove. */
-@Composable
-fun GenrePatterns(s: AppState) {
-    val skin = LocalSkin.current
-    val pack = s.techno ?: return
-    if (pack.genres.isEmpty()) return
-    val g = s.genre.coerceIn(0, pack.genres.size - 1)
-    val track = s.track.coerceIn(0, 4)
-    val drum = track == 0
-    val previewing = remember(s.rev, s.heard) { Native.previewing() }
-    val heard = if (previewing) s.heard else -1
-    // a synth track sees every synth pattern; the ones written for its usual job come first
-    val want = when (track) { 1 -> listOf(0); 2 -> listOf(1, 2); 3 -> listOf(3); 4 -> listOf(4); else -> emptyList() }
-    val list = remember(pack, g, track) {
-        pack.patterns.withIndex().filter { it.value.genre == g && it.value.drum == drum }.sortedBy { if (drum || it.value.cat in want) 0 else 1 }
-    }
-    ModulePanel("Patterns for ${TRACK_NAMES[track]}: ${shortGenre(pack.genres[g].name)}", accent = if (drum) skin.primary else SYNTH_GHOST_COLORS[(track - 1) % 4]) {
-        if (!s.wide) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                SilkLabel("${pack.genres[g].name}  •  ${pack.genres[g].bpm} BPM", color = skin.silk, size = 11, modifier = Modifier.weight(1f))
-                HwButton("OTHER GENRE", height = 30.dp, pad = 9.dp) { s.browsePage = 0 }
-            }
-        }
-        SilkLabel("LISTEN plays one on its own. PUT writes it into groove ${SCENE_NAMES[s.scene]}.", color = skin.muted, size = 9, bold = false)
-        for (entry in list) {
-            val idx = entry.index
-            val p = entry.value
-            val cat = (if (drum) DRUM_CATS else SYNTH_CATS).getOrElse(p.cat) { "" }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    SilkLabel(p.title, color = skin.silk, size = 12)
-                    SilkLabel("$cat  •  ${p.bars} bars  •  energy ${p.energy} of 5", color = skin.muted, size = 9, bold = false)
-                }
-                HwButton(if (heard == idx) "STOP" else "LISTEN", on = heard == idx, ledColor = skin.secondary, height = 40.dp, pad = 9.dp) {
-                    if (heard == idx) {
-                        Native.stopPreview(); s.heard = -1
-                    } else {
-                        val b = pack.bytes(p.off, p.size)
-                        if (b != null && Native.previewMidi(b, track)) {
-                            s.heard = idx; s.heardFrames = 0; s.heardTrack = s.track; s.heardGenre = s.genre; s.patternMsg = ""
-                            if (!s.playing) Native.play(s.scene)
-                        } else {
-                            s.patternMsg = "\"${p.title}\" holds nothing for ${TRACK_NAMES[track]}."
-                        }
-                    }
-                    s.rev++
-                }
-                HwButton("PUT", ledColor = skin.positive, height = 40.dp, pad = 12.dp) {
-                    val b = pack.bytes(p.off, p.size)
-                    val bars = if (b == null) 0 else Native.putMidi(s.scene, track, b)
-                    s.heard = -1
-                    s.patternMsg = if (bars > 0) "\"${p.title}\" is on ${TRACK_NAMES[track]} in groove ${SCENE_NAMES[s.scene]}. UNDO takes it back."
-                                   else "\"${p.title}\" holds nothing for ${TRACK_NAMES[track]}."
-                    s.rev++
-                }
-            }
-        }
-        if (s.patternMsg.isNotEmpty()) Prose(s.patternMsg, color = skin.tertiary, lines = 3)
-    }
 }
 
 @Composable
@@ -293,5 +194,6 @@ fun StarterSongs(s: AppState) {
             }
         }
         SilkLabel("A song replaces the sounds, the grooves it uses and the song order.", color = skin.muted, size = 9, bold = false)
+        if (s.starterMsg.isNotEmpty()) Prose(s.starterMsg, color = skin.tertiary, lines = 4)
     }
 }

@@ -215,6 +215,28 @@ Listen to a file without the app. It is rendered on top of the start project: a 
 
 A file is ready when `check` prints `ok` with no warnings and the rendered peak is above 0.3 (not too quiet). The master limiter keeps the peak below 1.
 
+For a groove, `check` also takes every part out on its own, the way the apps' groove pickers do (with the sound that
+is on the track, and with the part's own sound). To balance a groove, render one track alone and compare levels:
+
+```
+./engine/build/ld_content render content/library/grooves/night-ledger-140-808-main.json bass.wav bass
+```
+
+(`drums`, `bass`, `lead`, `syn3` or `syn4`). In the grooves that ship, the bass peaks around 0.7 to 0.9, chords and
+leads sit well below it, and pads lowest.
+
+## Sets and style examples
+
+Grooves that belong together share the start of their name: `"Night Ledger 140: 808 Main"`, `"Night Ledger 140: Bell
+Lift"`. The apps show the part after the colon and group by `style`.
+
+`content/styles/styles.json` lists one example per style: four grooves of the library (`A` main part, `B` variation,
+`C` break, `D` fill) and the order they make a tune in (`chain`, a string such as `AAADBBBDCCCCBBBD`). The phone app's
+STYLES page reads it: SOUND takes the sounds, tempo and key of the first groove, + TUNE loads the four grooves into
+A to D and sets the song order. This file is not a content file and is not checked by `ld_content`; it is written by
+`content/tools/make_styles.py`, which also wrote the sets of eleven styles and refuses to name a groove that does not
+exist.
+
 ## What makes good content
 
 - **Levels:** keep `level` of the tracks around 0.6 to 0.85 so that a groove does not hit the limiter all the time.

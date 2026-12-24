@@ -564,9 +564,9 @@ JNI(jboolean, previewContentPart)(JNIEnv* env, jobject, jstring json, jint from,
   return S() && S()->previewContentPart(jstr(env, json), from, to, err, withSound == JNI_TRUE) ? JNI_TRUE : JNI_FALSE;
 }
 // Only the sounds of a content file (of a groove: kit, instruments, pedals), not its patterns. "" when all went well.
-JNI(jstring, importContentSounds)(JNIEnv* env, jobject, jstring json) {
+JNI(jstring, importContentSounds)(JNIEnv* env, jobject, jstring json, jboolean tempoAndKey) {
   std::string err = "the audio engine is not running";
-  if (S() && S()->importContentSounds(jstr(env, json), err)) err.clear();
+  if (S() && S()->importContentSounds(jstr(env, json), err, tempoAndKey == JNI_TRUE)) err.clear();
   return env->NewStringUTF(err.c_str());
 }
 // A note of a given length in sixteenths: new, or the one that is there made that long.

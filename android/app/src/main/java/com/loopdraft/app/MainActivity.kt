@@ -45,22 +45,35 @@ class MainActivity : ComponentActivity() {
     private fun refreshLibrary(done: () -> Unit = {}) {
         Thread {
             val items = mutableListOf<LibItem>()
+            val infos = mutableListOf<GrooveInfo>()      // which tracks of each groove hold something: for NOTES > GROOVES
             val builtIn = mutableListOf<String>()
             try { assetJsons("library", builtIn) } catch (e: Exception) { }
             for (p in builtIn.sorted()) {
                 val text = try { assets.open(p).bufferedReader().use { it.readText() } } catch (e: Exception) { continue }
                 val h = header(text) ?: continue
-                items.add(LibItem(h.first, h.second, h.third, false, p))
+                val item = LibItem(h.first, h.second, h.third, false, p)
+                items.add(item)
+                if (item.kind == "groove") { val g = grooveInfo(item, text); if (g != null) infos.add(g) }
             }
             for (f in (libraryDir().listFiles() ?: emptyArray()).filter { it.isFile && it.name.endsWith(".json") }.sortedBy { it.name }) {
                 val text = try { f.readText() } catch (e: Exception) { continue }
                 val h = header(text) ?: continue
-                items.add(LibItem(h.first, h.second, h.third, true, f.absolutePath))
+                val item = LibItem(h.first, h.second, h.third, true, f.absolutePath)
+                items.add(item)
+                if (item.kind == "groove") { val g = grooveInfo(item, text); if (g != null) infos.add(g) }
             }
             val sorted = items.sortedWith(compareBy({ it.kind }, { !it.user }, { it.style }, { it.name }))
+            // One example per style (content/styles/styles.json). Its grooves are listed main part first.
+            val styleList = try { parseStyles(assets.open("styles/styles.json").bufferedReader().use { it.readText() }) } catch (e: Exception) { emptyList() }
+            val rank = HashMap<String, Int>()
+            for (st in styleList) st.grooves.forEachIndexed { i, n -> rank[n] = i }
+            val parts = infos.sortedWith(compareBy({ it.item.style }, { it.set }, { rank[it.item.name] ?: 99 }, { it.item.name }))
             runOnUiThread {
                 state.library.clear()
                 state.library.addAll(sorted)
+                state.grooveInfos.clear()
+                state.grooveInfos.addAll(parts)
+                state.styles = styleList
                 done()
             }
         }.start()
@@ -246,7 +259,18 @@ class MainActivity : ComponentActivity() {
         val track = intent?.getIntExtra("track", -1) ?: -1
         if (track >= 0) state.pickTrack(track)
         val page = intent?.getIntExtra("page", -1) ?: -1
-        if (page >= 0) { state.soundPage = page.coerceIn(0, 2); state.drumSoundPage = page.coerceIn(0, 1); state.browsePage = page.coerceIn(0, 2); state.mixPage = page.coerceIn(0, 1) }
+        if (page >= 0) { state.soundPage = page.coerceIn(0, 2); state.drumSoundPage = page.coerceIn(0, 1); state.browsePage = page.coerceIn(0, 1); state.mixPage = page.coerceIn(0, 1) }
+        // NOTES > GROOVES, SOUND > MORE, the piano roll's note length, a style that is unfolded
+        if (intent?.getBooleanExtra("grooves", false) == true) state.groovePicker = true
+        intent?.getStringExtra("gstyle")?.let { state.grooveStyle = it.replace('_', ' ') }
+        if (intent?.getBooleanExtra("gopen", false) == true) state.grooveStyleOpen = true
+        if (intent?.getBooleanExtra("allparts", false) == true) state.grooveAllParts = true
+        if (intent?.getBooleanExtra("shelf", false) == true) state.shelfOpen = true
+        intent?.getStringExtra("family")?.let { state.shelfFamily = it }
+        val noteLen = intent?.getIntExtra("notelen", -1) ?: -1
+        if (noteLen > 0) state.noteLen = noteLen.coerceIn(1, 16)
+        val styleSel = intent?.getIntExtra("stylesel", -1) ?: -1
+        if (styleSel >= 0) state.styleSel = styleSel
         val slot = intent?.getIntExtra("slot", -1) ?: -1
         if (slot >= 0) state.pedalSlot = slot.coerceIn(0, 5)
         if (intent?.getBooleanExtra("picker", false) == true) state.pedalPicker = true
@@ -306,7 +330,7 @@ class MainActivity : ComponentActivity() {
                     var bad = 0
                     for (it in state.library) { val t = libText(it); if (t == null || Native.checkContent(t).isNotEmpty()) bad++ }
                     Log.i("LoopDraft", "lib items=${state.library.size} bad=$bad groove=[$grooveMsg] own=[${state.libMsg}] bpm=${Native.getParam(P.BPM, 0).toInt()}")
-                    state.libOpen = "groove"; state.browsePage = 2
+                    state.libOpen = "groove"; state.browsePage = 1
                 }
             }
             "dsyncheck" -> Log.i("LoopDraft", "dsyn after restart engine=${Native.getParam(P.DRUM_ENGINE, 0).toInt()} pad0=${Native.padIsSynth(0)}")
@@ -362,6 +386,7 @@ class MainActivity : ComponentActivity() {
                 val undone = Native.getParam(P.BPM, 0).toInt()
                 Native.redo()
                 Log.i("LoopDraft", "genre $g built $built undo=${undone == before} redo=${Native.getParam(P.BPM, 0).toInt()} msg=${state.genreMsg}")
+                state.styleSel = state.styleEntries().indexOfFirst { it.genre == g }; state.styleMsg = state.genreMsg
                 Native.saveIfDirty()
                 state.rev++
             } }
@@ -371,6 +396,103 @@ class MainActivity : ComponentActivity() {
                 Native.saveIfDirty()
                 state.rev++
             } }
+            "grooves" -> refreshLibrary { loadTechno {
+                // test option: NOTES > GROOVES. What a style offers the selected track; listen to the first one with its
+                // own sound (the project must not change), then put it (pattern and sound, one undo step).
+                val styles = state.pickStyles()
+                val want = (intent?.getStringExtra("gstyle") ?: "trap").replace('_', ' ')
+                val st = styles.firstOrNull { it.key == want }
+                val rows = if (st == null) emptyList() else state.pickRows(st, state.track, false)
+                val all = if (st == null) 0 else state.pickRows(st, state.track, true).size
+                val row = rows.firstOrNull()
+                state.grooveWithSound = true
+                val fill0 = Native.partFill(state.scene, state.track)
+                val kit0 = Native.getParam(P.DRUM_ENGINE, 0).toInt(); val mode0 = Native.getParam(P.SYN_MODE, state.synth).toInt()
+                if (row != null) state.listen(row, state.track)
+                val heard = Native.previewing()
+                val untouched = Native.partFill(state.scene, state.track) == fill0 && Native.getParam(P.DRUM_ENGINE, 0).toInt() == kit0 && Native.getParam(P.SYN_MODE, state.synth).toInt() == mode0
+                val bars = if (row == null) 0 else state.putRow(row, state.track)
+                val put = "bars=$bars fill=${Native.partFill(state.scene, state.track)} kit=${Native.getParam(P.DRUM_ENGINE, 0).toInt()} mode=${Native.getParam(P.SYN_MODE, state.synth).toInt()} pad0=${Native.padIsSynth(0)}"
+                Native.undo()
+                val undone = Native.partFill(state.scene, state.track) == fill0 && Native.getParam(P.DRUM_ENGINE, 0).toInt() == kit0 && Native.getParam(P.SYN_MODE, state.synth).toInt() == mode0
+                Native.redo()
+                Native.stopTransport()
+                Log.i("LoopDraft", "grooves style=$want track=${state.track} styles=${styles.size} rows=${rows.size} all=$all first=[${row?.title}] heard=$heard untouched=$untouched $put after=${Native.previewing()} undo=$undone msg=[${state.grooveMsg}]")
+                state.groovePicker = true; state.grooveStyle = want
+                Native.saveIfDirty()
+                state.rev++
+            } }
+            "style" -> refreshLibrary { loadTechno {
+                // test option: a style's example, first only its sound, then sound and tune; each has to be ONE undo step
+                val name = (intent?.getStringExtra("stylename") ?: "Trap").replace('_', ' ')
+                val entries = state.styleEntries()
+                val e = entries.firstOrNull { it.name == name }
+                val bpm0 = Native.getParam(P.BPM, 0).toInt()
+                val fill0 = Native.partFill(0, 0)
+                var line = "missing"
+                if (e != null) {
+                    state.applyStyle(e, false)
+                    val sound = "bpm=${Native.getParam(P.BPM, 0).toInt()} kit=${Native.getParam(P.DRUM_ENGINE, 0).toInt()} notesKept=${Native.partFill(0, 0) == fill0}"
+                    Native.undo()
+                    val back = Native.getParam(P.BPM, 0).toInt() == bpm0
+                    state.applyStyle(e, true)
+                    val fills = (0 until 4).joinToString(",") { sc -> (0..4).joinToString("/") { part -> Native.partFill(sc, part).toString() } }
+                    val tune = "bpm=${Native.getParam(P.BPM, 0).toInt()} chain=${Native.chain().size} bars=${(0 until 4).joinToString(",") { Native.sceneBars(it).toString() }} fill=$fills synths=${Native.getParam(P.ACTIVE_SYNTHS, 0).toInt()}"
+                    Native.undo()
+                    val undone = Native.getParam(P.BPM, 0).toInt() == bpm0
+                    Native.redo()
+                    line = "sound[$sound undo=$back] tune[$tune undo=$undone]"
+                    state.styleSel = entries.indexOf(e)
+                }
+                Log.i("LoopDraft", "style $name entries=${entries.size} examples=${state.styles.size} $line msg=[${state.styleMsg}]")
+                Native.saveIfDirty()
+                state.rev++
+            } }
+            "allstyles" -> refreshLibrary { loadTechno {
+                // test option: every style on the STYLES page builds its tune (one after the other, so the screen stays alive)
+                val entries = state.styleEntries()
+                val handler = Handler(Looper.getMainLooper())
+                var bad = 0
+                fun step(i: Int) {
+                    if (i >= entries.size) {
+                        state.songMode = false; Native.setSongMode(false)
+                        state.styleMsg = ""; state.styleSel = -1
+                        Log.i("LoopDraft", "allstyles entries=${entries.size} bad=$bad")
+                        state.rev++
+                        return
+                    }
+                    val e = entries[i]
+                    state.applyStyle(e, true)
+                    val ok = state.styleMsg.contains("SONG screen") && !state.styleMsg.contains("Not found") && (0..4).sumOf { part -> Native.partFill(0, part) } > 0
+                    if (!ok) { bad++; Log.i("LoopDraft", "allstyles FAILED ${e.name}: ${state.styleMsg}") }
+                    Native.undo()
+                    handler.post { step(i + 1) }
+                }
+                step(0)
+            } }
+            "longnote" -> {
+                // test option: notes of several lengths on the bass of groove B; one is made shorter afterwards, one crosses the half bar
+                Native.clearScene(1)
+                Native.putNote(1, 0, 0, 0, 8, false); Native.putNote(1, 0, 8, 2, 2, true); Native.putNote(1, 0, 4, 4, 8, false); Native.putNote(1, 0, 2, 6, 1, false)
+                Native.putNote(1, 0, 0, 0, 6, false)
+                val n = Native.notes(1, 0)
+                val lens = (0 until n.size / 5).map { "${n[it * 5]}:${n[it * 5 + 2]}" }.sorted().joinToString(",")
+                Log.i("LoopDraft", "longnote count=${n.size / 5} lens=$lens in=${noteAt(n, 5, 0) >= 0},${noteAt(n, 6, 0) >= 0},${noteAt(n, 11, 4) >= 0}")
+                state.scene = 1; state.pickTrack(1); state.rollMode = true; state.groovePicker = false; state.noteLen = 4
+            }
+            "shelf" -> refreshLibrary {
+                // test option: a library instrument and a library kit, loaded from the SOUND screen
+                val ins = state.library.firstOrNull { it.kind == "instrument" && it.name == "GT - Clean Chime" }
+                val kit = state.library.firstOrNull { it.kind == "drumkit" && it.name == "DR - Trap 808 Sub" }
+                state.pickTrack(2)
+                if (ins != null) state.loadSound(ins)
+                val a = "mode=${Native.getParam(P.SYN_MODE, 1).toInt()} pedals=${(0 until 6).joinToString(",") { readPedal(2, it).type.toString() }}"
+                if (kit != null) state.loadSound(kit)
+                Log.i("LoopDraft", "shelf $a kit=${Native.getParam(P.DRUM_ENGINE, 0).toInt()} pad0=${Native.padIsSynth(0)} kits=${state.library.count { it.kind == "drumkit" }} sounds=${state.library.count { it.kind == "instrument" }} msg=[${state.shelfMsg}]")
+                state.shelfOpen = true; state.shelfFamily = "guitar & amps"
+                Native.saveIfDirty()
+                state.rev++
+            }
             "put" -> loadTechno {
                 // test option: listen to a pattern of the database, then put it on the selected track of the open groove
                 val pk = state.techno
