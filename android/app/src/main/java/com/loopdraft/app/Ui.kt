@@ -123,6 +123,7 @@ class AppState {
     // Three LFOs. pickLfo >= 0: that LFO is waiting for a tap on the control it should move.
     var selLfo by mutableIntStateOf(0)
     var mixPage by mutableIntStateOf(0)      // the MIX screen: 0 levels, 1 the three LFOs
+    var browsePage by mutableIntStateOf(0)   // the BROWSE screen: 0 genres, 1 the genre's patterns, 2 the library
     var pickLfo by mutableIntStateOf(-1)
     var lfoMsg by mutableStateOf("")
     private var lfoRev = -1
@@ -153,6 +154,8 @@ class AppState {
     var genreMsg by mutableStateOf("")
     var heard by mutableIntStateOf(-1)       // the pattern of the database that is being listened to, or -1
     var heardFrames = 0
+    var heardTrack = 0                       // what was on screen when listening began: leaving it ends the listening
+    var heardGenre = 0
     var patternMsg by mutableStateOf("")
     var libText: (LibItem) -> String? = { null }
     var drumBar by mutableIntStateOf(0)
@@ -222,14 +225,15 @@ class AppState {
         tab = TAB_SONG
         selAutoTrack = track
         val have = ids.indexOf(id)
-        if (have >= 0) { selAutoLane = have; autoMsg = "${info.label} is already automated here."; return }
+        val name = laneName(id, track)
+        if (have >= 0) { selAutoLane = have; autoMsg = "$name is already automated here."; return }
         val lane = ids.indexOfFirst { it < 0 }
         if (lane < 0) { autoMsg = "All 3 lanes of ${TRACK_NAMES[track]} are in use in this slot. Clear one first."; return }
         val now = Native.getParam(id, index).coerceIn(info.lo, info.hi)
         val end = if (now - info.lo < (info.hi - info.lo) * 0.5f) info.hi else info.lo
         Native.setChainAuto(pos, track, lane, id, now, end)
         selAutoLane = lane
-        autoMsg = "${info.label} added on ${TRACK_NAMES[track]}. Set where it starts and ends."
+        autoMsg = "$name added on ${TRACK_NAMES[track]}. Set where it starts and ends."
         rev++
     }
     var drumRollMode by mutableIntStateOf(0) // 0=normal, 3=2x, 4=3x, 5=4x ratchet roll
@@ -257,7 +261,7 @@ class AppState {
         peakR = Native.peak(1)
         if (heard >= 0) {                        // listening to a pattern ends when the transport stops
             heardFrames++
-            if (!playing && heardFrames > 45) { Native.stopPreview(); heard = -1; rev++ }
+            if ((!playing && heardFrames > 45) || tab != TAB_BROWSE || track != heardTrack || genre != heardGenre) { Native.stopPreview(); heard = -1; rev++ }
         }
         frames++
         if (frames % 180 == 0) Native.saveIfDirty()
@@ -1716,7 +1720,7 @@ fun SongTab(s: AppState) {
                         Native.setChainAuto(selPos, autoTrk, autoLn, -1, 0f, 0f); s.autoMsg = ""; s.rev++
                     }
                 }
-                SilkLabel("While slot #${selPos + 1} plays, ${info.label} of ${TRACK_NAMES[autoTrk]} moves from Start to End.", color = skin.muted, size = 9, bold = false)
+                SilkLabel("While slot #${selPos + 1} plays, ${laneName(curPid, autoTrk)} of ${TRACK_NAMES[autoTrk]} moves from Start to End.", color = skin.muted, size = 9, bold = false)
             } else {
                 SilkLabel("Lane ${autoLn + 1} of ${TRACK_NAMES[autoTrk]} is empty. Add a control above.", color = skin.muted, size = 9, bold = false)
             }
@@ -1799,13 +1803,31 @@ fun laneName(id: Int, track: Int): String {
 @Composable
 fun BrowseTab(s: AppState) {
     val skin = LocalSkin.current
-    Panes(s, left = {
-        GenrePanel(s)
-        GenrePatterns(s)
-    }, right = {
+    val library: @Composable () -> Unit = {
         LibraryPanel(s, "groove", "WHOLE GROOVES", "Replaces the patterns of groove ${SCENE_NAMES[s.scene]} and brings its sounds.", skin.positive)
         if (s.track == 0) LibraryPanel(s, "drumkit", "DRUM KITS", "Sets kit, pads and drum pedals. Patterns stay.", skin.primary)
         else LibraryPanel(s, "instrument", "INSTRUMENTS FOR ${TRACK_NAMES[s.track].uppercase()}", "Replaces the sound of ${TRACK_NAMES[s.track]}. Notes stay.", skin.secondary)
-        StarterSongs(s)
-    })
+    }
+    if (s.wide) {
+        Panes(s, left = { GenrePanel(s); StarterSongs(s) }, right = { GenrePatterns(s); library() })
+    } else {
+        // one job per page: choose a genre, pick its patterns for the selected track, or open the library
+        val page = s.browsePage.coerceIn(0, 2)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LayerSwitcher(
+                layers = listOf("GENRES", "PATTERNS", "LIBRARY"),
+                selected = page,
+                accent = listOf(skin.positive, skin.secondary, skin.tertiary)[page],
+                onSelect = { s.browsePage = it }
+            )
+            when (page) {
+                0 -> { GenrePanel(s); StarterSongs(s) }
+                1 -> GenrePatterns(s)
+                else -> {
+                    library()
+                    SilkLabel("The library follows the track bar: drum kits for the drums, instruments for a synth.", color = skin.muted, size = 9, bold = false)
+                }
+            }
+        }
+    }
 }

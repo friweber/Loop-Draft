@@ -45,7 +45,9 @@ go --ei tab 1 --ei track 1 --ei page 2;     shot 7_sound_synth_movement
 go --ei tab 2 --ei track 1;                 shot 8_pedals
 go --ei tab 3;                              shot 9_mix
 go --ei tab 4;                              shot 10_song
-go --ei tab 5;                              shot 11_browse
+go --ei tab 5 --ei track 1 --ei page 0;     shot 11_browse_genres
+go --ei tab 5 --ei track 1 --ei page 1;     shot 11b_browse_patterns
+go --ei tab 5 --ei track 1 --ei page 2;     shot 11c_browse_library
 go --ei tab 0 --ei track 0 --ez jungle true; shot 12_jungle
 # landscape, with four synth tracks and a pedal chain
 adb shell cmd window user-rotation lock 1
@@ -99,19 +101,19 @@ go --ei tab 2 --ei track 1 --ei slot 4;     shot 41_pedal_reverb_cloud
 go --ei tab 2 --ei track 1 --ei slot 5;     shot 42_pedal_pitch
 go --ei tab 2 --ei track 1 --ei slot 5 --ez picker true; shot 43_pedal_shelf
 # three LFOs: two connected, then the screen while the third is choosing its control
-go --ei tab 3 --es kit lfo;                 shot 44_lfos
+go --ei tab 3 --ei page 1 --es kit lfo;      shot 44_lfos
 go --ei tab 3 --es kit lfo --ez picking true; shot 45_lfo_choosing
 # groove H, sixteen bars long
 go --ei tab 0 --ei track 0 --es kit long;   shot 46_groove_h_16_bars
 go --ei tab 4 --ei groove 7;                shot 47_song_groove_h
 # the techno database: a pattern listened to and put on a track, a whole song built from a genre, a starter song
-go --ei tab 5 --ei track 1 --ei genre 3 --es kit put; sleep 3; shot 48_browse_patterns
-go --ei tab 5 --ei track 0 --ei genre 1 --es kit genre; sleep 5; shot 49_genre_song_built
+go --ei tab 5 --ei track 1 --ei genre 3 --ei page 1 --es kit put; sleep 3; shot 48_pattern_put
+go --ei tab 5 --ei track 0 --ei genre 1 --ei page 0 --es kit genre; sleep 5; shot 49_genre_song_built
 go --ei tab 4;                              shot 50_genre_song
 go --ei tab 0 --ei track 1 --ei groove 3 --ez roll true; shot 51_genre_bass_notes
 go --ei tab 2 --ei track 1 --ei slot 0;     shot 52_genre_bass_pedals
 go --ei tab 1 --ei track 3;                 shot 53_genre_chords_sound
-go --ei tab 5 --ei track 2 --es kit starter; sleep 5; shot 54_starter_song
+go --ei tab 5 --ei track 2 --ei page 0 --es kit starter; sleep 5; shot 54_starter_song
 adb shell pidof com.loopdraft.app || { echo "FAIL: app died while switching screens"; fail=1; }
 
 adb logcat -d > "$OUT/logcat.txt"

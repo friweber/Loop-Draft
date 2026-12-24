@@ -208,6 +208,9 @@ fun GenrePanel(s: AppState) {
                 HwButton("SET UP SOUNDS", Modifier.weight(1f), ledColor = skin.secondary, height = 48.dp, pad = 2.dp) { s.setUpGenre(g, false) }
                 HwButton("BUILD A SONG", Modifier.weight(1f), ledColor = skin.positive, height = 48.dp, pad = 2.dp) { s.setUpGenre(g, true) }
             }
+            if (!s.wide) {
+                HwButton("ITS PATTERNS FOR ${TRACK_NAMES[s.track.coerceIn(0, 4)].uppercase()}: LISTEN AND PUT", Modifier.fillMaxWidth(), ledColor = skin.secondary, height = 40.dp, pad = 2.dp) { s.browsePage = 1 }
+            }
             if (s.genreMsg.isNotEmpty()) Prose(s.genreMsg, color = skin.tertiary, lines = 6)
         }
     }
@@ -230,6 +233,12 @@ fun GenrePatterns(s: AppState) {
         pack.patterns.withIndex().filter { it.value.genre == g && it.value.drum == drum }.sortedBy { if (drum || it.value.cat in want) 0 else 1 }
     }
     ModulePanel("Patterns for ${TRACK_NAMES[track]}: ${shortGenre(pack.genres[g].name)}", accent = if (drum) skin.primary else SYNTH_GHOST_COLORS[(track - 1) % 4]) {
+        if (!s.wide) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                SilkLabel("${pack.genres[g].name}  •  ${pack.genres[g].bpm} BPM", color = skin.silk, size = 11, modifier = Modifier.weight(1f))
+                HwButton("OTHER GENRE", height = 30.dp, pad = 9.dp) { s.browsePage = 0 }
+            }
+        }
         SilkLabel("LISTEN plays one on its own. PUT writes it into groove ${SCENE_NAMES[s.scene]}.", color = skin.muted, size = 9, bold = false)
         for (entry in list) {
             val idx = entry.index
@@ -246,7 +255,7 @@ fun GenrePatterns(s: AppState) {
                     } else {
                         val b = pack.bytes(p.off, p.size)
                         if (b != null && Native.previewMidi(b, track)) {
-                            s.heard = idx; s.heardFrames = 0; s.patternMsg = ""
+                            s.heard = idx; s.heardFrames = 0; s.heardTrack = s.track; s.heardGenre = s.genre; s.patternMsg = ""
                             if (!s.playing) Native.play(s.scene)
                         } else {
                             s.patternMsg = "\"${p.title}\" holds nothing for ${TRACK_NAMES[track]}."

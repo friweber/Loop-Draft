@@ -246,7 +246,7 @@ class MainActivity : ComponentActivity() {
         val track = intent?.getIntExtra("track", -1) ?: -1
         if (track >= 0) state.pickTrack(track)
         val page = intent?.getIntExtra("page", -1) ?: -1
-        if (page >= 0) { state.soundPage = page.coerceIn(0, 2); state.drumSoundPage = page.coerceIn(0, 1) }
+        if (page >= 0) { state.soundPage = page.coerceIn(0, 2); state.drumSoundPage = page.coerceIn(0, 1); state.browsePage = page.coerceIn(0, 2); state.mixPage = page.coerceIn(0, 1) }
         val slot = intent?.getIntExtra("slot", -1) ?: -1
         if (slot >= 0) state.pedalSlot = slot.coerceIn(0, 5)
         if (intent?.getBooleanExtra("picker", false) == true) state.pedalPicker = true
@@ -306,7 +306,7 @@ class MainActivity : ComponentActivity() {
                     var bad = 0
                     for (it in state.library) { val t = libText(it); if (t == null || Native.checkContent(t).isNotEmpty()) bad++ }
                     Log.i("LoopDraft", "lib items=${state.library.size} bad=$bad groove=[$grooveMsg] own=[${state.libMsg}] bpm=${Native.getParam(P.BPM, 0).toInt()}")
-                    state.libOpen = "groove"
+                    state.libOpen = "groove"; state.browsePage = 2
                 }
             }
             "dsyncheck" -> Log.i("LoopDraft", "dsyn after restart engine=${Native.getParam(P.DRUM_ENGINE, 0).toInt()} pad0=${Native.padIsSynth(0)}")
