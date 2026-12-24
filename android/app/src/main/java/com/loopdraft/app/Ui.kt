@@ -122,6 +122,7 @@ class AppState {
 
     // Three LFOs. pickLfo >= 0: that LFO is waiting for a tap on the control it should move.
     var selLfo by mutableIntStateOf(0)
+    var mixPage by mutableIntStateOf(0)      // the MIX screen: 0 levels, 1 the three LFOs
     var pickLfo by mutableIntStateOf(-1)
     var lfoMsg by mutableStateOf("")
     private var lfoRev = -1
@@ -141,7 +142,7 @@ class AppState {
         if (i < 0) return
         val l = Native.lfo(i)
         Native.setLfo(i, id, index, l[2].roundToInt(), l[3] > 0.5f, l[4], l[5], true)
-        pickLfo = -1; selLfo = i; tab = TAB_MIX
+        pickLfo = -1; selLfo = i; tab = TAB_MIX; mixPage = 1
         lfoMsg = "LFO ${i + 1} now moves ${controlName(id, index)}. UNDO takes it back."
         rev++
     }
@@ -330,8 +331,8 @@ fun App(s: AppState) {
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(skin.secondary).padding(horizontal = 10.dp, vertical = 5.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
                             ) {
-                                SilkLabel("LFO ${s.pickLfo + 1}: TAP THE CONTROL IT SHOULD MOVE (SOUND, PEDALS, MIX)", color = skin.onAccentInk, size = 10, modifier = Modifier.weight(1f))
-                                HwButton("CANCEL", height = 26.dp, pad = 8.dp) { s.pickLfo = -1; s.tab = TAB_MIX }
+                                SilkLabel("LFO ${s.pickLfo + 1}: TAP THE CONTROL IT SHOULD MOVE", color = skin.onAccentInk, size = 10, modifier = Modifier.weight(1f))
+                                HwButton("CANCEL", height = 26.dp, pad = 8.dp) { s.pickLfo = -1; s.tab = TAB_MIX; s.mixPage = 1 }
                             }
                         }
                         if (s.tab != TAB_MIX && s.tab != TAB_SONG) TrackBar(s)
@@ -1203,7 +1204,7 @@ fun ScalePad(s: AppState, deg: Int, modifier: Modifier) {
     val shape = RoundedCornerShape(if (skin.config.button == ButtonSkin.ALU_SWITCH) 4.dp else 9.dp)
     Box(
         modifier
-            .height(54.dp)
+            .height(70.dp)
             .clip(shape)
             .background(if (held) skin.secondary else skin.padSurface)
             .border(1.5.dp, if (held) Color.White else skin.line, shape)
@@ -1539,12 +1540,12 @@ fun SynthNotes(s: AppState) {
 
 // ------------------------------------------------------------------ FX & MASTER TAB (GUITAR PEDALBOARD CHAIN)
 
-/** MIX: every track's level in one place, the master, and the three LFOs. */
+/** MIX: every track's level in one place and the master; on its second page the three LFOs, together. */
 @Composable
 fun MixTab(s: AppState) {
     val skin = LocalSkin.current
     val activeTracks = 1 + remember(s.rev) { Native.getParam(P.ACTIVE_SYNTHS, 0).roundToInt().coerceIn(2, 4) }
-    Panes(s, left = {
+    val levels: @Composable () -> Unit = {
         ModulePanel("Mixer", accent = skin.positive) {
             for (t in 0 until activeTracks) {
                 val mute = remember(s.rev, t) { Native.getParam(P.FX_MUTE, t) > 0.5f }
@@ -1564,9 +1565,16 @@ fun MixTab(s: AppState) {
             }
             AnalogVuMeter(s.peakL, s.peakR)
         }
-    }, right = {
-        LfoPanel(s)
-    })
+    }
+    if (s.wide) {
+        Panes(s, left = { levels() }, right = { LfoPanel(s) })
+    } else {
+        val page = s.mixPage.coerceIn(0, 1)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LayerSwitcher(layers = listOf("LEVELS", "THREE LFOs"), selected = page, accent = if (page == 0) skin.positive else skin.secondary, onSelect = { s.mixPage = it })
+            if (page == 0) levels() else LfoPanel(s)
+        }
+    }
 }
 
 // ------------------------------------------------------------------ SONG TAB
@@ -1623,6 +1631,35 @@ fun SongTab(s: AppState) {
                 Native.chainRemove(selPos)
                 s.selChainPos = (selPos - 1).coerceAtLeast(0)
                 s.rev++
+            }
+        }
+
+        ModulePanel("Groove ${SCENE_NAMES[s.scene]}: $bars ${if (bars == 1) "bar" else "bars"}", accent = sceneColor(s.scene, skin)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                SilkLabel("BARS", size = 9, modifier = Modifier.width(38.dp))
+                HwButton("-", Modifier.weight(1f), enabled = bars > 1, height = 36.dp, pad = 1.dp) { Native.setSceneBars(s.scene, bars - 1); s.rev++ }
+                for (b in listOf(1, 2, 4, 8, 16)) HwButton("$b", Modifier.weight(1f), on = bars == b, ledColor = skin.secondary, height = 36.dp, pad = 1.dp) {
+                    Native.setSceneBars(s.scene, b); s.rev++
+                }
+                HwButton("+", Modifier.weight(1f), enabled = bars < MAX_BARS, height = 36.dp, pad = 1.dp) { Native.setSceneBars(s.scene, bars + 1); s.rev++ }
+            }
+            HwButton("MAKE IT TWICE AS LONG (repeats what is there)", Modifier.fillMaxWidth(), enabled = bars * 2 <= MAX_BARS, height = 34.dp) {
+                Native.growScene(s.scene, bars * 2); s.rev++
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                SilkLabel("COPY TO", size = 9, modifier = Modifier.width(48.dp))
+                SCENE_NAMES.forEachIndexed { i, name ->
+                    HwButton(name, Modifier.weight(1f), enabled = i != s.scene, height = 36.dp, pad = 1.dp) {
+                        Native.copyScene(s.scene, i); s.rev++
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                HwButton("CLEAR GROOVE", Modifier.weight(1f), height = 34.dp) { Native.clearScene(s.scene); s.rev++ }
+                HwButton("RESET DEMO", Modifier.weight(1f), height = 34.dp) { Native.resetToDemo(); s.rev++ }
+            }
+            HwButton("LOAD PRESET: WAREHOUSE 303", Modifier.fillMaxWidth(), ledColor = skin.positive, height = 34.dp) {
+                Native.loadStartPreset(); s.scene = 0; s.drumBar = 0; s.rollPage = 0; s.rev++
             }
         }
 
@@ -1686,6 +1723,11 @@ fun SongTab(s: AppState) {
         }
 
     }, right = {
+        ModulePanel("Key & Scale", accent = skin.tertiary) {
+            Choice(s, "Root", P.ROOT, 0, NOTE_NAMES, accent = skin.tertiary)
+            Choice(s, "Scale", P.SCALE, 0, listOf("Minor", "Major", "Dorian", "Penta"), accent = skin.tertiary)
+            Choice(s, "Base Oct", P.OCTAVE, 0, listOf("Low", "Mid", "High"), offset = 2, accent = skin.tertiary)
+        }
         ModulePanel("Projects", accent = skin.secondary) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicTextField(
@@ -1725,40 +1767,6 @@ fun SongTab(s: AppState) {
             if (s.exportMsg.isNotEmpty()) SilkLabel(s.exportMsg, color = skin.tertiary, size = 10)
         }
 
-        ModulePanel("Groove ${SCENE_NAMES[s.scene]}: $bars ${if (bars == 1) "bar" else "bars"}", accent = sceneColor(s.scene, skin)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                SilkLabel("BARS", size = 9, modifier = Modifier.width(38.dp))
-                HwButton("-", Modifier.weight(1f), enabled = bars > 1, height = 36.dp, pad = 1.dp) { Native.setSceneBars(s.scene, bars - 1); s.rev++ }
-                for (b in listOf(1, 2, 4, 8, 16)) HwButton("$b", Modifier.weight(1f), on = bars == b, ledColor = skin.secondary, height = 36.dp, pad = 1.dp) {
-                    Native.setSceneBars(s.scene, b); s.rev++
-                }
-                HwButton("+", Modifier.weight(1f), enabled = bars < MAX_BARS, height = 36.dp, pad = 1.dp) { Native.setSceneBars(s.scene, bars + 1); s.rev++ }
-            }
-            HwButton("MAKE IT TWICE AS LONG (repeats what is there)", Modifier.fillMaxWidth(), enabled = bars * 2 <= MAX_BARS, height = 34.dp) {
-                Native.growScene(s.scene, bars * 2); s.rev++
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-                SilkLabel("COPY TO", size = 9, modifier = Modifier.width(48.dp))
-                SCENE_NAMES.forEachIndexed { i, name ->
-                    HwButton(name, Modifier.weight(1f), enabled = i != s.scene, height = 36.dp, pad = 1.dp) {
-                        Native.copyScene(s.scene, i); s.rev++
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                HwButton("CLEAR GROOVE", Modifier.weight(1f), height = 34.dp) { Native.clearScene(s.scene); s.rev++ }
-                HwButton("RESET DEMO", Modifier.weight(1f), height = 34.dp) { Native.resetToDemo(); s.rev++ }
-            }
-            HwButton("LOAD PRESET: WAREHOUSE 303", Modifier.fillMaxWidth(), ledColor = skin.positive, height = 34.dp) {
-                Native.loadStartPreset(); s.scene = 0; s.drumBar = 0; s.rollPage = 0; s.rev++
-            }
-        }
-
-        ModulePanel("Key & Scale", accent = skin.tertiary) {
-            Choice(s, "Root", P.ROOT, 0, NOTE_NAMES, accent = skin.tertiary)
-            Choice(s, "Scale", P.SCALE, 0, listOf("Minor", "Major", "Dorian", "Penta"), accent = skin.tertiary)
-            Choice(s, "Base Oct", P.OCTAVE, 0, listOf("Low", "Mid", "High"), offset = 2, accent = skin.tertiary)
-        }
     })
 }
 

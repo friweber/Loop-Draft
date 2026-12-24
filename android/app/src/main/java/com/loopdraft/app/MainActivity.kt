@@ -342,7 +342,7 @@ class MainActivity : ComponentActivity() {
                 Native.setLfo(1, fxKnobId(0, 1), 1, 0, false, 0.3f, 0.4f, true)
                 val a = Native.lfo(0); val b = Native.lfo(1); val c = Native.lfo(2)
                 Log.i("LoopDraft", "lfo a=${a[0].toInt()},${a[2].toInt()} b=${b[0].toInt()},${b[1].toInt()} c=${c[0].toInt()} can=${Native.lfoCanMove(P.SYN_CUTOFF)},${Native.lfoCanMove(P.SYN_ATTACK)} name=[${controlName(b[0].toInt(), b[1].toInt())}]")
-                state.pickTrack(1); state.selLfo = 1
+                state.pickTrack(1); state.selLfo = 1; state.mixPage = 1
                 if (intent?.getBooleanExtra("picking", false) == true) { state.pickLfo = 2; state.tab = TAB_SOUND }
             }
             "long" -> {

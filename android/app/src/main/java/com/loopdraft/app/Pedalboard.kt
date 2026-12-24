@@ -262,7 +262,7 @@ private fun PedalDisplay(track: Int, slot: Int, info: PedalInfo, modifier: Modif
     val p = live
     val now = secs
     Box(modifier.clip(shape).background(back).border(if (lcd) 1.5.dp else 2.5.dp, if (lcd) Color(0x99000000) else Color(0xFF4A4640), shape)) {
-        Canvas(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp)) {
+        Canvas(Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp, top = 16.dp, bottom = 7.dp)) {
             val mid = size.height / 2f
             if (lcd) {
                 var y = 1f
@@ -329,14 +329,19 @@ private fun PedalCard(s: AppState, track: Int, slot: Int, p: PedalState, slots: 
                 Box(Modifier.size(8.dp).clip(CircleShape).background(if (p.bypass) Color(0xFF4A1A14) else Color(0xFFFF4A3A)))
             }
         }
-        PedalDisplay(track, slot, info, Modifier.fillMaxWidth().height(86.dp))
+        PedalDisplay(track, slot, info, Modifier.fillMaxWidth().height(92.dp))
 
         if (info.voices.size > 1) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                info.voices.forEachIndexed { i, name ->
-                    HwButton(name.uppercase(), Modifier.weight(1f), on = voice == i, ledColor = litOf(info), height = 36.dp, pad = 1.dp) {
-                        if (voice != i) { Native.setFxVoice(track, slot, i); s.rev++ }
+            // the characters: in one row, or two by two where their names are long
+            val perRow = if (info.voices.any { it.length > 9 }) 2 else info.voices.size
+            for (row in info.voices.indices.chunked(perRow)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (i in row) {
+                        HwButton(info.voices[i].uppercase(), Modifier.weight(1f), on = voice == i, ledColor = litOf(info), height = 36.dp, pad = 1.dp) {
+                            if (voice != i) { Native.setFxVoice(track, slot, i); s.rev++ }
+                        }
                     }
+                    for (i in row.size until perRow) Spacer(Modifier.weight(1f))
                 }
             }
         }
@@ -345,24 +350,36 @@ private fun PedalCard(s: AppState, track: Int, slot: Int, p: PedalState, slots: 
         // the controls this character has, two in a row; the last one is always the mix
         val names = info.knobs.getOrElse(voice) { listOf("", "", "", "") }
         val shown = (0 until 4).filter { names.getOrElse(it) { "" }.isNotEmpty() } + 4
-        for (pair in shown.chunked(2)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val keep = (p.flags and 1) != 0
+        val sync = (p.flags and 2) != 0
+        val keepButton: @Composable (Modifier) -> Unit = { m ->
+            HwButton(if (keep) "KEEP SUB: ON" else "KEEP SUB", m, on = keep, ledColor = litOf(info), height = 34.dp, pad = 2.dp) {
+                Native.setFxFlags(track, slot, p.flags xor 1); s.rev++
+            }
+        }
+        val syncButton: @Composable (Modifier) -> Unit = { m ->
+            HwButton(if (sync) "IN TIME: ON" else "IN TIME", m, on = sync, ledColor = litOf(info), height = 34.dp, pad = 2.dp) {
+                Native.setFxFlags(track, slot, p.flags xor 2); s.rev++
+            }
+        }
+        val rows = shown.chunked(2)
+        for (pair in rows) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 for (k in pair) {
                     RotaryKnob(s, if (k == 4) "Mix" else names[k], fxKnobId(slot, k), track, 0f, 1f, Modifier.weight(1f), capColor = info.cap) { pct(it) }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                if (pair.size == 1) {                         // the mix stands alone: the two switches go next to it
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        keepButton(Modifier.fillMaxWidth())
+                        if (canSync) syncButton(Modifier.fillMaxWidth())
+                    }
+                }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val keep = (p.flags and 1) != 0
-            HwButton(if (keep) "KEEP SUB: ON" else "KEEP SUB", Modifier.weight(1f), on = keep, ledColor = litOf(info), height = 34.dp, pad = 2.dp) {
-                Native.setFxFlags(track, slot, p.flags xor 1); s.rev++
-            }
-            if (canSync) {
-                val sync = (p.flags and 2) != 0
-                HwButton(if (sync) "IN TIME: ON" else "IN TIME", Modifier.weight(1f), on = sync, ledColor = litOf(info), height = 34.dp, pad = 2.dp) {
-                    Native.setFxFlags(track, slot, p.flags xor 2); s.rev++
-                }
+        if (rows.last().size == 2) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                keepButton(Modifier.weight(1f))
+                if (canSync) syncButton(Modifier.weight(1f))
             }
         }
 

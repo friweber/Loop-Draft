@@ -104,7 +104,8 @@ fun LfoPanel(s: AppState) {
     LaunchedEffect(Unit) {
         while (true) withFrameNanos { values.value = FloatArray(3) { Native.lfoValue(it) } }
     }
-    ModulePanel("Three LFOs: slow waves that move a control for you", accent = skin.secondary) {
+    ModulePanel("Three LFOs", accent = skin.secondary) {
+        SilkLabel("Slow waves that each move one control for you, all the time.", color = skin.muted, size = 9, bold = false)
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             for (i in 0 until 3) LfoTile(s, i, values, Modifier.weight(1f))
         }

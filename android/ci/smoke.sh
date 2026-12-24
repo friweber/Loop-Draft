@@ -9,16 +9,26 @@ ACT=com.loopdraft.app/.MainActivity
 
 adb install -r "$APK" || exit 1
 adb logcat -c
+# The emulator's own launcher sometimes hangs, and its "isn't responding" dialog then covers every picture.
+# If that dialog is up, press its "Wait" button (found by its text, so nothing is tapped blindly).
+dismiss_anr() {
+  adb shell dumpsys window windows 2>/dev/null | grep -q "Application Not Responding" || return 0
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || return 0
+  local b
+  b=$(adb shell cat /sdcard/ui.xml 2>/dev/null | tr '>' '\n' | grep 'text="Wait"' | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | head -1)
+  [ -n "$b" ] || return 0
+  set -- $(echo "$b" | grep -oE '[0-9]+')
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+  sleep 1
+}
 shot() {
   sleep 2
-  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true   # a system dialog of another app must not cover the picture
+  dismiss_anr
   adb exec-out screencap -p > "$OUT/$1.png"
 }
 
 # The emulator's own launcher sometimes hangs and puts a dialog over everything. Keep such dialogs off the screenshots.
 adb shell settings put global hide_error_dialogs 1 || true
-# Nothing here needs the launcher, and a launcher that is switched off cannot hang.
-adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
 adb shell am start -W -n "$ACT" --ez selftest true
 sleep 12
 shot 1_drums_playing
@@ -107,7 +117,9 @@ adb shell pidof com.loopdraft.app || { echo "FAIL: app died while switching scre
 adb logcat -d > "$OUT/logcat.txt"
 grep -E "LoopDraft" "$OUT/logcat.txt" | sed 's/^.*LoopDraft *: //' > "$OUT/selftest.txt"
 cat "$OUT/selftest.txt"
-if grep -E "FATAL EXCEPTION|UnsatisfiedLinkError|Fatal signal" "$OUT/logcat.txt"; then echo "FAIL: crash in log"; fail=1; fi
+# a crash of this app (other apps of the emulator image are not this test's business)
+if grep -A3 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep "Process: com.loopdraft.app"; then echo "FAIL: crash in log"; fail=1; fi
+if grep -E "UnsatisfiedLinkError|Fatal signal.*loopdraft" "$OUT/logcat.txt"; then echo "FAIL: crash in log"; fail=1; fi
 grep -q "selftest playing=true" "$OUT/selftest.txt" || { echo "FAIL: transport never started (audio thread not running?)"; fail=1; }
 steps=$(grep -o "selftest playing=true step=[0-9]*" "$OUT/selftest.txt" | sort -u | wc -l)
 [ "$steps" -ge 3 ] || { echo "FAIL: the step counter is not advancing ($steps distinct steps)"; fail=1; }

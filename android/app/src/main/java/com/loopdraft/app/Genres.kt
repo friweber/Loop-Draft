@@ -183,11 +183,12 @@ fun AppState.loadStarterSong(n: Int) {
 fun GenrePanel(s: AppState) {
     val skin = LocalSkin.current
     val pack = s.techno
-    ModulePanel("Techno genres: the sounds, or a whole song, in one tap", accent = skin.positive) {
+    ModulePanel("Techno genres", accent = skin.positive) {
         if (pack == null || pack.genres.isEmpty()) {
             SilkLabel("Loading the database...", color = skin.muted, size = 10, bold = false)
         } else {
             val g = s.genre.coerceIn(0, pack.genres.size - 1)
+            SilkLabel("Pick one. Then its sounds, or a whole song, are one tap away.", color = skin.muted, size = 9, bold = false)
             for (row in pack.genres.indices.chunked(2)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     for (i in row) {

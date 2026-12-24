@@ -654,7 +654,7 @@ fun RotaryKnob(
             onReset = { Native.beginEdit(); Native.setParam(id, index, Native.defaultParam(id, index)); s.rev++ }
         )
         if (lfo >= 0) {
-            SilkLabel("LFO ${lfo + 1}", color = skin.secondary, size = 8, mono = true, modifier = Modifier.align(Alignment.TopEnd).padding(end = 6.dp, top = 3.dp))
+            SilkLabel("LFO ${lfo + 1}", color = skin.secondary, size = 8, mono = true, modifier = Modifier.align(Alignment.TopCenter).padding(top = 3.dp))
         }
         val shape = RoundedCornerShape(skin.buttonRadius)
         if (s.pickAuto) {
