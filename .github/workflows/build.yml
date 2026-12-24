@@ -104,11 +104,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          # Keep what the release already holds besides the APK (the plugins, the iPhone build). Their jobs put fresh
+          # files in later; when one of them gets no macOS runner, the downloads must not vanish with the old release.
+          mkdir -p old
+          gh release download latest --dir old --pattern 'Loop*.zip' --pattern '*.ipa' || true
           gh release delete latest --yes --cleanup-tag || true
           sleep 3
           gh release create latest LoopDraft.apk --latest --target "$GITHUB_SHA" \
             --title "Latest build (#${{ github.run_number }})" \
             --notes "Built automatically from main. Download LoopDraft.apk on the phone and open it to install. It installs over the previous build and keeps the saved project."
+          if ls old/* >/dev/null 2>&1; then gh release upload latest old/* --clobber || true; fi
 
   # The iOS app is a second shell around the same engine. It is built unsigned: installing it on an
   # iPhone or iPad needs a tool that signs it with your own Apple ID (SideStore, Sideloadly, AltStore).
@@ -389,7 +394,8 @@ jobs:
     name: Add Loop Master to the release
     runs-on: ubuntu-latest
     needs: [publish, plugin]
-    if: github.ref == 'refs/heads/main'
+    # also when one of the three systems could not be built: the others are still new
+    if: always() && github.ref == 'refs/heads/main' && needs.publish.result == 'success'
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -401,4 +407,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           ls -l
-          gh release upload latest LoopMaster-*.zip LoopPedals-*.zip LoopLive-*.zip --clobber
+          shopt -s nullglob
+          files=(LoopMaster-*.zip LoopPedals-*.zip LoopLive-*.zip)
+          if [ ${#files[@]} -gt 0 ]; then gh release upload latest "${files[@]}" --clobber; fi

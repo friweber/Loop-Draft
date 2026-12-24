@@ -90,19 +90,30 @@ class PickRow(val key: String, val title: String, val sub: String, val info: Gro
 
 private fun styleOf(g: GrooveInfo) = if (g.item.user) "yours" else g.item.style.ifEmpty { "other" }
 
+/** What a style is called on its button: the first of its names, short enough to fit three in a row. */
+private fun styleLabel(name: String): String {
+    val first = name.substringBefore(" / ").trim().lowercase()
+    return when (first) {
+        "deep" -> "deep house"
+        "liquid drum & bass" -> "liquid dnb"
+        "hypnotic berlin techno" -> "berlin techno"
+        else -> first
+    }
+}
+
 fun AppState.pickStyles(): List<PickStyle> {
     val map = LinkedHashMap<String, PickStyle>()
     for (g in grooveInfos) {
         val st = styleOf(g)
-        val label = st.substringBefore(" / ").trim()
-        val p = map.getOrPut(label.lowercase()) { PickStyle(label.lowercase(), label.uppercase(), ArrayList(), -1) }
+        val label = styleLabel(st)
+        val p = map.getOrPut(label) { PickStyle(label, label.uppercase(), ArrayList(), -1) }
         if (st !in p.libStyles) p.libStyles.add(st)
     }
     val pack = techno
     if (pack != null) {
         pack.genres.forEachIndexed { i, gn ->
-            val label = shortGenre(gn.name)
-            val p = map.getOrPut(label.lowercase()) { PickStyle(label.lowercase(), label.uppercase(), ArrayList(), -1) }
+            val label = styleLabel(shortGenre(gn.name))
+            val p = map.getOrPut(label) { PickStyle(label, label.uppercase(), ArrayList(), -1) }
             p.genre = i
         }
     }
@@ -302,7 +313,7 @@ fun SoundShelf(s: AppState, kind: String) {
     val drums = kind == "drumkit"
     val synth = s.synth.coerceIn(0, 3)
     val accent = if (drums) skin.primary else SYNTH_GHOST_COLORS[synth % 4]
-    val items = s.library.filter { it.kind == kind }
+    val items = s.library.filter { it.kind == kind }.sortedBy { it.name.substringAfter(" - ").lowercase() }
     if (!s.shelfOpen) {
         HwButton(if (drums) "MORE DRUM KITS (${items.size})" else "MORE SOUNDS: ${items.size + INSTRUMENT_NAMES.size - 1} PRESETS", Modifier.fillMaxWidth(), ledColor = accent, height = 42.dp) {
             s.shelfOpen = true; s.shelfMsg = ""
