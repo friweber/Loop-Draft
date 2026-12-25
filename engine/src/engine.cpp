@@ -453,10 +453,13 @@ void Engine::fireStep() {
       if (nt.step != step_ || suppressed(1 + s, nt.degree)) continue;
       int m[3];
       const int n = chordMidis(p, p.synths[s], nt.degree, m);
-      int64_t gate = std::llround(double(nt.len) * sl * 0.92);
+      // It ends where the step after it really begins, swing included, less a breath: a tenth of a step at most.
+      const int end = int(nt.step) + int(nt.len);
+      const double held = double(nt.len) + double(swingOffset(p.swing, end)) - double(swingOffset(p.swing, nt.step));
+      int64_t gate = std::llround((held - std::min(0.08 * held, 0.1)) * sl);
       // A note that a slide note follows directly is held right into it, so there is no gap to glide across.
       for (int j = 0; j < count; ++j)
-        if (int(pat.notes[j].step) == int(nt.step) + int(nt.len) && (pat.notes[j].flags & kNoteSlide)) gate = std::llround((double(nt.len) + 0.25) * sl);
+        if (int(pat.notes[j].step) == end && (pat.notes[j].flags & kNoteSlide)) gate = std::llround((held + 0.25) * sl);
       if (gate < 1) gate = 1;
       if (midiOut_[s])
         for (int i = 0; i < n && outCount_ < 512; ++i) out_[outCount_++] = OutEvent{renderDone_, int16_t(s), int16_t(m[i]), int16_t(nt.vel), int16_t((nt.flags & kNoteSlide) ? 1 : 0), int32_t(gate)};

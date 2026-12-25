@@ -319,6 +319,33 @@ static MidiFile parseMidi(const std::vector<uint8_t>& b) {
   return m;
 }
 
+// A note ends where the next step begins, swing included, less a tenth of a step at most. The MIDI file says the same.
+static void testNoteLengthsWithSwing() {
+  Project p = emptyProject();                      // 120 BPM: 6000 samples per step
+  p.swing = 0.5f;
+  SynthPattern& pat = p.scenes[0].synth[0];
+  pat.count = 0;
+  const int in[5][2] = {{0, 3}, {3, 1}, {4, 1}, {5, 3}, {8, 8}};                // step, length
+  for (const auto& n : in) addNote(pat, n[0], 0, n[1], 1);
+  Engine e(48000);
+  e.setProject(p); e.setMidiOut(0, true); e.play(0);
+  std::vector<float> l(200), r(200);
+  Engine::OutEvent ev[64];
+  std::vector<std::pair<long, long>> got;          // start and end, in samples
+  for (long at = 0; at < 96000; at += 200) {
+    e.render(l.data(), r.data(), 200);
+    for (int i = 0, n = e.takeEvents(ev, 64); i < n; ++i) if (ev[i].synth == 0) got.push_back({at + ev[i].frame, at + ev[i].frame + ev[i].gate});
+  }
+  const long want[5][2] = {{0, 21000 - 600}, {21000, 24000 - 240}, {24000, 33000 - 600}, {33000, 48000 - 600}, {48000, 96000 - 600}};
+  CHECK_EQ(got.size(), size_t(5));
+  for (size_t i = 0; i < 5 && i < got.size(); ++i) { CHECK_EQ(got[i].first, want[i][0]); CHECK(std::labs(got[i].second - want[i][1]) <= 1); }
+  const MidiFile m = parseMidi(buildMidi(p, false, 0));
+  std::vector<long> on, off;                       // 120 ticks per step, 50 samples each
+  for (auto& x : m.tracks[2]) { if ((x[1] & 0xF0) == 0x90) on.push_back(long(x[0]) * 50); else if ((x[1] & 0xF0) == 0x80) off.push_back(long(x[0]) * 50); }
+  CHECK(on.size() == 5 && off.size() == 5);
+  for (size_t i = 0; i < 5 && i < got.size() && i < on.size() && i < off.size(); ++i) { CHECK(std::labs(on[i] - got[i].first) <= 50); CHECK(std::labs(off[i] - got[i].second) <= 400); }
+}
+
 static void testMidiExport() {
   Project p = makeDemoProject(); p.bpm = 120;
   MidiFile m = parseMidi(buildMidi(p, false, 1));
@@ -2852,6 +2879,7 @@ int main(int argc, char** argv) {                // an argument: only the tests 
     {"scales and chords stay in key", testMusic},
     {"lock-free queue keeps order across threads", testQueue},
     {"steps and swing land on the exact sample", testTimingAndSwing},
+    {"notes end where the next step begins, also with swing", testNoteLengthsWithSwing},
     {"no drift over 8-bar loops at 122 BPM", testNoDriftOverEightBars},
     {"block size does not change the sound", testBlockSizeDoesNotChangeTheSound},
     {"renders are repeatable and stereo", testRendersAreRepeatable},
