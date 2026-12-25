@@ -1,0 +1,18 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Tubular Bells",
+  "style": "real mallets",
+  "comment": "A church tower in a studio. Long, solemn, a little scary.",
+  "engine": "studio",
+  "studio": "Tubular Bells",
+  "track": {
+    "level": 0.892,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.34,
+    "fx": []
+  }
+}

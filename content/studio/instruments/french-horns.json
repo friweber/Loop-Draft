@@ -1,0 +1,19 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "French Horns",
+  "style": "real brass",
+  "comment": "Warm and far away. For the theme of a film, or behind strings.",
+  "engine": "studio",
+  "studio": "French Horns",
+  "track": {
+    "level": 0.92,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.36,
+    "fx": []
+  },
+  "level": 0.839
+}

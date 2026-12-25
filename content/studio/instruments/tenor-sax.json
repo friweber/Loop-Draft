@@ -1,0 +1,18 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Tenor Sax",
+  "style": "real winds",
+  "comment": "Breathy with vibrato when it is soft, hoarse when it is pushed.",
+  "engine": "studio",
+  "studio": "Tenor Sax",
+  "track": {
+    "level": 0.853,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.04,
+    "reverb": 0.2,
+    "fx": []
+  }
+}

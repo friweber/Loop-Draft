@@ -3,6 +3,34 @@
   "about": "One example per style: four grooves of the library that belong together (A main, B variation, C break, D fill), and the order they make a tune in. Written by content/tools/make_styles.py.",
   "styles": [
     {
+      "name": "70s Rock",
+      "example": "Open Field 108",
+      "bpm": 108,
+      "key": "A dorian",
+      "about": "Half a million people and a wall of amplifiers: a riff in unison with the bass, an organ through a turning speaker, a fuzz solo.",
+      "grooves": [
+        "Open Field 108: The Riff",
+        "Open Field 108: Fuzz Solo",
+        "Open Field 108: Drum Circle",
+        "Open Field 108: Round the Kit"
+      ],
+      "chain": "ADBDCABD"
+    },
+    {
+      "name": "Acoustic / Folk",
+      "example": "Campfire 96",
+      "bpm": 96,
+      "key": "G major",
+      "about": "No plug needed: a picked and a strummed steel guitar, an upright bass, a harmonica, a wooden box for a drum.",
+      "grooves": [
+        "Campfire 96: Porch Picking",
+        "Campfire 96: Everybody Sings",
+        "Campfire 96: Just the Two of Them",
+        "Campfire 96: Box Fill"
+      ],
+      "chain": "ABDBCABBD"
+    },
+    {
       "name": "Afro House",
       "example": "Sun Drum 122",
       "bpm": 122,
@@ -29,6 +57,34 @@
         "Potsdam Sequencer 95: Berlin Quiet Heartbeat"
       ],
       "chain": "AAADBBBDCCCCBBBD"
+    },
+    {
+      "name": "Blues",
+      "example": "Midnight Freight 66",
+      "bpm": 66,
+      "key": "A minor",
+      "about": "Twelve bars, slow, with a shuffle: a harmonica through a small amp, a walking bass, guitar and piano in the gaps.",
+      "grooves": [
+        "Midnight Freight 66: Shuffle",
+        "Midnight Freight 66: Harp Solo",
+        "Midnight Freight 66: Stop Time",
+        "Midnight Freight 66: Last Call"
+      ],
+      "chain": "ABCBD"
+    },
+    {
+      "name": "Bossa Nova",
+      "example": "Evening Tide 68",
+      "bpm": 68,
+      "key": "D major",
+      "about": "A nylon guitar, a soft kick, the clave on the rim, a shaker, and a flute that takes its time.",
+      "grooves": [
+        "Evening Tide 68: Guitar and Shaker",
+        "Evening Tide 68: Flute over the Bay",
+        "Evening Tide 68: Tide Goes Out",
+        "Evening Tide 68: Rim Fill"
+      ],
+      "chain": "ABCBADBC"
     },
     {
       "name": "Breakcore / IDM",
@@ -101,6 +157,20 @@
       "chain": "AAADBBBDCCCCBBBD"
     },
     {
+      "name": "Film Score",
+      "example": "Last Frontier 90",
+      "bpm": 90,
+      "key": "D minor",
+      "about": "An orchestra on a hill: short strings that never stop, low brass, a theme for the horns, drums in a hall.",
+      "grooves": [
+        "Last Frontier 90: Strings on the Move",
+        "Last Frontier 90: The Theme",
+        "Last Frontier 90: Before the Storm",
+        "Last Frontier 90: Drum Rise"
+      ],
+      "chain": "AABCADBB"
+    },
+    {
       "name": "Hard Techno / Gabber",
       "example": "Iron Foundry 152",
       "bpm": 152,
@@ -113,6 +183,20 @@
         "Iron Foundry 152: Gabber Kick Rolls"
       ],
       "chain": "AAADBBBDCCCCBBBD"
+    },
+    {
+      "name": "Jazz Swing",
+      "example": "Smoky Cellar 80",
+      "bpm": 80,
+      "key": "A minor",
+      "about": "A quartet at one in the morning: a walking upright bass, a ride cymbal, piano, a muted trumpet; the guitar takes a solo.",
+      "grooves": [
+        "Smoky Cellar 80: Walking In",
+        "Smoky Cellar 80: The Tune",
+        "Smoky Cellar 80: Guitar Solo",
+        "Smoky Cellar 80: Trading Fours"
+      ],
+      "chain": "ABBCABBD"
     },
     {
       "name": "Jungle",
@@ -199,6 +283,20 @@
       "chain": "AAADBBBDCCCCBBBD"
     },
     {
+      "name": "Piano Ballad",
+      "example": "Long Road Home 72",
+      "bpm": 72,
+      "key": "D major",
+      "about": "A grand piano carries everything. Strings come in behind it, then a violin, then the drums open up.",
+      "grooves": [
+        "Long Road Home 72: Alone at the Piano",
+        "Long Road Home 72: Doors Open",
+        "Long Road Home 72: Strings Only",
+        "Long Road Home 72: Rise"
+      ],
+      "chain": "ACDBABDBC"
+    },
+    {
       "name": "Reggae / Dub",
       "example": "Kingston Tape 76",
       "bpm": 76,
@@ -225,6 +323,20 @@
         "Garage Door 124: Tom Fill"
       ],
       "chain": "ADBDCCBD"
+    },
+    {
+      "name": "Soul",
+      "example": "Corner Choir 104",
+      "bpm": 104,
+      "key": "Bb major",
+      "about": "A band in its Sunday suits: a singing bass, piano on every beat, a guitar on two and four, tambourine, and horns that answer.",
+      "grooves": [
+        "Corner Choir 104: Rhythm Section",
+        "Corner Choir 104: Horns Answer",
+        "Corner Choir 104: Claps and Voices",
+        "Corner Choir 104: Snare Fill"
+      ],
+      "chain": "ABDBCABBD"
     },
     {
       "name": "Synthwave",

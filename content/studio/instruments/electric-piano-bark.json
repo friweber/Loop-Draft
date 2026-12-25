@@ -1,0 +1,42 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Electric Piano - Bark",
+  "style": "real keys",
+  "comment": "Dug into, through a small tweed amp that is about to give up.",
+  "engine": "studio",
+  "studio": "Electric Piano",
+  "vector": {
+    "x": 0.8,
+    "y": 0.5
+  },
+  "track": {
+    "level": 0.76,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.08,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.4,
+        "rate": 0.3
+      },
+      {
+        "type": "amp",
+        "amount": 0.55,
+        "rate": 0.5,
+        "p3": 0.5,
+        "p4": 0.45
+      },
+      {
+        "type": "cab",
+        "amount": 0.5,
+        "rate": 0.6,
+        "voice": 1,
+        "p3": 0.213
+      }
+    ]
+  }
+}

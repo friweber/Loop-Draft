@@ -1,0 +1,537 @@
+{
+  "kind": "groove",
+  "format": 1,
+  "name": "Last Frontier 90: Drum Rise",
+  "style": "film score",
+  "comment": "From the style set \"Last Frontier 90\" (Film Score). Its four grooves: Strings on the Move, The Theme, Before the Storm, Drum Rise. Suggested order: A A B C A D B B.",
+  "bpm": 90,
+  "swing": 0.0,
+  "root": "D",
+  "scale": "minor",
+  "octave": 3,
+  "bars": 4,
+  "drums": {
+    "drumkit": {
+      "kit": "Lo-Fi Acoustic",
+      "hardness": 0.0,
+      "track": {
+        "level": 0.66,
+        "drive": 0.0,
+        "eqLow": 2.5,
+        "eqHigh": 0.0,
+        "delay": 0.0,
+        "reverb": 0.4,
+        "fx": [
+          {
+            "type": "compressor",
+            "amount": 0.5,
+            "rate": 0.3
+          }
+        ]
+      },
+      "pads": {
+        "kick": {
+          "sound": "Rock Tom Low",
+          "vol": 1.0,
+          "pan": 0.0,
+          "pitch": -6.0,
+          "choke": 0
+        },
+        "snare": {
+          "sound": "Rock Tom High",
+          "vol": 0.95,
+          "pan": -0.2,
+          "pitch": -3.0,
+          "choke": 0
+        },
+        "clap": {
+          "sound": "Fat Snare",
+          "vol": 0.7,
+          "pan": 0.0,
+          "pitch": 0.0,
+          "choke": 0
+        },
+        "ch": {
+          "sound": "Shaker",
+          "vol": 0.8,
+          "pan": -0.25,
+          "pitch": 0.0,
+          "choke": 0
+        },
+        "oh": {
+          "sound": "Jazz Crash",
+          "vol": 0.7,
+          "pan": 0.3,
+          "pitch": 0.0,
+          "choke": 0
+        },
+        "rim": {
+          "sound": "Side Stick",
+          "vol": 0.7,
+          "pan": 0.0,
+          "pitch": 0.0,
+          "choke": 0
+        },
+        "tom": {
+          "sound": "Rock Tom Low",
+          "vol": 0.95,
+          "pan": 0.2,
+          "pitch": -2.0,
+          "choke": 0
+        },
+        "perc": {
+          "sound": "China",
+          "vol": 0.5,
+          "pan": -0.3,
+          "pitch": -5.0,
+          "choke": 0
+        }
+      }
+    },
+    "steps": {
+      "kick": "x.......x.......|x.......x.......|x...x...x...x...|x.x.x.x.x.x.x.x.",
+      "tom": "....x.......x...|....x.......x...|..x...x...x...x.|.x.x.x.x.x.x.x.x",
+      "clap": "................|................|........x.x.x.x.|xxxxxxxxxxxxxxxx",
+      "ch": "x.x.x.x.x.x.x.x."
+    }
+  },
+  "synths": [
+    {
+      "track": "bass",
+      "instrument": {
+        "engine": "studio",
+        "studio": "Film Brass",
+        "track": {
+          "level": 0.46,
+          "drive": 0.0,
+          "eqLow": 1.0,
+          "eqHigh": 0.0,
+          "delay": 0.0,
+          "reverb": 0.36,
+          "fx": []
+        },
+        "level": 0.833
+      },
+      "notes": [
+        {
+          "step": 0,
+          "degree": 0,
+          "len": 15,
+          "accent": true
+        },
+        {
+          "step": 0,
+          "degree": 4,
+          "len": 15,
+          "accent": true
+        },
+        {
+          "step": 16,
+          "degree": -2,
+          "len": 15,
+          "accent": true
+        },
+        {
+          "step": 16,
+          "degree": 2,
+          "len": 15,
+          "accent": true
+        },
+        {
+          "step": 32,
+          "degree": 2,
+          "len": 15,
+          "accent": true
+        },
+        {
+          "step": 32,
+          "degree": 6,
+          "len": 15,
+          "accent": true
+        },
+        {
+          "step": 48,
+          "degree": -1,
+          "len": 15,
+          "accent": true
+        },
+        {
+          "step": 48,
+          "degree": 3,
+          "len": 15,
+          "accent": true
+        }
+      ]
+    },
+    {
+      "track": "lead",
+      "instrument": {
+        "engine": "studio",
+        "studio": "French Horns",
+        "track": {
+          "level": 0.552,
+          "drive": 0.0,
+          "eqLow": 0.0,
+          "eqHigh": 0.0,
+          "delay": 0.0,
+          "reverb": 0.36,
+          "fx": []
+        },
+        "level": 0.839
+      },
+      "notes": []
+    },
+    {
+      "track": "syn3",
+      "instrument": {
+        "engine": "studio",
+        "studio": "Short Strings",
+        "track": {
+          "level": 0.78,
+          "drive": 0.0,
+          "eqLow": 0.0,
+          "eqHigh": 0.0,
+          "delay": 0.0,
+          "reverb": 0.24,
+          "fx": [
+            {
+              "type": "compressor",
+              "amount": 0.35,
+              "rate": 0.3,
+              "p3": 0.389
+            }
+          ]
+        }
+      },
+      "notes": [
+        {
+          "step": 0,
+          "degree": 0,
+          "accent": true
+        },
+        {
+          "step": 0,
+          "degree": 7,
+          "accent": true
+        },
+        {
+          "step": 2,
+          "degree": 0
+        },
+        {
+          "step": 3,
+          "degree": 0
+        },
+        {
+          "step": 4,
+          "degree": 4,
+          "accent": true
+        },
+        {
+          "step": 6,
+          "degree": 0
+        },
+        {
+          "step": 7,
+          "degree": 0
+        },
+        {
+          "step": 8,
+          "degree": 2,
+          "accent": true
+        },
+        {
+          "step": 8,
+          "degree": 9,
+          "accent": true
+        },
+        {
+          "step": 10,
+          "degree": 0
+        },
+        {
+          "step": 11,
+          "degree": 0
+        },
+        {
+          "step": 12,
+          "degree": 4,
+          "accent": true
+        },
+        {
+          "step": 14,
+          "degree": 2
+        },
+        {
+          "step": 15,
+          "degree": 0
+        },
+        {
+          "step": 16,
+          "degree": -2,
+          "accent": true
+        },
+        {
+          "step": 16,
+          "degree": 5,
+          "accent": true
+        },
+        {
+          "step": 18,
+          "degree": -2
+        },
+        {
+          "step": 19,
+          "degree": -2
+        },
+        {
+          "step": 20,
+          "degree": 2,
+          "accent": true
+        },
+        {
+          "step": 22,
+          "degree": -2
+        },
+        {
+          "step": 23,
+          "degree": -2
+        },
+        {
+          "step": 24,
+          "degree": 0,
+          "accent": true
+        },
+        {
+          "step": 24,
+          "degree": 7,
+          "accent": true
+        },
+        {
+          "step": 26,
+          "degree": -2
+        },
+        {
+          "step": 27,
+          "degree": -2
+        },
+        {
+          "step": 28,
+          "degree": 2,
+          "accent": true
+        },
+        {
+          "step": 30,
+          "degree": 0
+        },
+        {
+          "step": 31,
+          "degree": -2
+        },
+        {
+          "step": 32,
+          "degree": 2,
+          "accent": true
+        },
+        {
+          "step": 32,
+          "degree": 9,
+          "accent": true
+        },
+        {
+          "step": 34,
+          "degree": 2
+        },
+        {
+          "step": 35,
+          "degree": 2
+        },
+        {
+          "step": 36,
+          "degree": 6,
+          "accent": true
+        },
+        {
+          "step": 38,
+          "degree": 2
+        },
+        {
+          "step": 39,
+          "degree": 2
+        },
+        {
+          "step": 40,
+          "degree": 4,
+          "accent": true
+        },
+        {
+          "step": 40,
+          "degree": 11,
+          "accent": true
+        },
+        {
+          "step": 42,
+          "degree": 2
+        },
+        {
+          "step": 43,
+          "degree": 2
+        },
+        {
+          "step": 44,
+          "degree": 6,
+          "accent": true
+        },
+        {
+          "step": 46,
+          "degree": 4
+        },
+        {
+          "step": 47,
+          "degree": 2
+        },
+        {
+          "step": 48,
+          "degree": -1,
+          "accent": true
+        },
+        {
+          "step": 48,
+          "degree": 6,
+          "accent": true
+        },
+        {
+          "step": 50,
+          "degree": -1
+        },
+        {
+          "step": 51,
+          "degree": -1
+        },
+        {
+          "step": 52,
+          "degree": 3,
+          "accent": true
+        },
+        {
+          "step": 54,
+          "degree": -1
+        },
+        {
+          "step": 55,
+          "degree": -1
+        },
+        {
+          "step": 56,
+          "degree": 1,
+          "accent": true
+        },
+        {
+          "step": 56,
+          "degree": 8,
+          "accent": true
+        },
+        {
+          "step": 58,
+          "degree": -1
+        },
+        {
+          "step": 59,
+          "degree": -1
+        },
+        {
+          "step": 60,
+          "degree": 3,
+          "accent": true
+        },
+        {
+          "step": 62,
+          "degree": 1
+        },
+        {
+          "step": 63,
+          "degree": -1
+        }
+      ]
+    },
+    {
+      "track": "syn4",
+      "instrument": {
+        "engine": "studio",
+        "studio": "String Section",
+        "track": {
+          "level": 0.386,
+          "drive": 0.0,
+          "eqLow": 0.0,
+          "eqHigh": 0.0,
+          "delay": 0.0,
+          "reverb": 0.3,
+          "fx": []
+        },
+        "level": 0.824
+      },
+      "notes": [
+        {
+          "step": 0,
+          "degree": 7,
+          "len": 16
+        },
+        {
+          "step": 0,
+          "degree": 9,
+          "len": 16
+        },
+        {
+          "step": 0,
+          "degree": 11,
+          "len": 16
+        },
+        {
+          "step": 16,
+          "degree": 7,
+          "len": 16
+        },
+        {
+          "step": 16,
+          "degree": 9,
+          "len": 16
+        },
+        {
+          "step": 16,
+          "degree": 12,
+          "len": 16
+        },
+        {
+          "step": 32,
+          "degree": 6,
+          "len": 16
+        },
+        {
+          "step": 32,
+          "degree": 9,
+          "len": 16
+        },
+        {
+          "step": 32,
+          "degree": 11,
+          "len": 16
+        },
+        {
+          "step": 48,
+          "degree": 6,
+          "len": 16
+        },
+        {
+          "step": 48,
+          "degree": 8,
+          "len": 16
+        },
+        {
+          "step": 48,
+          "degree": 10,
+          "len": 16
+        }
+      ]
+    }
+  ]
+}

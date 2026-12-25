@@ -1,0 +1,46 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Harmonica - Chicago",
+  "style": "real winds",
+  "comment": "Blown into a cheap microphone and a small amp turned up all the way.",
+  "engine": "studio",
+  "studio": "Harmonica",
+  "cutoff": 4200,
+  "track": {
+    "level": 0.7,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.1,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.4,
+        "rate": 0.3
+      },
+      {
+        "type": "amp",
+        "amount": 0.6,
+        "rate": 0.42,
+        "p3": 0.5,
+        "p4": 0.4
+      },
+      {
+        "type": "cab",
+        "amount": 0.4,
+        "rate": 0.45,
+        "voice": 2,
+        "p3": 0.319
+      },
+      {
+        "type": "tapeecho",
+        "amount": 0.3,
+        "rate": 0.2,
+        "p3": 0.2,
+        "mix": 0.22
+      }
+    ]
+  }
+}

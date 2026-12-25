@@ -1,0 +1,18 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Glockenspiel",
+  "style": "real mallets",
+  "comment": "Tiny steel bars, two octaves up. A touch of it is enough.",
+  "engine": "studio",
+  "studio": "Glockenspiel",
+  "track": {
+    "level": 0.611,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.26,
+    "fx": []
+  }
+}

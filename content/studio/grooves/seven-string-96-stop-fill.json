@@ -1,0 +1,484 @@
+{
+  "kind": "groove",
+  "format": 1,
+  "name": "Seven String 96: Stop Fill",
+  "style": "nu metal / hard rock",
+  "comment": "Played by real instruments. From the style set \"Seven String 96\" (Nu Metal). Its four grooves: Bounce Riff, Chorus Wall, Clean Verse, Stop Fill. Suggested order: A A A D B B B D C C C C B B B D.",
+  "bpm": 96,
+  "swing": 0.0,
+  "root": "D",
+  "scale": "minor",
+  "octave": 3,
+  "bars": 2,
+  "drums": {
+    "drumkit": {
+      "kit": "Lo-Fi Acoustic",
+      "hardness": 0.12,
+      "track": {
+        "level": 0.88,
+        "drive": 0.12,
+        "eqLow": 1.5,
+        "eqHigh": 2.0,
+        "delay": 0.0,
+        "reverb": 0.05,
+        "fx": [
+          {
+            "type": "compressor",
+            "amount": 0.6,
+            "rate": 0.3
+          },
+          {
+            "type": "punch",
+            "amount": 0.68,
+            "rate": 0.4
+          }
+        ]
+      },
+      "pads": {
+        "kick": {
+          "sound": "Rock Kick",
+          "vol": 1.0,
+          "pan": 0.0,
+          "pitch": 1.0,
+          "choke": 0,
+          "decay": 0.4
+        },
+        "snare": {
+          "sound": "Rock Snare",
+          "vol": 1.0,
+          "pan": 0.0,
+          "pitch": 1.0,
+          "choke": 0
+        },
+        "clap": {
+          "sound": "Fat Snare",
+          "vol": 0.8,
+          "pan": 0.0,
+          "pitch": 0.0,
+          "choke": 0
+        },
+        "ch": {
+          "sound": "Rock Hat Closed",
+          "vol": 0.76,
+          "pan": -0.3,
+          "pitch": 0.0,
+          "choke": 1
+        },
+        "oh": {
+          "sound": "Rock Hat Open",
+          "vol": 0.72,
+          "pan": -0.3,
+          "pitch": 0.0,
+          "choke": 1
+        },
+        "rim": {
+          "sound": "Side Stick",
+          "vol": 0.8,
+          "pan": 0.0,
+          "pitch": 0.0,
+          "choke": 0
+        },
+        "tom": {
+          "sound": "Rock Tom Low",
+          "vol": 0.95,
+          "pan": -0.2,
+          "pitch": -2.0,
+          "choke": 0
+        },
+        "perc": {
+          "sound": "China",
+          "vol": 0.6,
+          "pan": 0.35,
+          "pitch": 0.0,
+          "choke": 0
+        }
+      }
+    },
+    "steps": {
+      "kick": "x..x..x...x..x..|x..x..x.........",
+      "snare": "....X.......X...|....X...x.x.x.xx",
+      "ch": "x.x.x.x.x.x.x.x.|x.x.x.x.........",
+      "tom": "................|..........x.x.xx"
+    }
+  },
+  "synths": [
+    {
+      "track": "bass",
+      "instrument": {
+        "engine": "studio",
+        "studio": "Rock Bass",
+        "vector": {
+          "x": 0.85,
+          "y": 0.5
+        },
+        "track": {
+          "level": 0.78,
+          "drive": 0.0,
+          "eqLow": 2.0,
+          "eqHigh": 0.0,
+          "delay": 0.0,
+          "reverb": 0.0,
+          "fx": [
+            {
+              "type": "compressor",
+              "amount": 0.55,
+              "rate": 0.3
+            },
+            {
+              "type": "distortion",
+              "amount": 0.55,
+              "rate": 0.6,
+              "voice": 2,
+              "p3": 0.45,
+              "p4": 0.45,
+              "mix": 0.6,
+              "keepSub": true
+            },
+            {
+              "type": "cab",
+              "amount": 0.65,
+              "rate": 0.5,
+              "voice": 3,
+              "p3": 0.625
+            }
+          ]
+        },
+        "octave": -2
+      },
+      "notes": [
+        {
+          "step": 0,
+          "degree": 0,
+          "len": 2,
+          "accent": true
+        },
+        {
+          "step": 3,
+          "degree": 0,
+          "len": 2
+        },
+        {
+          "step": 6,
+          "degree": 0,
+          "len": 2
+        },
+        {
+          "step": 8,
+          "degree": 3,
+          "len": 2,
+          "accent": true
+        },
+        {
+          "step": 10,
+          "degree": 0
+        },
+        {
+          "step": 13,
+          "degree": 0
+        },
+        {
+          "step": 14,
+          "degree": 2,
+          "len": 2
+        },
+        {
+          "step": 16,
+          "degree": 0,
+          "len": 2,
+          "accent": true
+        },
+        {
+          "step": 19,
+          "degree": 0,
+          "len": 2
+        },
+        {
+          "step": 22,
+          "degree": 0,
+          "len": 2
+        },
+        {
+          "step": 24,
+          "degree": 0,
+          "len": 8
+        }
+      ]
+    },
+    {
+      "track": "lead",
+      "instrument": {
+        "engine": "studio",
+        "studio": "Electric Guitar",
+        "vector": {
+          "x": 0.8,
+          "y": 0.5
+        },
+        "lfo": {
+          "target": "pitch",
+          "rate": 5.4,
+          "depth": 0.16
+        },
+        "slideTime": 0.09,
+        "release": 0.1,
+        "track": {
+          "level": 0.7,
+          "drive": 0.0,
+          "eqLow": 0.0,
+          "eqHigh": 0.0,
+          "delay": 0.0,
+          "reverb": 0.1,
+          "fx": [
+            {
+              "type": "fuzz",
+              "amount": 0.62,
+              "rate": 0.52,
+              "p3": 0.5,
+              "p4": 0.5
+            },
+            {
+              "type": "amp",
+              "amount": 0.6,
+              "rate": 0.52,
+              "voice": 3,
+              "p3": 0.5,
+              "p4": 0.5
+            },
+            {
+              "type": "cab",
+              "amount": 0.6,
+              "rate": 0.52,
+              "p3": 0.406
+            },
+            {
+              "type": "tapeecho",
+              "amount": 0.32,
+              "rate": 0.42,
+              "p3": 0.35,
+              "mix": 0.25
+            }
+          ]
+        },
+        "octave": 0
+      },
+      "notes": []
+    },
+    {
+      "track": "syn3",
+      "instrument": {
+        "engine": "studio",
+        "studio": "Electric Guitar",
+        "vector": {
+          "x": 0.8,
+          "y": 1.0
+        },
+        "track": {
+          "level": 0.68,
+          "drive": 0.0,
+          "eqLow": 1.0,
+          "eqHigh": 0.0,
+          "delay": 0.0,
+          "reverb": 0.04,
+          "fx": [
+            {
+              "type": "gate",
+              "amount": 0.3,
+              "rate": 0.45,
+              "voice": 1
+            },
+            {
+              "type": "overdrive",
+              "amount": 0.3,
+              "rate": 0.6,
+              "voice": 1,
+              "p3": 0.6,
+              "p4": 0.35
+            },
+            {
+              "type": "amp2",
+              "amount": 0.68,
+              "rate": 0.55,
+              "voice": 1,
+              "p3": 0.522,
+              "p4": 0.55
+            },
+            {
+              "type": "cab",
+              "amount": 0.7,
+              "rate": 0.48,
+              "p3": 0.75,
+              "p4": 0.55
+            }
+          ]
+        },
+        "octave": -1
+      },
+      "notes": [
+        {
+          "step": 0,
+          "degree": 0,
+          "len": 2,
+          "accent": true
+        },
+        {
+          "step": 0,
+          "degree": 4,
+          "len": 2,
+          "accent": true
+        },
+        {
+          "step": 3,
+          "degree": 0,
+          "len": 2
+        },
+        {
+          "step": 3,
+          "degree": 4,
+          "len": 2
+        },
+        {
+          "step": 6,
+          "degree": 0,
+          "len": 2
+        },
+        {
+          "step": 6,
+          "degree": 4,
+          "len": 2
+        },
+        {
+          "step": 8,
+          "degree": 3,
+          "len": 2,
+          "accent": true
+        },
+        {
+          "step": 8,
+          "degree": 7,
+          "len": 2,
+          "accent": true
+        },
+        {
+          "step": 10,
+          "degree": 0
+        },
+        {
+          "step": 10,
+          "degree": 4
+        },
+        {
+          "step": 13,
+          "degree": 0
+        },
+        {
+          "step": 13,
+          "degree": 4
+        },
+        {
+          "step": 14,
+          "degree": 2,
+          "len": 2
+        },
+        {
+          "step": 14,
+          "degree": 6,
+          "len": 2
+        },
+        {
+          "step": 16,
+          "degree": 0,
+          "len": 2,
+          "accent": true
+        },
+        {
+          "step": 16,
+          "degree": 4,
+          "len": 2,
+          "accent": true
+        },
+        {
+          "step": 19,
+          "degree": 0,
+          "len": 2
+        },
+        {
+          "step": 19,
+          "degree": 4,
+          "len": 2
+        },
+        {
+          "step": 22,
+          "degree": 0,
+          "len": 2
+        },
+        {
+          "step": 22,
+          "degree": 4,
+          "len": 2
+        },
+        {
+          "step": 24,
+          "degree": 0,
+          "len": 8
+        },
+        {
+          "step": 24,
+          "degree": 4,
+          "len": 8
+        }
+      ]
+    },
+    {
+      "track": "syn4",
+      "instrument": {
+        "engine": "studio",
+        "studio": "Electric Guitar",
+        "vector": {
+          "x": 0.5,
+          "y": 0.75
+        },
+        "track": {
+          "level": 0.76,
+          "drive": 0.0,
+          "eqLow": 0.0,
+          "eqHigh": 0.0,
+          "delay": 0.0,
+          "reverb": 0.18,
+          "fx": [
+            {
+              "type": "compressor",
+              "amount": 0.5,
+              "rate": 0.3
+            },
+            {
+              "type": "amp2",
+              "amount": 0.2,
+              "rate": 0.62,
+              "voice": 2,
+              "p3": 0.656,
+              "p4": 0.5
+            },
+            {
+              "type": "chorus",
+              "amount": 0.45,
+              "rate": 0.25,
+              "voice": 2,
+              "p3": 0.5,
+              "p4": 0.6
+            },
+            {
+              "type": "delay",
+              "amount": 0.3,
+              "rate": 0.45,
+              "voice": 1,
+              "p3": 0.35,
+              "mix": 0.25,
+              "sync": true
+            }
+          ]
+        },
+        "octave": 0
+      },
+      "notes": []
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Electric Guitar - Fuzz Lead",
+  "style": "real guitars",
+  "comment": "1969: a fuzz into a loud stack and a tape echo, with a finger that shakes the string. Bend with slide notes.",
+  "engine": "studio",
+  "studio": "Electric Guitar",
+  "vector": {
+    "x": 0.8,
+    "y": 0.5
+  },
+  "lfo": {
+    "target": "pitch",
+    "rate": 5.4,
+    "depth": 0.16
+  },
+  "slideTime": 0.09,
+  "release": 0.1,
+  "track": {
+    "level": 0.7,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.1,
+    "fx": [
+      {
+        "type": "fuzz",
+        "amount": 0.62,
+        "rate": 0.52,
+        "p3": 0.5,
+        "p4": 0.5
+      },
+      {
+        "type": "amp",
+        "amount": 0.6,
+        "rate": 0.52,
+        "voice": 3,
+        "p3": 0.5,
+        "p4": 0.5
+      },
+      {
+        "type": "cab",
+        "amount": 0.6,
+        "rate": 0.52,
+        "p3": 0.427
+      },
+      {
+        "type": "tapeecho",
+        "amount": 0.32,
+        "rate": 0.42,
+        "p3": 0.35,
+        "mix": 0.25
+      }
+    ]
+  }
+}

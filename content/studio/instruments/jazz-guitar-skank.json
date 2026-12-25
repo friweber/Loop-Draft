@@ -1,0 +1,49 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Jazz Guitar - Skank",
+  "style": "real guitars",
+  "comment": "Cut off at once. Every note plays a chord of the scale: the off-beat chop of reggae and ska.",
+  "engine": "studio",
+  "studio": "Jazz Guitar",
+  "decay": 0.16,
+  "sustain": 0.0,
+  "release": 0.04,
+  "chord": true,
+  "track": {
+    "level": 0.78,
+    "drive": 0.0,
+    "eqLow": -3.0,
+    "eqHigh": 2.0,
+    "delay": 0.0,
+    "reverb": 0.16,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.4,
+        "rate": 0.3
+      },
+      {
+        "type": "amp",
+        "amount": 0.26,
+        "rate": 0.6,
+        "voice": 1,
+        "p3": 0.546,
+        "p4": 0.5
+      },
+      {
+        "type": "cab",
+        "amount": 0.45,
+        "rate": 0.62,
+        "voice": 1,
+        "p3": 1.0
+      },
+      {
+        "type": "reverb",
+        "amount": 0.3,
+        "rate": 0.4,
+        "mix": 0.2
+      }
+    ]
+  }
+}

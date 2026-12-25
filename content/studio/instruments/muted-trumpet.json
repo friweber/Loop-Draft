@@ -1,0 +1,18 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Muted Trumpet",
+  "style": "real brass",
+  "comment": "A metal mute in the bell: small, close, after midnight.",
+  "engine": "studio",
+  "studio": "Muted Trumpet",
+  "track": {
+    "level": 0.885,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.24,
+    "fx": []
+  }
+}

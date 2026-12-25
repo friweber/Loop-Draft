@@ -1,0 +1,19 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Marimba",
+  "style": "real mallets",
+  "comment": "Rosewood and soft mallets. For patterns that go round and round.",
+  "engine": "studio",
+  "studio": "Marimba",
+  "track": {
+    "level": 0.92,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.16,
+    "fx": []
+  },
+  "level": 0.91
+}

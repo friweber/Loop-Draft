@@ -1,0 +1,40 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Electric Piano - Suitcase",
+  "style": "real keys",
+  "comment": "With the slow phaser and the pulsing tremolo of neo soul.",
+  "engine": "studio",
+  "studio": "Electric Piano",
+  "track": {
+    "level": 0.78,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.16,
+    "fx": [
+      {
+        "type": "phaser",
+        "amount": 0.35,
+        "rate": 0.18,
+        "voice": 1,
+        "p3": 0.35,
+        "p4": 0.45
+      },
+      {
+        "type": "tremolo",
+        "amount": 0.35,
+        "rate": 0.45,
+        "voice": 1,
+        "p4": 0.8
+      },
+      {
+        "type": "compressor",
+        "amount": 0.3,
+        "rate": 0.3,
+        "p3": 0.791
+      }
+    ]
+  }
+}

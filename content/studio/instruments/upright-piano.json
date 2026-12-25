@@ -1,0 +1,19 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Upright Piano",
+  "style": "real keys",
+  "comment": "An old upright in a living room: shorter, woodier, a little out of its prime.",
+  "engine": "studio",
+  "studio": "Upright Piano",
+  "track": {
+    "level": 0.92,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.1,
+    "fx": []
+  },
+  "level": 0.822
+}

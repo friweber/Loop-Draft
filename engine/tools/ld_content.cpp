@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstring>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <memory>
 #include <sstream>
@@ -13,6 +14,7 @@
 #include "loopdraft/content.h"
 #include "loopdraft/engine.h"
 #include "loopdraft/session.h"
+#include "loopdraft/studio.h"
 
 static bool readFile(const char* path, std::string& out) {
   std::ifstream f(path, std::ios::binary);
@@ -25,6 +27,8 @@ static bool readFile(const char* path, std::string& out) {
 
 int main(int argc, char** argv) {
   const std::string cmd = argc > 1 ? argv[1] : "";
+  const char* packs = std::getenv("LD_STUDIO_DIR");   // the real instruments and drums: from the source tree, or from there
+  ld::setStudioFolder(packs ? packs : LD_STUDIO);
   if (cmd == "check" && argc > 2) {
     int bad = 0;
     for (int i = 2; i < argc; ++i) {

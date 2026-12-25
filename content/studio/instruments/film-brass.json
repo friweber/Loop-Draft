@@ -1,0 +1,19 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Film Brass",
+  "style": "real brass",
+  "comment": "Trombones, horns, tuba, trumpets on top. Low and slow. Accents are enormous.",
+  "engine": "studio",
+  "studio": "Film Brass",
+  "track": {
+    "level": 0.92,
+    "drive": 0.0,
+    "eqLow": 1.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.36,
+    "fx": []
+  },
+  "level": 0.833
+}

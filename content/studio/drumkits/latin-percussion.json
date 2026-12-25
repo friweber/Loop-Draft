@@ -1,0 +1,82 @@
+{
+  "kind": "drumkit",
+  "format": 1,
+  "name": "Latin Percussion",
+  "style": "real drums",
+  "comment": "Hands and sticks: congas, bongos, cowbell, claves, shaker and guiro.",
+  "kit": "Lo-Fi Acoustic",
+  "hardness": 0.0,
+  "track": {
+    "level": 0.88,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.12,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.35,
+        "rate": 0.3
+      }
+    ]
+  },
+  "pads": {
+    "kick": {
+      "sound": "Conga Low",
+      "vol": 1.0,
+      "pan": -0.15,
+      "pitch": 0.0,
+      "choke": 0
+    },
+    "snare": {
+      "sound": "Conga High",
+      "vol": 0.95,
+      "pan": 0.1,
+      "pitch": 0.0,
+      "choke": 0
+    },
+    "clap": {
+      "sound": "Bongo High",
+      "vol": 0.85,
+      "pan": 0.3,
+      "pitch": 0.0,
+      "choke": 0
+    },
+    "ch": {
+      "sound": "Shaker",
+      "vol": 0.9,
+      "pan": -0.3,
+      "pitch": 0.0,
+      "choke": 0
+    },
+    "oh": {
+      "sound": "Guiro",
+      "vol": 0.8,
+      "pan": 0.25,
+      "pitch": 0.0,
+      "choke": 0
+    },
+    "rim": {
+      "sound": "Claves",
+      "vol": 0.8,
+      "pan": 0.2,
+      "pitch": 0.0,
+      "choke": 0
+    },
+    "tom": {
+      "sound": "Bongo Low",
+      "vol": 0.85,
+      "pan": 0.3,
+      "pitch": 0.0,
+      "choke": 0
+    },
+    "perc": {
+      "sound": "Cowbell",
+      "vol": 0.7,
+      "pan": -0.2,
+      "pitch": 0.0,
+      "choke": 0
+    }
+  }
+}

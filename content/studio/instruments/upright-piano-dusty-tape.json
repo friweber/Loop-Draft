@@ -1,0 +1,34 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Upright Piano - Dusty Tape",
+  "style": "real keys",
+  "comment": "The upright on a worn cassette. For lo-fi chords.",
+  "engine": "studio",
+  "studio": "Upright Piano",
+  "cutoff": 3800,
+  "warmth": 0.7,
+  "track": {
+    "level": 0.8,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": -2.5,
+    "delay": 0.0,
+    "reverb": 0.14,
+    "fx": [
+      {
+        "type": "lofi",
+        "amount": 0.3,
+        "rate": 0.45,
+        "p3": 0.25,
+        "p4": 0.25
+      },
+      {
+        "type": "compressor",
+        "amount": 0.4,
+        "rate": 0.3,
+        "p3": 0.312
+      }
+    ]
+  }
+}

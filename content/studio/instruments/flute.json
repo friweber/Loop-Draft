@@ -1,0 +1,18 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Flute",
+  "style": "real winds",
+  "comment": "Air and silver. For bossa, soul and slow intros.",
+  "engine": "studio",
+  "studio": "Flute",
+  "track": {
+    "level": 0.813,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.24,
+    "fx": []
+  }
+}

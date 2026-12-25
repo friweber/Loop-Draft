@@ -1,0 +1,19 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Grand Piano",
+  "style": "real keys",
+  "comment": "A concert grand, recorded close. Accents play the hard strings.",
+  "engine": "studio",
+  "studio": "Grand Piano",
+  "track": {
+    "level": 0.92,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.14,
+    "fx": []
+  },
+  "level": 0.94
+}

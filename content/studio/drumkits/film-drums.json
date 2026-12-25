@@ -1,0 +1,82 @@
+{
+  "kind": "drumkit",
+  "format": 1,
+  "name": "Film Drums",
+  "style": "real drums",
+  "comment": "Low toms tuned down in a hall, a side drum, cymbals that wash. For slow, large things.",
+  "kit": "Lo-Fi Acoustic",
+  "hardness": 0.0,
+  "track": {
+    "level": 0.88,
+    "drive": 0.0,
+    "eqLow": 2.5,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.4,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.5,
+        "rate": 0.3
+      }
+    ]
+  },
+  "pads": {
+    "kick": {
+      "sound": "Rock Tom Low",
+      "vol": 1.0,
+      "pan": 0.0,
+      "pitch": -6.0,
+      "choke": 0
+    },
+    "snare": {
+      "sound": "Rock Tom High",
+      "vol": 0.95,
+      "pan": -0.2,
+      "pitch": -3.0,
+      "choke": 0
+    },
+    "clap": {
+      "sound": "Fat Snare",
+      "vol": 0.7,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "choke": 0
+    },
+    "ch": {
+      "sound": "Shaker",
+      "vol": 0.8,
+      "pan": -0.25,
+      "pitch": 0.0,
+      "choke": 0
+    },
+    "oh": {
+      "sound": "Jazz Crash",
+      "vol": 0.7,
+      "pan": 0.3,
+      "pitch": 0.0,
+      "choke": 0
+    },
+    "rim": {
+      "sound": "Side Stick",
+      "vol": 0.7,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "choke": 0
+    },
+    "tom": {
+      "sound": "Rock Tom Low",
+      "vol": 0.95,
+      "pan": 0.2,
+      "pitch": -2.0,
+      "choke": 0
+    },
+    "perc": {
+      "sound": "China",
+      "vol": 0.5,
+      "pan": -0.3,
+      "pitch": -5.0,
+      "choke": 0
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Grand Piano - Pop",
+  "style": "real keys",
+  "comment": "Played hard, bright and pressed: a piano that stays in front of a band.",
+  "engine": "studio",
+  "studio": "Grand Piano",
+  "vector": {
+    "x": 0.85,
+    "y": 0.6
+  },
+  "track": {
+    "level": 0.8,
+    "drive": 0.0,
+    "eqLow": -1.5,
+    "eqHigh": 2.0,
+    "delay": 0.0,
+    "reverb": 0.1,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.5,
+        "rate": 0.35,
+        "p3": 0.455
+      }
+    ]
+  }
+}

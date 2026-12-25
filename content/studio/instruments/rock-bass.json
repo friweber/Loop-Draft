@@ -1,0 +1,44 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Rock Bass",
+  "style": "real basses",
+  "comment": "Round-wound strings through a valve amp and a tall cabinet. Drives a band.",
+  "engine": "studio",
+  "studio": "Rock Bass",
+  "vector": {
+    "x": 0.65,
+    "y": 0.5
+  },
+  "track": {
+    "level": 0.8,
+    "drive": 0.0,
+    "eqLow": 1.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.0,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.5,
+        "rate": 0.3
+      },
+      {
+        "type": "amp2",
+        "amount": 0.42,
+        "rate": 0.5,
+        "voice": 3,
+        "p3": 0.5,
+        "p4": 0.45
+      },
+      {
+        "type": "cab",
+        "amount": 0.6,
+        "rate": 0.55,
+        "voice": 3,
+        "p3": 0.557,
+        "p4": 0.5
+      }
+    ]
+  }
+}

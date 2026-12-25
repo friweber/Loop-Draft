@@ -1,0 +1,45 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Electric Guitar",
+  "style": "real guitars",
+  "comment": "Clean, through a chiming valve amp with a little spring reverb.",
+  "engine": "studio",
+  "studio": "Electric Guitar",
+  "track": {
+    "level": 0.76,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.08,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.4,
+        "rate": 0.3
+      },
+      {
+        "type": "amp",
+        "amount": 0.3,
+        "rate": 0.6,
+        "voice": 2,
+        "p3": 0.5,
+        "p4": 0.5
+      },
+      {
+        "type": "cab",
+        "amount": 0.5,
+        "rate": 0.6,
+        "voice": 1,
+        "p3": 0.348
+      },
+      {
+        "type": "reverb",
+        "amount": 0.3,
+        "rate": 0.45,
+        "mix": 0.2
+      }
+    ]
+  }
+}

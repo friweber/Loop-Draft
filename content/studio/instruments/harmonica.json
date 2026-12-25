@@ -1,0 +1,18 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Harmonica",
+  "style": "real winds",
+  "comment": "Out on the porch.",
+  "engine": "studio",
+  "studio": "Harmonica",
+  "track": {
+    "level": 0.841,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.16,
+    "fx": []
+  }
+}

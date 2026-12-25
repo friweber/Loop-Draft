@@ -1,0 +1,34 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "String Section - Slow Pad",
+  "style": "real strings",
+  "comment": "Strings that swell in and out: a bed for a break.",
+  "engine": "studio",
+  "studio": "String Section",
+  "vector": {
+    "x": 0.3,
+    "y": 0.65
+  },
+  "attack": 0.55,
+  "release": 1.4,
+  "cutoff": 5200,
+  "track": {
+    "level": 0.92,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": -1.0,
+    "delay": 0.0,
+    "reverb": 0.42,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.2,
+        "rate": 0.3,
+        "voice": 2,
+        "p3": 0.529
+      }
+    ]
+  },
+  "level": 1.0
+}

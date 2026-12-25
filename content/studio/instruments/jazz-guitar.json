@@ -1,0 +1,41 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Jazz Guitar",
+  "style": "real guitars",
+  "comment": "An archtop through a clean transistor amp: round, with all the edges off.",
+  "engine": "studio",
+  "studio": "Jazz Guitar",
+  "cutoff": 5200,
+  "warmth": 0.6,
+  "track": {
+    "level": 0.8,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.14,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.3,
+        "rate": 0.3
+      },
+      {
+        "type": "amp2",
+        "amount": 0.2,
+        "rate": 0.42,
+        "voice": 2,
+        "p3": 0.5,
+        "p4": 0.3
+      },
+      {
+        "type": "cab",
+        "amount": 0.45,
+        "rate": 0.42,
+        "voice": 1,
+        "p3": 0.563
+      }
+    ]
+  }
+}

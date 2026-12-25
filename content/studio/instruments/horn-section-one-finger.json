@@ -1,0 +1,26 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Horn Section - One Finger",
+  "style": "real brass",
+  "comment": "Every note plays a chord of the scale: a soul band on one finger.",
+  "engine": "studio",
+  "studio": "Horn Section",
+  "chord": true,
+  "track": {
+    "level": 0.76,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 1.0,
+    "delay": 0.0,
+    "reverb": 0.12,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.45,
+        "rate": 0.35,
+        "p3": 0.552
+      }
+    ]
+  }
+}

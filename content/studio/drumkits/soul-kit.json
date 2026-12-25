@@ -1,0 +1,85 @@
+{
+  "kind": "drumkit",
+  "format": 1,
+  "name": "Soul Kit",
+  "style": "real drums",
+  "comment": "A dry, warm kit for soul, funk and disco, with a real tambourine and real claps.",
+  "kit": "Lo-Fi Acoustic",
+  "hardness": 0.0,
+  "track": {
+    "level": 0.86,
+    "drive": 0.0,
+    "eqLow": 1.5,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.07,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.5,
+        "rate": 0.3
+      }
+    ]
+  },
+  "pads": {
+    "kick": {
+      "sound": "Jazz Kick",
+      "vol": 1.0,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "choke": 0,
+      "decay": 0.5
+    },
+    "snare": {
+      "sound": "Fat Snare",
+      "vol": 0.95,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "choke": 0,
+      "decay": 0.6
+    },
+    "clap": {
+      "sound": "Hand Claps",
+      "vol": 0.85,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "choke": 0
+    },
+    "ch": {
+      "sound": "Rock Hat Closed",
+      "vol": 0.8,
+      "pan": -0.2,
+      "pitch": 0.0,
+      "choke": 1
+    },
+    "oh": {
+      "sound": "Rock Hat Open",
+      "vol": 0.66,
+      "pan": -0.2,
+      "pitch": 0.0,
+      "choke": 1,
+      "decay": 0.6
+    },
+    "rim": {
+      "sound": "Side Stick",
+      "vol": 0.85,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "choke": 0
+    },
+    "tom": {
+      "sound": "Conga High",
+      "vol": 0.85,
+      "pan": 0.25,
+      "pitch": 0.0,
+      "choke": 0
+    },
+    "perc": {
+      "sound": "Tambourine",
+      "vol": 0.75,
+      "pan": 0.3,
+      "pitch": 0.0,
+      "choke": 0
+    }
+  }
+}

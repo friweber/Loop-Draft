@@ -1,0 +1,688 @@
+{
+  "kind": "groove",
+  "format": 1,
+  "name": "Corner Choir 104: Rhythm Section",
+  "style": "soul / funk",
+  "comment": "From the style set \"Corner Choir 104\" (Soul). Its four grooves: Rhythm Section, Horns Answer, Claps and Voices, Snare Fill. Suggested order: A B D B C A B B D.",
+  "bpm": 104,
+  "swing": 0.1,
+  "root": "Bb",
+  "scale": "major",
+  "octave": 3,
+  "bars": 4,
+  "drums": {
+    "drumkit": {
+      "kit": "Lo-Fi Acoustic",
+      "hardness": 0.0,
+      "track": {
+        "level": 0.86,
+        "drive": 0.0,
+        "eqLow": 1.5,
+        "eqHigh": 0.0,
+        "delay": 0.0,
+        "reverb": 0.07,
+        "fx": [
+          {
+            "type": "compressor",
+            "amount": 0.5,
+            "rate": 0.3
+          }
+        ]
+      },
+      "pads": {
+        "kick": {
+          "sound": "Jazz Kick",
+          "vol": 1.0,
+          "pan": 0.0,
+          "pitch": 0.0,
+          "choke": 0,
+          "decay": 0.5
+        },
+        "snare": {
+          "sound": "Fat Snare",
+          "vol": 0.95,
+          "pan": 0.0,
+          "pitch": 0.0,
+          "choke": 0,
+          "decay": 0.6
+        },
+        "clap": {
+          "sound": "Hand Claps",
+          "vol": 0.85,
+          "pan": 0.0,
+          "pitch": 0.0,
+          "choke": 0
+        },
+        "ch": {
+          "sound": "Rock Hat Closed",
+          "vol": 0.8,
+          "pan": -0.2,
+          "pitch": 0.0,
+          "choke": 1
+        },
+        "oh": {
+          "sound": "Rock Hat Open",
+          "vol": 0.66,
+          "pan": -0.2,
+          "pitch": 0.0,
+          "choke": 1,
+          "decay": 0.6
+        },
+        "rim": {
+          "sound": "Side Stick",
+          "vol": 0.85,
+          "pan": 0.0,
+          "pitch": 0.0,
+          "choke": 0
+        },
+        "tom": {
+          "sound": "Conga High",
+          "vol": 0.85,
+          "pan": 0.25,
+          "pitch": 0.0,
+          "choke": 0
+        },
+        "perc": {
+          "sound": "Tambourine",
+          "vol": 0.75,
+          "pan": 0.3,
+          "pitch": 0.0,
+          "choke": 0
+        }
+      }
+    },
+    "steps": {
+      "kick": "x.....x.x..x....",
+      "snare": "....X.......X...",
+      "ch": "x.x.x.x.x.x.x.x.",
+      "perc": "x.x.X.x.x.x.X.x."
+    }
+  },
+  "synths": [
+    {
+      "track": "bass",
+      "instrument": {
+        "engine": "studio",
+        "studio": "Finger Bass",
+        "cutoff": 1100,
+        "warmth": 0.72,
+        "track": {
+          "level": 0.84,
+          "drive": 0.0,
+          "eqLow": 2.5,
+          "eqHigh": -3.0,
+          "delay": 0.0,
+          "reverb": 0.0,
+          "fx": [
+            {
+              "type": "compressor",
+              "amount": 0.6,
+              "rate": 0.3,
+              "voice": 2
+            },
+            {
+              "type": "amp2",
+              "amount": 0.25,
+              "rate": 0.35,
+              "voice": 3,
+              "p3": 0.418,
+              "p4": 0.35
+            }
+          ]
+        },
+        "octave": -2
+      },
+      "notes": [
+        {
+          "step": 0,
+          "degree": 0,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 3,
+          "degree": 0
+        },
+        {
+          "step": 6,
+          "degree": 4,
+          "len": 2
+        },
+        {
+          "step": 8,
+          "degree": 5,
+          "len": 2,
+          "accent": true
+        },
+        {
+          "step": 10,
+          "degree": 4,
+          "len": 2
+        },
+        {
+          "step": 12,
+          "degree": 2,
+          "len": 2
+        },
+        {
+          "step": 14,
+          "degree": -1,
+          "len": 2
+        },
+        {
+          "step": 16,
+          "degree": -2,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 19,
+          "degree": -2
+        },
+        {
+          "step": 22,
+          "degree": 2,
+          "len": 2
+        },
+        {
+          "step": 24,
+          "degree": 3,
+          "len": 2,
+          "accent": true
+        },
+        {
+          "step": 26,
+          "degree": 2,
+          "len": 2
+        },
+        {
+          "step": 28,
+          "degree": 0,
+          "len": 2
+        },
+        {
+          "step": 30,
+          "degree": -3,
+          "len": 2
+        },
+        {
+          "step": 32,
+          "degree": 1,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 35,
+          "degree": 1
+        },
+        {
+          "step": 38,
+          "degree": 5,
+          "len": 2
+        },
+        {
+          "step": 40,
+          "degree": 6,
+          "len": 2,
+          "accent": true
+        },
+        {
+          "step": 42,
+          "degree": 5,
+          "len": 2
+        },
+        {
+          "step": 44,
+          "degree": 3,
+          "len": 2
+        },
+        {
+          "step": 46,
+          "degree": 0,
+          "len": 2
+        },
+        {
+          "step": 48,
+          "degree": -3,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 51,
+          "degree": -3
+        },
+        {
+          "step": 54,
+          "degree": 1,
+          "len": 2
+        },
+        {
+          "step": 56,
+          "degree": 2,
+          "len": 2,
+          "accent": true
+        },
+        {
+          "step": 58,
+          "degree": 1,
+          "len": 2
+        },
+        {
+          "step": 60,
+          "degree": -1,
+          "len": 2
+        },
+        {
+          "step": 62,
+          "degree": -4,
+          "len": 2
+        }
+      ]
+    },
+    {
+      "track": "lead",
+      "instrument": {
+        "engine": "studio",
+        "studio": "Horn Section",
+        "track": {
+          "level": 0.76,
+          "drive": 0.0,
+          "eqLow": 0.0,
+          "eqHigh": 1.0,
+          "delay": 0.0,
+          "reverb": 0.12,
+          "fx": [
+            {
+              "type": "compressor",
+              "amount": 0.45,
+              "rate": 0.35,
+              "p3": 0.257
+            }
+          ]
+        },
+        "octave": 0
+      },
+      "notes": []
+    },
+    {
+      "track": "syn3",
+      "instrument": {
+        "engine": "studio",
+        "studio": "Upright Piano",
+        "track": {
+          "level": 0.46,
+          "drive": 0.0,
+          "eqLow": 0.0,
+          "eqHigh": 0.0,
+          "delay": 0.0,
+          "reverb": 0.1,
+          "fx": []
+        },
+        "level": 0.822
+      },
+      "notes": [
+        {
+          "step": 0,
+          "degree": 0,
+          "len": 3
+        },
+        {
+          "step": 0,
+          "degree": 2,
+          "len": 3
+        },
+        {
+          "step": 0,
+          "degree": 4,
+          "len": 3
+        },
+        {
+          "step": 4,
+          "degree": 0,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 4,
+          "degree": 2,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 4,
+          "degree": 4,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 8,
+          "degree": 0,
+          "len": 3
+        },
+        {
+          "step": 8,
+          "degree": 2,
+          "len": 3
+        },
+        {
+          "step": 8,
+          "degree": 4,
+          "len": 3
+        },
+        {
+          "step": 12,
+          "degree": 0,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 12,
+          "degree": 2,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 12,
+          "degree": 4,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 16,
+          "degree": 0,
+          "len": 3
+        },
+        {
+          "step": 16,
+          "degree": 2,
+          "len": 3
+        },
+        {
+          "step": 16,
+          "degree": 5,
+          "len": 3
+        },
+        {
+          "step": 20,
+          "degree": 0,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 20,
+          "degree": 2,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 20,
+          "degree": 5,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 24,
+          "degree": 0,
+          "len": 3
+        },
+        {
+          "step": 24,
+          "degree": 2,
+          "len": 3
+        },
+        {
+          "step": 24,
+          "degree": 5,
+          "len": 3
+        },
+        {
+          "step": 28,
+          "degree": 0,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 28,
+          "degree": 2,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 28,
+          "degree": 5,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 32,
+          "degree": 1,
+          "len": 3
+        },
+        {
+          "step": 32,
+          "degree": 3,
+          "len": 3
+        },
+        {
+          "step": 32,
+          "degree": 5,
+          "len": 3
+        },
+        {
+          "step": 36,
+          "degree": 1,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 36,
+          "degree": 3,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 36,
+          "degree": 5,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 40,
+          "degree": 1,
+          "len": 3
+        },
+        {
+          "step": 40,
+          "degree": 3,
+          "len": 3
+        },
+        {
+          "step": 40,
+          "degree": 5,
+          "len": 3
+        },
+        {
+          "step": 44,
+          "degree": 1,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 44,
+          "degree": 3,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 44,
+          "degree": 5,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 48,
+          "degree": -1,
+          "len": 3
+        },
+        {
+          "step": 48,
+          "degree": 1,
+          "len": 3
+        },
+        {
+          "step": 48,
+          "degree": 4,
+          "len": 3
+        },
+        {
+          "step": 52,
+          "degree": -1,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 52,
+          "degree": 1,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 52,
+          "degree": 4,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 56,
+          "degree": -1,
+          "len": 3
+        },
+        {
+          "step": 56,
+          "degree": 1,
+          "len": 3
+        },
+        {
+          "step": 56,
+          "degree": 4,
+          "len": 3
+        },
+        {
+          "step": 60,
+          "degree": -1,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 60,
+          "degree": 1,
+          "len": 3,
+          "accent": true
+        },
+        {
+          "step": 60,
+          "degree": 4,
+          "len": 3,
+          "accent": true
+        }
+      ]
+    },
+    {
+      "track": "syn4",
+      "instrument": {
+        "engine": "studio",
+        "studio": "Jazz Guitar",
+        "decay": 0.16,
+        "sustain": 0.0,
+        "release": 0.04,
+        "chord": true,
+        "track": {
+          "level": 0.78,
+          "drive": 0.0,
+          "eqLow": -3.0,
+          "eqHigh": 2.0,
+          "delay": 0.0,
+          "reverb": 0.16,
+          "fx": [
+            {
+              "type": "compressor",
+              "amount": 0.4,
+              "rate": 0.3
+            },
+            {
+              "type": "amp",
+              "amount": 0.26,
+              "rate": 0.6,
+              "voice": 1,
+              "p3": 0.546,
+              "p4": 0.5
+            },
+            {
+              "type": "cab",
+              "amount": 0.45,
+              "rate": 0.62,
+              "voice": 1,
+              "p3": 1.0
+            },
+            {
+              "type": "reverb",
+              "amount": 0.3,
+              "rate": 0.4,
+              "mix": 0.2
+            }
+          ]
+        }
+      },
+      "notes": [
+        {
+          "step": 4,
+          "degree": 0,
+          "len": 2,
+          "accent": true
+        },
+        {
+          "step": 12,
+          "degree": 0,
+          "len": 2,
+          "accent": true
+        },
+        {
+          "step": 20,
+          "degree": -2,
+          "len": 2,
+          "accent": true
+        },
+        {
+          "step": 28,
+          "degree": -2,
+          "len": 2,
+          "accent": true
+        },
+        {
+          "step": 36,
+          "degree": 1,
+          "len": 2,
+          "accent": true
+        },
+        {
+          "step": 44,
+          "degree": 1,
+          "len": 2,
+          "accent": true
+        },
+        {
+          "step": 52,
+          "degree": -3,
+          "len": 2,
+          "accent": true
+        },
+        {
+          "step": 60,
+          "degree": -3,
+          "len": 2,
+          "accent": true
+        }
+      ]
+    }
+  ]
+}

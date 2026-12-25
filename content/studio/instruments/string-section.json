@@ -1,0 +1,19 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "String Section",
+  "style": "real strings",
+  "comment": "Violins, violas, cellos and a bass playing together. Hold the notes; accents dig in.",
+  "engine": "studio",
+  "studio": "String Section",
+  "track": {
+    "level": 0.92,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.3,
+    "fx": []
+  },
+  "level": 0.824
+}

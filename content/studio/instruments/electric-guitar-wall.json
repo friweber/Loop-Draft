@@ -1,0 +1,52 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Electric Guitar - Wall",
+  "style": "real guitars",
+  "comment": "Two takes left and right through a modern high-gain amp. Play roots and fifths for power chords.",
+  "engine": "studio",
+  "studio": "Electric Guitar",
+  "vector": {
+    "x": 0.8,
+    "y": 1.0
+  },
+  "track": {
+    "level": 0.68,
+    "drive": 0.0,
+    "eqLow": 1.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.04,
+    "fx": [
+      {
+        "type": "gate",
+        "amount": 0.3,
+        "rate": 0.45,
+        "voice": 1
+      },
+      {
+        "type": "overdrive",
+        "amount": 0.3,
+        "rate": 0.6,
+        "voice": 1,
+        "p3": 0.6,
+        "p4": 0.35
+      },
+      {
+        "type": "amp2",
+        "amount": 0.68,
+        "rate": 0.55,
+        "voice": 1,
+        "p3": 0.522,
+        "p4": 0.55
+      },
+      {
+        "type": "cab",
+        "amount": 0.7,
+        "rate": 0.48,
+        "p3": 1.0,
+        "p4": 0.55
+      }
+    ]
+  }
+}

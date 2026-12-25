@@ -1,0 +1,32 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Grand Piano - Felt",
+  "style": "real keys",
+  "comment": "The same piano played very softly, with the lid nearly shut and a long room.",
+  "engine": "studio",
+  "studio": "Grand Piano",
+  "vector": {
+    "x": 0.18,
+    "y": 0.5
+  },
+  "cutoff": 3600,
+  "warmth": 0.66,
+  "track": {
+    "level": 0.8,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": -1.5,
+    "delay": 0.0,
+    "reverb": 0.26,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.35,
+        "rate": 0.3,
+        "voice": 2,
+        "p3": 0.484
+      }
+    ]
+  }
+}

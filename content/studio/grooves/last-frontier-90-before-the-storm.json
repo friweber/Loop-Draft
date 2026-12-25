@@ -1,0 +1,262 @@
+{
+  "kind": "groove",
+  "format": 1,
+  "name": "Last Frontier 90: Before the Storm",
+  "style": "film score",
+  "comment": "From the style set \"Last Frontier 90\" (Film Score). Its four grooves: Strings on the Move, The Theme, Before the Storm, Drum Rise. Suggested order: A A B C A D B B.",
+  "bpm": 90,
+  "swing": 0.0,
+  "root": "D",
+  "scale": "minor",
+  "octave": 3,
+  "bars": 4,
+  "drums": {
+    "drumkit": {
+      "kit": "Lo-Fi Acoustic",
+      "hardness": 0.0,
+      "track": {
+        "level": 0.66,
+        "drive": 0.0,
+        "eqLow": 2.5,
+        "eqHigh": 0.0,
+        "delay": 0.0,
+        "reverb": 0.4,
+        "fx": [
+          {
+            "type": "compressor",
+            "amount": 0.5,
+            "rate": 0.3
+          }
+        ]
+      },
+      "pads": {
+        "kick": {
+          "sound": "Rock Tom Low",
+          "vol": 1.0,
+          "pan": 0.0,
+          "pitch": -6.0,
+          "choke": 0
+        },
+        "snare": {
+          "sound": "Rock Tom High",
+          "vol": 0.95,
+          "pan": -0.2,
+          "pitch": -3.0,
+          "choke": 0
+        },
+        "clap": {
+          "sound": "Fat Snare",
+          "vol": 0.7,
+          "pan": 0.0,
+          "pitch": 0.0,
+          "choke": 0
+        },
+        "ch": {
+          "sound": "Shaker",
+          "vol": 0.8,
+          "pan": -0.25,
+          "pitch": 0.0,
+          "choke": 0
+        },
+        "oh": {
+          "sound": "Jazz Crash",
+          "vol": 0.7,
+          "pan": 0.3,
+          "pitch": 0.0,
+          "choke": 0
+        },
+        "rim": {
+          "sound": "Side Stick",
+          "vol": 0.7,
+          "pan": 0.0,
+          "pitch": 0.0,
+          "choke": 0
+        },
+        "tom": {
+          "sound": "Rock Tom Low",
+          "vol": 0.95,
+          "pan": 0.2,
+          "pitch": -2.0,
+          "choke": 0
+        },
+        "perc": {
+          "sound": "China",
+          "vol": 0.5,
+          "pan": -0.3,
+          "pitch": -5.0,
+          "choke": 0
+        }
+      }
+    },
+    "steps": {
+      "kick": "x...............|................"
+    }
+  },
+  "synths": [
+    {
+      "track": "bass",
+      "instrument": {
+        "engine": "studio",
+        "studio": "Film Brass",
+        "track": {
+          "level": 0.46,
+          "drive": 0.0,
+          "eqLow": 1.0,
+          "eqHigh": 0.0,
+          "delay": 0.0,
+          "reverb": 0.36,
+          "fx": []
+        },
+        "level": 0.833
+      },
+      "notes": []
+    },
+    {
+      "track": "lead",
+      "instrument": {
+        "engine": "studio",
+        "studio": "French Horns",
+        "track": {
+          "level": 0.552,
+          "drive": 0.0,
+          "eqLow": 0.0,
+          "eqHigh": 0.0,
+          "delay": 0.0,
+          "reverb": 0.36,
+          "fx": []
+        },
+        "level": 0.839
+      },
+      "notes": [
+        {
+          "step": 0,
+          "degree": 4,
+          "len": 12
+        },
+        {
+          "step": 16,
+          "degree": 5,
+          "len": 12
+        },
+        {
+          "step": 32,
+          "degree": 6,
+          "len": 8
+        },
+        {
+          "step": 40,
+          "degree": 4,
+          "len": 6
+        },
+        {
+          "step": 48,
+          "degree": 3,
+          "len": 12
+        }
+      ]
+    },
+    {
+      "track": "syn3",
+      "instrument": {
+        "engine": "studio",
+        "studio": "Short Strings",
+        "track": {
+          "level": 0.78,
+          "drive": 0.0,
+          "eqLow": 0.0,
+          "eqHigh": 0.0,
+          "delay": 0.0,
+          "reverb": 0.24,
+          "fx": [
+            {
+              "type": "compressor",
+              "amount": 0.35,
+              "rate": 0.3,
+              "p3": 0.389
+            }
+          ]
+        }
+      },
+      "notes": []
+    },
+    {
+      "track": "syn4",
+      "instrument": {
+        "engine": "studio",
+        "studio": "String Section",
+        "track": {
+          "level": 0.386,
+          "drive": 0.0,
+          "eqLow": 0.0,
+          "eqHigh": 0.0,
+          "delay": 0.0,
+          "reverb": 0.3,
+          "fx": []
+        },
+        "level": 0.824
+      },
+      "notes": [
+        {
+          "step": 0,
+          "degree": 7,
+          "len": 16
+        },
+        {
+          "step": 0,
+          "degree": 9,
+          "len": 16
+        },
+        {
+          "step": 0,
+          "degree": 11,
+          "len": 16
+        },
+        {
+          "step": 16,
+          "degree": 7,
+          "len": 16
+        },
+        {
+          "step": 16,
+          "degree": 9,
+          "len": 16
+        },
+        {
+          "step": 16,
+          "degree": 12,
+          "len": 16
+        },
+        {
+          "step": 32,
+          "degree": 6,
+          "len": 16
+        },
+        {
+          "step": 32,
+          "degree": 9,
+          "len": 16
+        },
+        {
+          "step": 32,
+          "degree": 11,
+          "len": 16
+        },
+        {
+          "step": 48,
+          "degree": 6,
+          "len": 16
+        },
+        {
+          "step": 48,
+          "degree": 8,
+          "len": 16
+        },
+        {
+          "step": 48,
+          "degree": 10,
+          "len": 16
+        }
+      ]
+    }
+  ]
+}

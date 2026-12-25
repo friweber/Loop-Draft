@@ -1,0 +1,75 @@
+{
+  "kind": "drumkit",
+  "format": 1,
+  "name": "House Hands",
+  "style": "real drums",
+  "comment": "A 909 kick and clap under real shakers, congas, cowbell and hats.",
+  "kit": "909 Punch",
+  "hardness": 0.0,
+  "track": {
+    "level": 0.84,
+    "drive": 0.0,
+    "eqLow": 1.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.1,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.45,
+        "rate": 0.3
+      }
+    ]
+  },
+  "pads": {
+    "kick": {
+      "vol": 0.95
+    },
+    "snare": {
+      "sound": "Conga High",
+      "vol": 0.85,
+      "pan": 0.15,
+      "pitch": 0.0,
+      "choke": 0
+    },
+    "clap": {
+      "vol": 0.8
+    },
+    "ch": {
+      "sound": "Shaker",
+      "vol": 0.95,
+      "pan": -0.25,
+      "pitch": 0.0,
+      "choke": 0
+    },
+    "oh": {
+      "sound": "Rock Hat Open",
+      "vol": 0.7,
+      "pan": 0.2,
+      "pitch": 0.0,
+      "choke": 0,
+      "decay": 0.45
+    },
+    "rim": {
+      "sound": "Claves",
+      "vol": 0.75,
+      "pan": 0.2,
+      "pitch": 0.0,
+      "choke": 0
+    },
+    "tom": {
+      "sound": "Conga Low",
+      "vol": 0.95,
+      "pan": -0.25,
+      "pitch": 0.0,
+      "choke": 0
+    },
+    "perc": {
+      "sound": "Cowbell",
+      "vol": 0.6,
+      "pan": 0.3,
+      "pitch": 0.0,
+      "choke": 0
+    }
+  }
+}

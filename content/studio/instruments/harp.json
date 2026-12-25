@@ -1,0 +1,18 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Harp",
+  "style": "real strings",
+  "comment": "Let the notes ring over each other. Runs up and down are its language.",
+  "engine": "studio",
+  "studio": "Harp",
+  "track": {
+    "level": 0.815,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.3,
+    "fx": []
+  }
+}

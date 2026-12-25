@@ -1,0 +1,31 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Steel Guitar - Strum",
+  "style": "real guitars",
+  "comment": "Played twice, left and right. Every note plays a chord of the scale: tap a rhythm, get a strummed guitar.",
+  "engine": "studio",
+  "studio": "Steel Guitar",
+  "vector": {
+    "x": 0.6,
+    "y": 1.0
+  },
+  "decay": 1.6,
+  "chord": true,
+  "track": {
+    "level": 0.78,
+    "drive": 0.0,
+    "eqLow": -2.0,
+    "eqHigh": 2.0,
+    "delay": 0.0,
+    "reverb": 0.1,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.5,
+        "rate": 0.35,
+        "p3": 0.633
+      }
+    ]
+  }
+}

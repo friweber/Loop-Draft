@@ -1,0 +1,30 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Nylon Guitar",
+  "style": "real guitars",
+  "comment": "A Spanish guitar, fingertips on nylon. For bossa, ballads and slow arpeggios.",
+  "engine": "studio",
+  "studio": "Nylon Guitar",
+  "vector": {
+    "x": 0.5,
+    "y": 0.62
+  },
+  "track": {
+    "level": 0.8,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.16,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.3,
+        "rate": 0.3,
+        "voice": 2,
+        "p3": 0.341
+      }
+    ]
+  }
+}

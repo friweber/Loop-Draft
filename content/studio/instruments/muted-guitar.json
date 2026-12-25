@@ -1,0 +1,43 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Muted Guitar",
+  "style": "real guitars",
+  "comment": "The heel of the hand on the strings, clean: a dry pluck for funk, pop and trap.",
+  "engine": "studio",
+  "studio": "Muted Guitar",
+  "vector": {
+    "x": 0.55,
+    "y": 0.7
+  },
+  "track": {
+    "level": 0.8,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.08,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.4,
+        "rate": 0.3
+      },
+      {
+        "type": "amp",
+        "amount": 0.26,
+        "rate": 0.6,
+        "voice": 1,
+        "p3": 0.5,
+        "p4": 0.5
+      },
+      {
+        "type": "cab",
+        "amount": 0.45,
+        "rate": 0.62,
+        "voice": 1,
+        "p3": 0.535
+      }
+    ]
+  }
+}

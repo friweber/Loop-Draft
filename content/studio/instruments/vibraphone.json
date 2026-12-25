@@ -1,0 +1,23 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Vibraphone",
+  "style": "real mallets",
+  "comment": "Metal bars with the motor on: a slow pulse under every note.",
+  "engine": "studio",
+  "studio": "Vibraphone",
+  "lfo": {
+    "target": "volume",
+    "rate": 5.0,
+    "depth": 0.28
+  },
+  "track": {
+    "level": 0.804,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.22,
+    "fx": []
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Electric Guitar - Crunch",
+  "style": "real guitars",
+  "comment": "A cranked valve stack that cleans up on soft notes and snarls on accents. Riffs and power chords.",
+  "engine": "studio",
+  "studio": "Electric Guitar",
+  "vector": {
+    "x": 0.6,
+    "y": 0.75
+  },
+  "track": {
+    "level": 0.72,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.07,
+    "fx": [
+      {
+        "type": "overdrive",
+        "amount": 0.35,
+        "rate": 0.55,
+        "voice": 1,
+        "p3": 0.55,
+        "p4": 0.5
+      },
+      {
+        "type": "amp",
+        "amount": 0.62,
+        "rate": 0.55,
+        "voice": 3,
+        "p3": 0.45,
+        "p4": 0.5
+      },
+      {
+        "type": "cab",
+        "amount": 0.6,
+        "rate": 0.55,
+        "p3": 0.409,
+        "p4": 0.45
+      }
+    ]
+  }
+}

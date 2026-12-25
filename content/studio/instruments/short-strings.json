@@ -1,0 +1,25 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Short Strings",
+  "style": "real strings",
+  "comment": "Bouncing bows. For driving eighths and sixteenths, as in a film score.",
+  "engine": "studio",
+  "studio": "Short Strings",
+  "track": {
+    "level": 0.78,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.24,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.35,
+        "rate": 0.3,
+        "p3": 0.518
+      }
+    ]
+  }
+}

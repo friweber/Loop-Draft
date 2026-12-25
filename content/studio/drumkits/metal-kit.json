@@ -1,0 +1,88 @@
+{
+  "kind": "drumkit",
+  "format": 1,
+  "name": "Metal Kit",
+  "style": "real drums",
+  "comment": "The rock drums tuned and pressed for heavy guitars: a clicking kick, a cracking snare, a china on the last pad.",
+  "kit": "Lo-Fi Acoustic",
+  "hardness": 0.12,
+  "track": {
+    "level": 0.88,
+    "drive": 0.12,
+    "eqLow": 1.5,
+    "eqHigh": 2.0,
+    "delay": 0.0,
+    "reverb": 0.05,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.6,
+        "rate": 0.3
+      },
+      {
+        "type": "punch",
+        "amount": 0.68,
+        "rate": 0.4
+      }
+    ]
+  },
+  "pads": {
+    "kick": {
+      "sound": "Rock Kick",
+      "vol": 1.0,
+      "pan": 0.0,
+      "pitch": 1.0,
+      "choke": 0,
+      "decay": 0.4
+    },
+    "snare": {
+      "sound": "Rock Snare",
+      "vol": 1.0,
+      "pan": 0.0,
+      "pitch": 1.0,
+      "choke": 0
+    },
+    "clap": {
+      "sound": "Fat Snare",
+      "vol": 0.8,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "choke": 0
+    },
+    "ch": {
+      "sound": "Rock Hat Closed",
+      "vol": 0.76,
+      "pan": -0.3,
+      "pitch": 0.0,
+      "choke": 1
+    },
+    "oh": {
+      "sound": "Rock Hat Open",
+      "vol": 0.72,
+      "pan": -0.3,
+      "pitch": 0.0,
+      "choke": 1
+    },
+    "rim": {
+      "sound": "Side Stick",
+      "vol": 0.8,
+      "pan": 0.0,
+      "pitch": 0.0,
+      "choke": 0
+    },
+    "tom": {
+      "sound": "Rock Tom Low",
+      "vol": 0.95,
+      "pan": -0.2,
+      "pitch": -2.0,
+      "choke": 0
+    },
+    "perc": {
+      "sound": "China",
+      "vol": 0.6,
+      "pan": 0.35,
+      "pitch": 0.0,
+      "choke": 0
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Church Organ",
+  "style": "real keys",
+  "comment": "Pipes in a big room. Accents pull the loud stops. Hold the notes.",
+  "engine": "studio",
+  "studio": "Church Organ",
+  "track": {
+    "level": 0.92,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.46,
+    "fx": []
+  },
+  "level": 0.876
+}

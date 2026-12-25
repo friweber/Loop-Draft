@@ -1,0 +1,18 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Pizzicato",
+  "style": "real strings",
+  "comment": "The whole section plucks. Light, a little sneaky.",
+  "engine": "studio",
+  "studio": "Pizzicato",
+  "track": {
+    "level": 0.877,
+    "drive": 0.0,
+    "eqLow": 0.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.26,
+    "fx": []
+  }
+}

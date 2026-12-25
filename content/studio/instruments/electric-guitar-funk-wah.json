@@ -1,0 +1,48 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Electric Guitar - Funk Wah",
+  "style": "real guitars",
+  "comment": "Short chops through an envelope wah. Every note plays a chord: tap sixteenths.",
+  "engine": "studio",
+  "studio": "Electric Guitar",
+  "decay": 0.12,
+  "sustain": 0.0,
+  "release": 0.03,
+  "chord": true,
+  "track": {
+    "level": 0.76,
+    "drive": 0.0,
+    "eqLow": -3.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.06,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.5,
+        "rate": 0.3
+      },
+      {
+        "type": "autowah",
+        "amount": 0.6,
+        "rate": 0.5,
+        "p3": 0.55,
+        "p4": 0.35
+      },
+      {
+        "type": "amp",
+        "amount": 0.2,
+        "rate": 0.62,
+        "voice": 1
+      },
+      {
+        "type": "cab",
+        "amount": 0.45,
+        "rate": 0.65,
+        "voice": 1,
+        "p3": 0.717
+      }
+    ]
+  }
+}

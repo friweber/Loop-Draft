@@ -1,0 +1,35 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Finger Bass - Soul",
+  "style": "real basses",
+  "comment": "The tone knob shut and the strings old: round and singing, as on 1960s records.",
+  "engine": "studio",
+  "studio": "Finger Bass",
+  "cutoff": 1100,
+  "warmth": 0.72,
+  "track": {
+    "level": 0.84,
+    "drive": 0.0,
+    "eqLow": 2.5,
+    "eqHigh": -3.0,
+    "delay": 0.0,
+    "reverb": 0.0,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.6,
+        "rate": 0.3,
+        "voice": 2
+      },
+      {
+        "type": "amp2",
+        "amount": 0.25,
+        "rate": 0.35,
+        "voice": 3,
+        "p3": 0.464,
+        "p4": 0.35
+      }
+    ]
+  }
+}

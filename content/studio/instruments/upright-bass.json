@@ -1,0 +1,26 @@
+{
+  "kind": "instrument",
+  "format": 1,
+  "name": "Upright Bass",
+  "style": "real basses",
+  "comment": "Wood and air. For walking lines, folk and slow hip-hop.",
+  "engine": "studio",
+  "studio": "Upright Bass",
+  "track": {
+    "level": 0.84,
+    "drive": 0.0,
+    "eqLow": 1.0,
+    "eqHigh": 0.0,
+    "delay": 0.0,
+    "reverb": 0.05,
+    "fx": [
+      {
+        "type": "compressor",
+        "amount": 0.4,
+        "rate": 0.3,
+        "voice": 2,
+        "p3": 0.526
+      }
+    ]
+  }
+}
