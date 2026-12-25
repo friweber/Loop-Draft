@@ -3,6 +3,9 @@
 Reference for anyone designing sounds, presets and grooves for Loop Draft.
 Everything here is taken from the engine code on `main`. If something is not listed, the app cannot do it.
 
+**Newer than this page:** eight grooves of up to 16 bars, 37 pedals in six places per track, three more synths (unison, organ,
+phase), three LFOs, and since 0.18 for Android real instruments and drums (`docs/STUDIO_FORMAT.md`).
+
 ## 1. Shape of a project
 
 | Thing | Limit |

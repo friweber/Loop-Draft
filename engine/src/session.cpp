@@ -174,8 +174,10 @@ void Session::commit() {
 
 // The sounds follow the project, so undo, redo, reset, loading and listening to something all bring the right ones.
 // What has to be loaded first is asked for here and handed over by a later poll(); until then the old sound stays.
-void Session::syncSounds(const Project& p) {
+// Tells whether something new was handed over.
+bool Session::syncSounds(const Project& p) {
   const double sr = engine_.sampleRate();
+  bool given = false;
   waiting_ = false;
   std::shared_ptr<const Sample> brk;
   for (int i = 0; i < kNumPads; ++i) {
@@ -203,6 +205,7 @@ void Session::syncSounds(const Project& p) {
     }
     engine_.setPadSample(i, std::move(s));
     appliedPad_[i] = key;
+    given = true;
   }
   for (int i = 0; i < kNumSynths; ++i) {
     const int want = p.synths[i].mode == SynthMode::Studio ? int(p.synths[i].studio) : 0;
@@ -216,7 +219,9 @@ void Session::syncSounds(const Project& p) {
     }
     engine_.setStudio(i, std::move(s), state);
     appliedStudio_[i] = want;
+    given = true;
   }
+  return given;
 }
 
 void Session::beginBatch() { if (batch_ == 0) beginEdit(); ++batch_; }
@@ -1152,7 +1157,7 @@ int Session::padWaveform(int pad, float* out, int n) {
 
 bool Session::poll() {
   engine_.collectGarbage();
-  if (waiting_) syncSounds(heard_ ? *heard_ : proj_);           // a sound that was being loaded may be there now
+  const bool arrived = waiting_ && syncSounds(heard_ ? *heard_ : proj_);      // a sound that was being loaded is there now
   if (auditionPad_ >= 0 || auditionSynth_ >= 0) playAuditions();
   RecordedHit h;
   bool changed = false, longer = false;
@@ -1179,7 +1184,7 @@ bool Session::poll() {
     }
   }
   if (changed || longer) commit();
-  return changed || longer;
+  return changed || longer || arrived;
 }
 
 // A user break is audio, not settings, so it lives in its own file next to the project.

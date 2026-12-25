@@ -1,5 +1,6 @@
 // Reads Standard MIDI Files (format 0 and 1) into patterns. See content.h.
 #include "loopdraft/content.h"
+#include "loopdraft/engine.h"
 
 #include <cmath>
 #include <cstring>
@@ -100,6 +101,7 @@ bool midiToScene(const uint8_t* data, size_t size, const Project& p, int part, S
       if (tenOnly && n.channel != 10) continue;
       int pad = -1;
       for (int i = 0; i < kNumPads && pad < 0; ++i) if (int(p.pads[i].gmNote) == n.note) pad = i;
+      for (int i = 0; i < kNumPads && pad < 0; ++i) if (drumMidiNote(p, i) == n.note) pad = i;      // a pad with that real drum
       if (pad < 0) {
         switch (n.note) {
           case 35: case 36: pad = 0; break;

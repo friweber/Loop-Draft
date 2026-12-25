@@ -2379,6 +2379,30 @@ static void testStudioDrums() {
   CHECK(ring(2.0f) > 8.0 * ring(0.6f) && ring(2.0f) > 1e-4);
 }
 
+// The MIDI export names a real drum: a conga on the snare pad is a conga in the DAW, and comes back to its pad.
+static void testStudioDrumNotes() {
+  for (const StudioInfo& i : studioHits()) {
+    CHECK(i.gm >= 35 && i.gm <= 81);
+    const size_t lane = std::strlen(i.lane), pad = std::strlen(i.pad);
+    CHECK(lane >= 2 && lane <= 3 && pad >= 2 && pad <= 10);
+  }
+  Project p = makeDemoProject();
+  for (int k = 0; k < kNumPads; ++k) for (int s = 0; s < kMaxSteps; ++s) p.scenes[0].drums.steps[k][s] = 0;
+  p.scenes[0].drums.steps[1][0] = 2; p.scenes[0].drums.steps[3][4] = 1; p.scenes[0].drums.steps[5][8] = 1; p.scenes[0].drums.steps[2][8] = 1;
+  putPadSound(p, 1, 61);                           // Conga High on the snare pad
+  putPadSound(p, 2, 14); putPadSound(p, 5, 14);    // the same side stick on two pads
+  const std::vector<uint8_t> file = buildMidi(p, false, 0);
+  std::vector<int> at0, at4, at8;
+  const MidiFile m = parseMidi(file);
+  for (auto& e : m.tracks[1]) if ((e[1] & 0xF0) == 0x90) (e[0] == 0 ? at0 : e[0] == 480 ? at4 : at8).push_back(e[2]);
+  CHECK(at0 == std::vector<int>{63} && at4 == std::vector<int>{42} && at8 == std::vector<int>{37});
+  Scene back;
+  CHECK(midiToScene(file.data(), file.size(), p, 0, back));
+  CHECK(back.drums.steps[1][0] == 2 && back.drums.steps[3][4] == 1 && back.drums.steps[5][8] == 1);
+  p.drumEngine = DrumEngine::JungleSlicer;         // slices are not drums: the pads' own notes
+  CHECK_EQ(drumMidiNote(p, 1), 38);
+}
+
 // The session: sounds load in the background, follow undo, redo, saving, listening and exports.
 static bool waitForSounds(Session& s) {
   for (int k = 0; k < 2000 && s.loadingSounds(); ++k) { s.poll(); std::this_thread::sleep_for(std::chrono::milliseconds(2)); }
@@ -2441,7 +2465,13 @@ static void testStudioInSession() {
   s.beginEdit(); s.setParam(P_PAD_VOL, 3, 0.31f);
   s.chooseKit(int(DrumEngine::Classic808));
   CHECK(s.getParam(P_PAD_VOL, 3) == 0.31f);
-  // the picture of a real hit
+  // the picture of a real hit; the screens are told when it is there, however quickly that was
+  studioForget();
+  s.setPadSound(1, 11, false);
+  CHECK(s.loadingSounds());
+  while (!studioPadPeek(11, sr) && !studioPadFailed(11, sr)) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  CHECK(s.poll());
+  CHECK(!s.poll() && !s.loadingSounds());
   s.setPadSound(1, 10, false);
   CHECK(waitForSounds(s));
   float wave[32];
@@ -2870,6 +2900,7 @@ int main(int argc, char** argv) {                // an argument: only the tests 
     {"a pedal board for sound from outside; amp, cab and tone control", testPedalChain},
     {"real instruments: every recording, every control", testStudioInstruments},
     {"real drums: takes in turn, hard and soft, ringing", testStudioDrums},
+    {"real drums: their own notes in the MIDI export", testStudioDrumNotes},
     {"real sounds in a session: loading, undo, files, listening, export", testStudioInSession},
     {"without the recordings, and with damaged ones", testStudioWithoutPacks},
     {"a recorded note is as long as it was held", testRecordedNoteLength},

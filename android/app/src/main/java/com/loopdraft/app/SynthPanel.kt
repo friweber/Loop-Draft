@@ -201,7 +201,8 @@ private fun DrawScope.glow(path: Path, trace: Color, lcd: Boolean) {
 }
 
 private fun inkOf(face: SynthFace): Color = if (face.lightInk) Color(0xFFF4EFE2) else Color(0xFF1B1C20)
-private fun litOf(face: SynthFace): Color = if (face.cap.luminance() < 0.35f) Color(0xFFEFE9D8) else face.cap
+/** What is switched on. A light panel takes the colour of its display: cream would not stand out there. */
+private fun litOf(face: SynthFace): Color = if (!face.lightInk) face.trace else if (face.cap.luminance() < 0.35f) Color(0xFFEFE9D8) else face.cap
 
 /** A display in the synth's own style. `draw` gets the colour to draw with. */
 @Composable
@@ -211,7 +212,7 @@ private fun FaceDisplay(face: SynthFace, title: String, modifier: Modifier, draw
     val trace = if (lcd) Color(0xFF0E150D) else face.trace
     val shape = RoundedCornerShape(if (lcd) 2.dp else 9.dp)
     Box(modifier.clip(shape).background(back).border(if (lcd) 1.5.dp else 2.5.dp, if (lcd) Color(0x99000000) else Color(0xFF4A4640), shape)) {
-        Canvas(Modifier.fillMaxSize().padding(start = 9.dp, end = 9.dp, top = 16.dp, bottom = 8.dp)) {
+        Canvas(Modifier.fillMaxSize().padding(start = 9.dp, end = 9.dp, top = 20.dp, bottom = 8.dp)) {
             if (lcd) {                                        // the rows of an LCD
                 var y = 0f
                 while (y < size.height) { drawLine(Color(0x10000000), Offset(0f, y), Offset(size.width, y), 1f); y += 3.dp.toPx() }
@@ -219,7 +220,7 @@ private fun FaceDisplay(face: SynthFace, title: String, modifier: Modifier, draw
             drawLine(if (lcd) Color(0x30000000) else Color(0x24FFFFFF), Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f), 1f)
             draw(trace)
         }
-        SilkLabel(title, color = trace.copy(alpha = 0.6f), size = 8, mono = true, modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 3.dp))
+        SilkLabel(title, color = trace.copy(alpha = 0.6f), size = 8, mono = true, modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp))
     }
 }
 

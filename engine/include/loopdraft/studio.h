@@ -50,6 +50,9 @@ struct StudioInfo {
   float release;                // seconds: how fast a note stops when it is let go
   int8_t octave;                // where the instrument is at home, relative to the track's octave
   uint8_t holds;                // 1: a note sounds for as long as it is held; 0: it dies away by itself
+  uint8_t gm;                   // drum hits: the General MIDI drum note, for the MIDI export
+  const char* lane;             // drum hits: the name for a drum lane, at most three letters
+  const char* pad;              // drum hits: the name for a pad
 };
 struct StudioList {
   const StudioInfo* first;

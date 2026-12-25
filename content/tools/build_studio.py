@@ -604,6 +604,26 @@ HITS = [
 ]
 
 
+# General MIDI drum note (for the MIDI export), the name of a drum lane (three letters), the name on a pad
+LANES = {
+    "d-rock-kick": (36, "KIK", "Kick"), "d-jazz-kick": (36, "KIK", "Kick"), "d-cajon-low": (36, "CJN", "Cajon"),
+    "d-rock-snare": (38, "SNR", "Snare"), "d-fat-snare": (40, "SNR", "Fat snare"), "d-jazz-snare": (38, "SNR", "Snare"),
+    "d-brush-snare": (38, "BRS", "Brush"), "d-side-stick": (37, "STK", "Stick"), "d-cajon-slap": (38, "SLP", "Slap"),
+    "d-rock-hat": (42, "CH", "CH"), "d-rock-hat-open": (46, "OH", "OH"), "d-jazz-hat": (42, "CH", "CH"), "d-jazz-hat-open": (46, "OH", "OH"),
+    "d-foot-hat": (44, "FHT", "Foot hat"), "d-brush-hat": (42, "BHT", "Brush hat"),
+    "d-rock-crash": (49, "CRS", "Crash"), "d-rock-ride": (51, "RDE", "Ride"), "d-ride-bell": (53, "BEL", "Ride bell"), "d-china": (52, "CHN", "China"),
+    "d-jazz-ride": (51, "RDE", "Ride"), "d-jazz-crash": (49, "CRS", "Crash"), "d-brush-ride": (51, "RDE", "Ride"),
+    "d-rock-tom-high": (50, "TMH", "Tom hi"), "d-rock-tom-low": (45, "TML", "Tom lo"),
+    "d-jazz-tom-high": (50, "TMH", "Tom hi"), "d-jazz-tom-low": (45, "TML", "Tom lo"),
+    "d-hand-claps": (39, "CLP", "Claps"), "d-tambourine": (54, "TMB", "Tamb"), "d-shaker": (70, "SHK", "Shaker"), "d-cabasa": (69, "CAB", "Cabasa"),
+    "d-cowbell": (56, "COW", "Cowbell"), "d-claves": (75, "CLV", "Claves"), "d-triangle": (81, "TRI", "Triangle"),
+    "d-agogo-high": (67, "AGH", "Agogo hi"), "d-agogo-low": (68, "AGL", "Agogo lo"),
+    "d-bongo-high": (60, "BOH", "Bongo hi"), "d-bongo-low": (61, "BOL", "Bongo lo"),
+    "d-conga-high": (63, "COH", "Conga hi"), "d-conga-low": (64, "COL", "Conga lo"),
+    "d-guiro": (73, "GUI", "Guiro"), "d-vibraslap": (58, "VIB", "Vibraslap"),
+}
+
+
 LIBRARIES = {
     "VCSL": ("Versilian Community Sample Library", "Versilian Studios and its contributors", "https://github.com/sgossner/VCSL", "CC0 1.0"),
     "VSCO 2 CE": ("VSCO 2 Community Edition", "Versilian Studios", "https://github.com/sgossner/VSCO-2-CE", "CC0 1.0"),
@@ -634,9 +654,9 @@ def write_lists():
          "// LD_STUDIO_INSTRUMENT(id, name, group, pack, release in seconds, home octave, sounds for as long as it is held)"]
     for e in INSTRUMENTS:
         o.append('LD_STUDIO_INSTRUMENT(%d, "%s", "%s", "%s.lds", %.2ff, %d, %d)' % (e[0], e[2], e[3], e[1], e[5], e[4], holds(e[1])))
-    o.append("// LD_STUDIO_HIT(id, name, group, pack)")
+    o.append("// LD_STUDIO_HIT(id, name, group, pack, General MIDI drum note, lane, pad)")
     for e in HITS:
-        o.append('LD_STUDIO_HIT(%d, "%s", "%s", "%s.lds")' % (e[0], e[2], e[3], e[1]))
+        o.append('LD_STUDIO_HIT(%d, "%s", "%s", "%s.lds", %d, "%s", "%s")' % ((e[0], e[2], e[3], e[1]) + LANES[e[1]]))
     open(os.path.join(ROOT, "engine", "src", "studio_table.inc"), "w").write("\n".join(o) + "\n")
 
     c = ["# Where the Studio sounds come from", "",

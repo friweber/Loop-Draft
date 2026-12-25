@@ -4,6 +4,8 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -41,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -323,6 +326,15 @@ fun App(s: AppState) {
         }
     }
     val skin = remember(s.skin) { resolveSkin(s.skin) }
+    // the clock and the battery of the phone: dark on a light skin, light on a dark one, whatever the phone's own theme is
+    val view = LocalView.current
+    SideEffect {
+        (view.context as? android.app.Activity)?.window?.let { w ->
+            val bars = WindowCompat.getInsetsController(w, view)
+            bars.isAppearanceLightStatusBars = skin.isLight
+            bars.isAppearanceLightNavigationBars = skin.isLight
+        }
+    }
     val colorScheme = if (skin.isLight) {
         lightColorScheme(
             primary = skin.primary,
@@ -893,12 +905,13 @@ fun DrumGridAssembler(
             }
         }
 
+        val names = padNames(s, jungle)
         // 8 track rows x 16 steps
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             for (pad in 0 until 8) {
                 val rowCol = PAD_ROW_COLORS[pad]
                 val selected = s.selPad == pad
-                val label = if (jungle) "S${pad + 1}" else PAD_SHORT[pad]
+                val label = names[pad].first
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -1006,6 +1019,7 @@ fun DrumsTab(s: AppState, sound: Boolean) {
     val slice1 = remember(s.rev, s.selPad) { Native.getParam(P.PAD_SLICE_END, s.selPad) }
     val accent = if (jungle) skin.secondary else skin.primary
     val padLabel: (Int) -> String = { i -> if (jungle) "Slice ${i + 1}" else PAD_NAMES[i] }
+    val names = padNames(s, jungle)
     fun bounce() {
         s.drumMsg = if (Native.resampleSceneToJungle(s.scene)) "" else "Nothing to bounce: the groove needs drum steps and must be shorter than 24 s."
         s.rev++
@@ -1014,9 +1028,8 @@ fun DrumsTab(s: AppState, sound: Boolean) {
 
     val padPicker: @Composable (Boolean) -> Unit = { audition ->
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            PAD_SHORT.forEachIndexed { i, name ->
-                val lbl = if (jungle) "S${i + 1}" else name
-                HwButton(lbl, Modifier.weight(1f), on = s.selPad == i, ledColor = PAD_ROW_COLORS[i], height = 34.dp, pad = 1.dp) {
+            names.forEachIndexed { i, name ->
+                HwButton(name.first, Modifier.weight(1f), on = s.selPad == i, ledColor = PAD_ROW_COLORS[i], height = 34.dp, pad = 1.dp) {
                     s.selPad = i
                     if (audition) Native.triggerPad(i, 2)
                 }
@@ -1046,13 +1059,13 @@ fun DrumsTab(s: AppState, sound: Boolean) {
     val padsPanel: @Composable () -> Unit = {
         ModulePanel(title = "Pads: play, or record with REC", accent = accent) {
             for (row in 0 until 2) Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                for (col in 0 until 4) DrumPad(s, row * 4 + col, if (jungle) "S${row * 4 + col + 1}" else PAD_NAMES[row * 4 + col], Modifier.weight(1f))
+                for (col in 0 until 4) DrumPad(s, row * 4 + col, names[row * 4 + col].second, Modifier.weight(1f))
             }
         }
     }
     val stepStripPanel: @Composable () -> Unit = {
         ModulePanel(
-            title = "Steps of ${padLabel(s.selPad)}",
+            title = "Steps of ${if (jungle) padLabel(s.selPad) else names[s.selPad].second}",
             accent = PAD_ROW_COLORS[s.selPad % 8],
             trailing = {
                 HwButton(rollLabel, on = s.drumRollMode > 0, ledColor = skin.secondary, height = 26.dp, pad = 6.dp) {

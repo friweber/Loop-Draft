@@ -288,10 +288,17 @@ fun TrackGrooves(s: AppState) {
 
 // ------------------------------------------------------------------ SOUND > MORE
 
-private val FAMILIES = listOf("real" to "REAL", "bass" to "BASS", "keys & chords" to "KEYS", "lead & acid" to "LEAD", "pads & vector" to "PADS",
-    "pluck & arp" to "PLUCK", "guitar & amps" to "GUITAR")
+/** A family on the shelf: its button, the style of its real instruments and that of its computed presets ("" = it has none). */
+private class Family(val label: String, val real: String, val style: String)
 
-private fun familyOf(item: LibItem): String = if (item.user) "yours" else if (item.style.startsWith("real ")) "real" else if (FAMILIES.any { it.first == item.style }) item.style else "other"
+private val FAMILIES = listOf(
+    Family("BASS", "real basses", "bass"), Family("KEYS", "real keys", "keys & chords"), Family("GUITAR", "real guitars", "guitar & amps"), Family("STRINGS", "real strings", ""),
+    Family("BRASS", "real brass", ""), Family("WINDS", "real winds", ""), Family("MALLETS", "real mallets", ""), Family("LEAD", "", "lead & acid"),
+    Family("PADS", "", "pads & vector"), Family("PLUCK", "", "pluck & arp")
+)
+
+private fun familyOf(item: LibItem): String =
+    if (item.user) "YOURS" else if (item.style.isEmpty()) "OTHER" else FAMILIES.firstOrNull { it.real == item.style || it.style == item.style }?.label ?: "OTHER"
 
 /** A kit or an instrument of the library onto the selected track; the notes of the grooves stay. One undo step. */
 fun AppState.loadSound(item: LibItem) {
@@ -342,19 +349,23 @@ fun SoundShelf(s: AppState, kind: String) {
             shown = items.filter { it.style != "real drums" }
         } else {
             val have = items.map { familyOf(it) }.distinct()
-            val chips = FAMILIES.filter { it.first in have } + (if ("other" in have) listOf("other" to "OTHER") else emptyList()) +
-                listOf("basic" to "BASIC") + (if ("yours" in have) listOf("yours" to "YOURS") else emptyList())
-            val usual = listOf("bass", "lead & acid", "keys & chords", "pads & vector")[synth]
-            val fam = if (chips.any { it.first == s.shelfFamily }) s.shelfFamily else if (chips.any { it.first == usual }) usual else chips[0].first
+            val chips = FAMILIES.map { it.label }.filter { it in have } + listOf("OTHER", "BASIC", "YOURS").filter { it == "BASIC" || it in have }
+            val usual = listOf("BASS", "LEAD", "KEYS", "PADS")[synth]
+            val fam = if (s.shelfFamily in chips) s.shelfFamily else if (usual in chips) usual else chips[0]
             for (chunk in chips.chunked(4)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (c in chunk) HwButton(c.second, Modifier.weight(1f), on = fam == c.first, ledColor = accent, height = 32.dp, pad = 1.dp) { s.shelfFamily = c.first }
+                    for (c in chunk) HwButton(c, Modifier.weight(1f), on = fam == c, ledColor = accent, height = 32.dp, pad = 1.dp) { s.shelfFamily = c }
                     for (k in chunk.size until 4) Spacer(Modifier.weight(1f))
                 }
             }
-            basic = fam == "basic"
-            if (fam == "real") RealInstruments(s, synth, accent, skin.muted)
-            shown = if (basic || fam == "real") emptyList() else items.filter { familyOf(it) == fam }
+            basic = fam == "BASIC"
+            shown = if (basic) emptyList() else items.filter { familyOf(it) == fam && (it.user || !it.style.startsWith("real ")) }
+            val real = FAMILIES.firstOrNull { it.label == fam }?.real ?: ""
+            if (items.any { !it.user && real.isNotEmpty() && it.style == real }) {
+                SilkLabel("REAL INSTRUMENTS", color = skin.silk, size = 9)
+                RealPresets(s, synth, real, accent)
+                if (shown.isNotEmpty()) SilkLabel("SYNTHS", color = skin.silk, size = 9)
+            }
         }
         if (basic) {
             val cur = remember(s.rev, synth) { Native.getParam(P.SYN_INSTRUMENT, synth).toInt() }
@@ -382,7 +393,7 @@ fun SoundShelf(s: AppState, kind: String) {
             }
         }
         if (s.shelfMsg.isNotEmpty()) Prose(s.shelfMsg, color = skin.tertiary, lines = 3)
-        SilkLabel(if (drums) "A tap changes kit, pads and drum pedals and plays the kick. Patterns stay." else "A tap changes the sound and its pedals and plays a note. Notes stay.", color = skin.muted, size = 9, bold = false)
+        SilkLabel(if (s.loadingSounds) "Loading the recordings..." else if (drums) "A tap changes kit, pads and drum pedals and plays the kick. Patterns stay." else "A tap changes the sound and its pedals and plays a note. Notes stay.", color = skin.muted, size = 9, bold = false)
     }
 }
 
