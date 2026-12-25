@@ -252,5 +252,6 @@ struct RenderOptions {
 RenderResult renderOffline(const Project& p, const RenderOptions& opt);
 // Standard MIDI File, format 1: tempo track, drums (channel 10, General MIDI notes), then one track per synth.
 std::vector<uint8_t> buildMidi(const Project& p, bool songMode, int scene);
+int drumMidiNote(const Project& p, int pad);       // the drum note a pad is written as: that of its real drum, or the pad's own
 
 }  // namespace ld

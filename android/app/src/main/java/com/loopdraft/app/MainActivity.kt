@@ -501,7 +501,7 @@ class MainActivity : ComponentActivity() {
                 val a = "mode=${Native.getParam(P.SYN_MODE, 1).toInt()} pedals=${(0 until 6).joinToString(",") { readPedal(2, it).type.toString() }}"
                 if (kit != null) state.loadSound(kit)
                 Log.i("LoopDraft", "shelf $a kit=${Native.getParam(P.DRUM_ENGINE, 0).toInt()} pad0=${Native.padIsSynth(0)} kits=${state.library.count { it.kind == "drumkit" }} sounds=${state.library.count { it.kind == "instrument" }} msg=[${state.shelfMsg}]")
-                state.shelfOpen = true; state.shelfFamily = "guitar & amps"
+                state.shelfOpen = true; state.shelfFamily = "GUITAR"
                 Native.saveIfDirty()
                 state.rev++
             }

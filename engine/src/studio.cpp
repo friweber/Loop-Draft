@@ -22,15 +22,15 @@ bool decodeVorbis(const uint8_t* data, size_t size, std::vector<int16_t>& out, i
 
 namespace {
 constexpr StudioInfo kInstruments[] = {
-#define LD_STUDIO_INSTRUMENT(id, name, group, file, release, octave, holds) StudioInfo{id, name, group, file, release, octave, holds},
-#define LD_STUDIO_HIT(id, name, group, file)
+#define LD_STUDIO_INSTRUMENT(id, name, group, file, release, octave, holds) StudioInfo{id, name, group, file, release, octave, holds, 0, "", ""},
+#define LD_STUDIO_HIT(id, name, group, file, gm, lane, pad)
 #include "studio_table.inc"
 #undef LD_STUDIO_INSTRUMENT
 #undef LD_STUDIO_HIT
 };
 constexpr StudioInfo kHits[] = {
 #define LD_STUDIO_INSTRUMENT(id, name, group, file, release, octave, holds)
-#define LD_STUDIO_HIT(id, name, group, file) StudioInfo{id, name, group, file, 0.0f, 0, 0},
+#define LD_STUDIO_HIT(id, name, group, file, gm, lane, pad) StudioInfo{id, name, group, file, 0.0f, 0, 0, gm, lane, pad},
 #include "studio_table.inc"
 #undef LD_STUDIO_INSTRUMENT
 #undef LD_STUDIO_HIT
@@ -492,8 +492,8 @@ void StudioPlayer::noteOn(int midi, int vel, int64_t gateFrames, int voicesInCho
     const float w = width - 1.0f;
     const StudioZone* other = zone(midi, 1);
     if (other == z) {                              // no second take: the neighbour's recording, so the two never move as one
-      const StudioZone* near = zone(z->hi < 127 ? z->hi + 1 : z->lo - 1, 0);
-      if (near && std::fabs(near->root - float(midi)) < 6.5f) other = near;
+      const StudioZone* beside = zone(z->hi < 127 ? z->hi + 1 : z->lo - 1, 0);
+      if (beside && std::fabs(beside->root - float(midi)) < 6.5f) other = beside;
     }
     start(*z, midi, g * 0.78f, -w, -2.0f - 3.0f * w + 4.0f * human * rnd(), 0, gateFrames, tag);
     start(*other, midi, g * 0.78f, w, 2.0f + 3.0f * w + 4.0f * human * rnd(), int(sr_ * (0.007 + 0.006 * double(w))), gateFrames, tag);

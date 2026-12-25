@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "loopdraft/engine.h"
+#include "loopdraft/studio.h"
 
 namespace ld {
 
@@ -103,11 +104,19 @@ std::vector<uint8_t> track(std::vector<Ev> evs, int ch, const char* name) {
 }
 }  // namespace
 
+int drumMidiNote(const Project& p, int pad) {
+  if (p.drumEngine != DrumEngine::JungleSlicer && p.pads[pad].sound)
+    if (const StudioInfo* i = studioInfo(p.pads[pad].sound, true)) return i->gm;
+  return p.pads[pad].gmNote;
+}
+
 std::vector<uint8_t> buildMidi(const Project& p, bool songMode, int scene) {
   constexpr int TPQ = 480, ST = TPQ / 4;
   const auto tickOf = [&](int base, int step) { return int(std::lround((double(base + step) + double(swingOffset(p.swing, step))) * ST)); };
 
   std::vector<Ev> drums, syn[kNumSynths];
+  int gm[kNumPads];
+  for (int pad = 0; pad < kNumPads; ++pad) gm[pad] = drumMidiNote(p, pad);
   int base = 0;
   for (int si : playOrder(p, songMode, scene)) {
     const Scene& sc = p.scenes[si];
@@ -115,10 +124,13 @@ std::vector<uint8_t> buildMidi(const Project& p, bool songMode, int scene) {
     for (int pad = 0; pad < kNumPads; ++pad)
       for (int s = 0; s < steps; ++s)
         if (const int v = sc.drums.steps[pad][s]) {
+          bool twice = false;                                                      // two pads with the same drum: one note
+          for (int q = 0; q < pad; ++q) twice = twice || (gm[q] == gm[pad] && sc.drums.steps[q][s] == v);
+          if (twice) continue;
           const int t = tickOf(base, s), hits = rollHits(v), gap = ST / hits;     // rolls become separate notes
           for (int h = 0; h < hits; ++h) {
-            drums.push_back({t + h * gap, 1, p.pads[pad].gmNote, velMidi(v)});
-            drums.push_back({t + h * gap + (gap < 36 ? gap - 6 : 30), 0, p.pads[pad].gmNote, 0});
+            drums.push_back({t + h * gap, 1, gm[pad], velMidi(v)});
+            drums.push_back({t + h * gap + (gap < 36 ? gap - 6 : 30), 0, gm[pad], 0});
           }
         }
     const int numSyn = std::clamp(p.activeSynths, 1, kNumSynths);

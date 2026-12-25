@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontFamily
@@ -228,7 +229,7 @@ fun HwButton(
 
     val bg = when {
         !enabled -> skin.recess
-        btnSkin == ButtonSkin.GLASS_NEON -> if (on) activeCol.copy(alpha = 0.22f) else skin.recess.copy(alpha = 0.85f)
+        btnSkin == ButtonSkin.GLASS_NEON -> if (on) activeCol.copy(alpha = 0.22f).compositeOver(skin.recess) else skin.recess.copy(alpha = 0.85f)   // dark glass, also on a light panel
         btnSkin == ButtonSkin.MPC_RUBBER -> if (on) activeCol else skin.buttonOff
         btnSkin == ButtonSkin.ALU_SWITCH -> if (on) activeCol else skin.buttonOff
         else -> if (on) activeCol else skin.buttonOff

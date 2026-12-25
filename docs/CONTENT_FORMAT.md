@@ -10,6 +10,9 @@ What the sounds and controls are is described in `docs/CAPABILITIES.md`. Read th
    - `content/library/instruments/`
    - `content/library/drumkits/`
    - `content/library/grooves/`
+
+   Content that uses the real instruments or drums goes into `content/studio/` with the same three folders. Only the Android app
+   ships that one (see `docs/STUDIO_FORMAT.md`).
 3. Check it (see "Checking your files").
 4. Commit to `main`. The build checks every file again and ships them inside the app, where they appear in the libraries on the Drums, Synth and Song screens.
 
@@ -58,7 +61,8 @@ Every key is optional. What you leave out gets the neutral default, not the valu
 | Key | Values | Default |
 |---|---|---|
 | `preset` | start from a built-in sound, then override: `Analog Bass`, `Acid 303`, `Reese DnB`, `FM Bell`, `FM E-Piano`, `Super Pad`, `Pluck Lead` | none |
-| `engine` | `subtractive`, `fm`, `pluck`, `vector`, `unison`, `organ`, `phase` (see below) | subtractive |
+| `engine` | `subtractive`, `fm`, `pluck`, `vector`, `unison`, `organ`, `phase`, `studio` (see below) | subtractive |
+| `studio` | the name of a real instrument, for example `Grand Piano`. Only with `"engine": "studio"`; a wrong name lists the right ones | Grand Piano |
 | `osc1`, `osc2` | `saw`, `square`, `triangle`, `sine` | saw, triangle |
 | `detune` | -50 .. 50 cents (oscillator 2) | 7 |
 | `cutoff` | 60 .. 12000 Hz | 1800 |
@@ -92,6 +96,8 @@ The three newer engines reuse the same keys with their own meaning:
 - `phase` (phase distortion): `osc1` is the shape the sine is bent towards (`saw`, `square`, `triangle` = resonant,
   `sine` = pulse), `fm.index` how far, `fm.decay` how fast that fades in each note, `fm.feedback` how much of it
   stays, `fm.ratio` how high the resonant shape sweeps.
+- `studio` (a real instrument, played from recordings): `vector.x` is the touch, from soft to hard, `vector.y` the width
+  (0.5 = as recorded), `warmth` the tone and `motion` how human it is played. The oscillator, FM and fold keys do nothing.
 
 `track` (the mixer strip), all optional:
 
@@ -123,6 +129,8 @@ If `"kit"` is given, all pads first go back to that kit's own sound and default 
 - `kit`: `808 Classic`, `909 Punch`, `Lo-Fi Acoustic`, `FM Industrial`, `Jungle Break`, `Hardcore Gabber`, `Warehouse Rumble`, `Neuro Techstep`, `EBM Electro`, `Glitch Breakcore`.
 - `hardness`: 0 .. 1. It sets the drum track's drive; a `track.drive` in the same file wins.
 - Pads: `kick`, `snare`, `clap`, `ch`, `oh`, `rim`, `tom`, `perc`.
+- `sound`: puts a real drum on the pad, for example `"sound": "Rock Snare"`. A `decay` of 2 lets it ring as long as it was recorded.
+  Not together with `synth`.
 - Per pad: `vol` 0..1, `pan` -1..1, `pitch` -24..24 semitones, `decay` 0.02..2 s, `choke` 0, 1 or 2.
 - `synth`: makes the pad a synthesized drum. `pitch` 25..1200 Hz, `drop` 0..600 Hz, `dropTime` 0.005..0.3 s, `length` 0.05..1.5 s, `tone` 0..1, `noise` 0..1, `noiseFreq` 300..10000 Hz, `fm` 0..8, `fmRatio` 0.5..8, `drive` 0..1, `click` 0..1.
 - Only for `Jungle Break`: `"slicer": { "pitch" -12..12, "tight" 0.08..1.5, "crunch" 0..1 }` and per pad `sliceStart` 0..0.99, `sliceEnd` 0.01..1, `reverse`. The slicer has no synthesized pads. A file cannot carry the break audio itself.
@@ -168,7 +176,7 @@ Replaces the patterns of the scene the user is on, and brings its sounds.
 
 A row must be a whole number of bars. A row shorter than the groove repeats: a one-bar kick row fills all bars. If `steps` is given, pads you do not list are silent in this scene.
 
-**Drum sounds:** either `"kit": "<name>"` (only the kit changes, the user's pad settings stay) or `"drumkit": { ... }` with a full drum kit as described above (without its `kind` and `name`). Not both.
+**Drum sounds:** either `"kit": "<name>"` (the kit changes; pads the user has given a sound of their own stay, unless that is at least half of them) or `"drumkit": { ... }` with a full drum kit as described above (without its `kind` and `name`). Not both.
 
 **Synths:** a list, one entry per track: `bass`, `lead`, `syn3`, `syn4`. Using `syn3` or `syn4` switches those tracks on.
 - Sound: either `"preset": "<built-in name>"` or `"instrument": { ... }` with a full instrument as described above. Not both. Without either, the user's sound stays.
@@ -197,7 +205,7 @@ cmake --build engine/build -j 4
 Check files. It prints `ok` or the error with its place in the file, and the warnings:
 
 ```
-./engine/build/ld_content check content/library/*/*.json
+./engine/build/ld_content check content/library/*/*.json content/studio/*/*.json
 ```
 
 ```

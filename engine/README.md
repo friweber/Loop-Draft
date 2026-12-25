@@ -20,7 +20,7 @@ The UI thread owns the `Project` (plain data). Every edit sends a snapshot with 
 
 ```sh
 cmake -S . -B build -G Ninja && cmake --build build
-./build/ld_tests                  # 26 tests
+./build/ld_tests                  # all tests; with a word, only those that have it in their name: ld_tests "real"
 ./build/ld_render some/folder     # demo song: master WAV, stems, MIDI
 ```
 
@@ -45,6 +45,13 @@ Sanitizer builds: `-DLD_SANITIZE=ON` (address + undefined behaviour) and `-DLD_T
 Portable project files (the autosave is a raw snapshot tied to this version), and loading samples from the app's storage.
 
 `third_party/dr_wav.h` is dr_wav by David Reid (public domain or MIT-0), as chosen in the spec.
+`third_party/stb_vorbis.c` is stb_vorbis by Sean Barrett (public domain or MIT); it reads the recordings of the Studio sounds.
+
+## Real instruments and drums
+
+`studio.h` plays recordings from `content/studio/` (format: `docs/STUDIO_FORMAT.md`). They are read and unpacked on a thread of their
+own, shared between tracks, and handed to the audio thread ready to play. Until a sound is there its track is silent; where the
+recordings are missing altogether (iPhone, desktop) a computed synth stands in. An export waits until everything is loaded.
 
 ## Measuring the cost
 

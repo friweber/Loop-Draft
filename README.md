@@ -11,8 +11,9 @@ Version 1 is a native Android app (Kotlin and Compose for the screen, C++ with O
 3. v0.3: hardware look after the design sheets in `docs/ui-reference/`, FM synth mode, per-synth input octave, song automation, jungle break slicer with rolls, export of MIDI, WAV and stems through the share sheet. **Done.**
 4. v0.16 for Android: the phone app caught up with Loop Master. One track bar and six screens (NOTES, SOUND, PEDALS, MIX, SONG, BROWSE), grooves A to H with up to 16 bars, all 37 pedals in six places per track with their own faces and live displays, the seven synths each with its own panel, three LFOs, and the techno database (ten genres: set up the sounds, or build a whole song, in one tap). **Done for Android; the iPhone app follows.**
 5. v0.17 for Android: patterns, sounds and styles one tap away. NOTES has a GROOVES page for every track (tap a drum pattern, bass line, melody or chord pattern to hear it, PUT writes it into the open groove, with or without the sound it was written for). The piano roll writes notes of any length. The SOUND screens open the library's 30 drum kits and 95 instruments directly. BROWSE lists 29 styles with one example each: SOUND sets up how the style sounds, + TUNE also writes the example. 11 new styles came with it (trap, UK garage, dubstep, disco/funk, rock, nu metal, reggae/dub, electro, liquid drum and bass, afro house, neo soul/jazz) with 14 drum kits, 42 instruments and 44 grooves. **Done for Android; the iPhone app follows.**
-6. Still to do: loading your own WAV samples, the FX from the design sheet that the engine does not have yet (tone, mid EQ, delay time, reverb size), playing on with the screen off.
-7. Polish and tests on real devices.
+6. v0.18 for Android: real instruments and drums, played from free recordings. A synth track can be a **Studio** instrument (35 of them: pianos, guitars, basses, strings, brass, winds, mallets), and a drum pad can play one of 41 real drums. 53 presets, 9 drum kits and 64 grooves use them; eight styles are new and eight older ones are now played by a band. Format and tools: `docs/STUDIO_FORMAT.md`, credits: `content/studio/CREDITS.md`. **Done for Android; the iPhone app and the desktop programs play a computed stand-in until they get them.**
+7. Still to do: loading your own WAV samples, the FX from the design sheet that the engine does not have yet (tone, mid EQ, delay time, reverb size), playing on with the screen off.
+8. Polish and tests on real devices.
 
 ## Install on your phone
 
@@ -23,18 +24,18 @@ Every push to `main` builds the app on GitHub, runs it on an emulator, and publi
 Android asks once to allow installs from your browser. New builds install over the old one and keep your project.
 The line under the app title shows the audio path in use (API, sample rate, burst size, output latency as the phone reports it).
 
-### The six screens of the phone app (0.17)
+### The six screens of the phone app (0.18)
 
 Pick a groove (A to H) in the top row and a track (drums or one of up to four synths) in the track bar. NOTES, SOUND and PEDALS then show that track:
 
 | Screen | What it is for |
 | :-- | :-- |
 | NOTES | Drums: the 8x16 grid, the pads, the big step buttons of one drum. Synths: pads to play, or the piano roll with the other tracks faintly behind it (LENGTH sets how long a new note is; drag sideways on a note to hold it longer or shorter). GROOVES, for every track: patterns style by style; a tap plays one on its own, PUT writes it into the open groove |
-| SOUND | Drums: the kit and the selected pad; a second page builds a drum from scratch or slices a break. Synths: the synth's own front panel (Analog, FM Two, String, Vector, Unison, Drawbar, Phase), with three live displays and only the controls that synth has. MORE opens the library's drum kits, or its presets by family (bass, keys, lead, pads, pluck, guitar): a tap loads one and plays it |
+| SOUND | Drums: the kit and the selected pad; a second page builds a drum from scratch or slices a break. Synths: STUDIO, the real instruments by family, or the front panel of one of the seven synths (Analog, FM Two, String, Vector, Unison, Drawbar, Phase), with three live displays and only the controls that synth has. MORE opens the library's drum kits, or its presets by family (real, bass, keys, lead, pads, pluck, guitar): a tap loads one and plays it. SOUND of a pad puts one of 41 real drums on it |
 | PEDALS | Six places in a row; one pedal on the table at a time, in its own box, with its display, its characters, up to four controls, mix, KEEP SUB and IN TIME. The shelf holds all 37 pedals, sorted by what they are for |
 | MIX | Levels and mutes of all tracks, the master, and on a second page the three LFOs: tap CHOOSE, then touch the control the LFO should move |
 | SONG | The order the grooves play in, the open groove (1 to 16 bars, double, copy, clear), movements of controls over a song slot, key, projects, export |
-| BROWSE | STYLES: one example per style (SOUND: tempo, key, kit, four sounds and pedals; + TUNE: also the example in the grooves and the song order), and three finished songs. LIBRARY: whole grooves, drum kits, instruments, your own saved ones |
+| BROWSE | STYLES: one example per style, all or only those played by a band (SOUND: tempo, key, kit, four sounds and pedals; + TUNE: also the example in the grooves and the song order), and three finished songs. LIBRARY: whole grooves, drum kits, instruments, your own saved ones |
 
 ## Try the prototype
 
@@ -60,6 +61,7 @@ Known limits of v0.2: loaded WAV samples are not kept after a reload, patterns a
 | `tools/gen_phone_data.py` | Writes the phone app's pedal catalogue and genre set-ups from the desktop plugins' tables (`plugin/src/PedalSpecs.inc`, `plugin/src/Techno.h`), so all apps show the same pedals and build the same songs |
 | `prototype/index.html` | Interactive prototype v0.2. The reference for look and behaviour |
 | `tests/` | Unit tests for the core logic, and an end-to-end browser test |
+| `content/` | Presets, drum kits, grooves and styles (`docs/CONTENT_FORMAT.md`), and the real instruments and drums (`docs/STUDIO_FORMAT.md`) |
 | `docs/SPEC.md` | Master development spec (imported from the Google Doc) |
 | `specs/` | Project file schema |
 | `assets/kits/` | Drum kit manifests. v1.0 is the original; v1.1 uses General MIDI notes like the prototype |

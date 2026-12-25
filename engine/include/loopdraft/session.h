@@ -127,7 +127,7 @@ class Session {
   int padWaveform(int pad, float* out, int n);
 
   // Call regularly (every UI frame is fine). Writes live-recorded hits into the project.
-  // Returns true if the project changed.
+  // Returns true if the project changed, or if a sound that was being loaded is there now (its picture can be drawn).
   bool poll();
 
   bool dirty() const { return dirty_; }
@@ -142,7 +142,7 @@ class Session {
   void commit();
   void switchDrumMode(bool toJungle);   // swaps pads, drum patterns and drive with the stored set of the other mode
   void playAuditions();
-  void syncSounds(const Project& p);    // gives the engine the pad samples and instruments of what is about to sound
+  bool syncSounds(const Project& p);    // gives the engine the pad samples and instruments of what is about to sound; true: something new
   uint64_t padKey(const Project& p, int pad) const;
   void useBreak(std::shared_ptr<const Sample> s, uint32_t id = 0);
   std::shared_ptr<const Sample> findBreak(uint32_t id) const;

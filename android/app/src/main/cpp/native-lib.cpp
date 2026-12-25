@@ -221,7 +221,7 @@ JNI(jobjectArray, studioList)(JNIEnv* env, jobject, jboolean drums) {
   jobjectArray arr = env->NewObjectArray(l.count, env->FindClass("java/lang/String"), nullptr);
   if (!arr) return nullptr;
   for (int i = 0; i < l.count; ++i) {
-    const std::string s = std::to_string(l.first[i].id) + "|" + l.first[i].name + "|" + l.first[i].group;
+    const std::string s = std::to_string(l.first[i].id) + "|" + l.first[i].name + "|" + l.first[i].group + "|" + l.first[i].lane + "|" + l.first[i].pad;
     jstring js = env->NewStringUTF(s.c_str());
     env->SetObjectArrayElement(arr, i, js);
     env->DeleteLocalRef(js);

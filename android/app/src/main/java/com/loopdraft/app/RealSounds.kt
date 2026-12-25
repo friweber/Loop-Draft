@@ -17,13 +17,13 @@ import kotlin.math.roundToInt
 // synth and by the pads. The presets for them are library files in assets/studio/instruments and .../drumkits.
 // ---------------------------------------------------------------------------------------------------------------
 
-/** Something the engine has recordings of. The id is what a project stores. */
-class RealSound(val id: Int, val name: String, val group: String)
+/** Something the engine has recordings of. The id is what a project stores; a drum also has a name for its lane and its pad. */
+class RealSound(val id: Int, val name: String, val group: String, val lane: String, val pad: String)
 
 object Real {
     private fun list(drums: Boolean) = Native.studioList(drums).map { line ->
         val p = line.split("|")
-        RealSound(p[0].toInt(), p[1], p[2])
+        RealSound(p[0].toInt(), p[1], p[2], p[3], p[4])
     }
     val instruments: List<RealSound> by lazy { list(false) }
     val hits: List<RealSound> by lazy { list(true) }
@@ -52,11 +52,19 @@ fun AppState.takeStudio(synth: Int) {
     if (item != null) loadSound(item) else { Native.beginEdit(); Native.setParam(P.SYN_MODE, synth, STUDIO_MODE.toFloat()); rev++ }
 }
 
+/** What the eight pads are called: on a drum lane and on the pad itself. A pad with a real drum is called after that drum. */
+@Composable
+fun padNames(s: AppState, jungle: Boolean): List<Pair<String, String>> = remember(s.rev, jungle) {
+    List(8) { i ->
+        val real = if (jungle) null else Real.hit(Native.getParam(P.PAD_SOUND, i).roundToInt())
+        if (jungle) "S${i + 1}" to "S${i + 1}" else if (real != null) real.lane to real.pad else PAD_SHORT[i] to PAD_NAMES[i]
+    }
+}
+
 /** Families and instruments: a tap puts one on the track, with the pedals that make it sound finished, and plays it. */
 @Composable
 fun RealInstruments(s: AppState, synth: Int, accent: Color, note: Color) {
     val now = remember(s.rev, synth) { realOn(synth) }
-    val presets = s.library.filter { it.kind == "instrument" && !it.user && it.style.startsWith("real ") }
     val usual = listOf("bass", "keys", "keys", "strings")[synth.coerceIn(0, 3)]
     val fam = s.realFamily.ifEmpty { now?.group ?: usual }
     val style = REAL_FAMILIES.firstOrNull { it.first == fam }?.second ?: "real keys"
@@ -65,9 +73,16 @@ fun RealInstruments(s: AppState, synth: Int, accent: Color, note: Color) {
             for (f in chunk) HwButton(f.third, Modifier.weight(1f), on = fam == f.first, ledColor = accent, height = 36.dp, pad = 1.dp) { s.realFamily = f.first }
         }
     }
-    // the plain instruments in the engine's order, each followed by its other versions
+    RealPresets(s, synth, style, accent)
+    SilkLabel(if (s.loadingSounds) "Loading the recordings..." else "A tap changes the instrument and its pedals and plays a note. Notes stay.", color = note, size = 9, bold = false)
+}
+
+/** The presets of one family of real instruments: the plain ones in the engine's order, each followed by its other versions. */
+@Composable
+fun RealPresets(s: AppState, synth: Int, style: String, accent: Color) {
+    val now = remember(s.rev, synth) { realOn(synth) }
     val order = Real.instruments.map { it.name }
-    val shown = presets.filter { it.style == style }.sortedWith(compareBy({ order.indexOf(it.name.substringBefore(" - ")).let { i -> if (i < 0) 999 else i } }, { it.name.length > it.name.substringBefore(" - ").length }, { it.name }))
+    val shown = s.library.filter { it.kind == "instrument" && !it.user && it.style == style }.sortedWith(compareBy({ order.indexOf(it.name.substringBefore(" - ")).let { i -> if (i < 0) 999 else i } }, { it.name.length > it.name.substringBefore(" - ").length }, { it.name }))
     val last = shown.firstOrNull { it.path == s.shelfLast && it.name.substringBefore(" - ") == now?.name }
     for (chunk in shown.chunked(2)) {
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -78,8 +93,6 @@ fun RealInstruments(s: AppState, synth: Int, accent: Color, note: Color) {
             for (k in chunk.size until 2) Spacer(Modifier.weight(1f))
         }
     }
-    if (shown.isEmpty()) SilkLabel("Loading the list...", color = note, size = 10, bold = false)
-    SilkLabel(if (s.loadingSounds) "Loading the recordings..." else "A tap changes the instrument and its pedals and plays a note. Notes stay.", color = note, size = 9, bold = false)
 }
 
 /** What the selected pad plays, and the real drums it could play instead. */
