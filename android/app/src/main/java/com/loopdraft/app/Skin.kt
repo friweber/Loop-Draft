@@ -323,6 +323,8 @@ fun SkinStudioModal(s: AppState, onDismiss: () -> Unit) {
                 } else SilkLabel("Audio could not be started.", color = skin.danger, size = 9)
             }
 
+            RealCredits()
+
             // Live Interactive Preview
             ModulePanel("Live Control Preview (Drag Left <-> Right)", accent = skin.primary) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

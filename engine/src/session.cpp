@@ -366,7 +366,19 @@ void Session::setParam(int id, int index, float value) {
     commit();
     return;
   }
-  if (id == P_SYN_STUDIO && index >= 0 && index < kNumSynths) proj_.synths[index].mode = SynthMode::Studio;
+  if (index >= 0 && index < kNumSynths) {
+    SynthParams& sp = proj_.synths[index];
+    const int v = int(value + 0.5f);
+    if (id == P_SYN_STUDIO) { ld::setStudioInstrument(sp, v); commit(); return; }
+    // A real instrument and a computed synth have nothing in common but where they stand: each starts from its own neutral
+    // settings when the track goes from one to the other.
+    if (id == P_SYN_MODE && v == int(SynthMode::Studio) && sp.mode != SynthMode::Studio) { ld::setStudioInstrument(sp, sp.studio); commit(); return; }
+    if (id == P_SYN_MODE && v != int(SynthMode::Studio) && sp.mode == SynthMode::Studio) {
+      SynthParams fresh;
+      fresh.octaveShift = sp.octaveShift; fresh.chord = sp.chord; fresh.studio = sp.studio;
+      sp = fresh;
+    }
+  }
   if (id == P_PAD_SOUND) { if (index >= 0 && index < kNumPads) { putPadSound(proj_, index, int(value + 0.5f)); commit(); } return; }
   if (id >= P_DSYN_FREQ && id <= P_DSYN_LEN && index >= 0 && index < kNumPads) { proj_.customDrums[index].enabled = true; proj_.pads[index].sound = 0; }
   if (id == P_JUNGLE_PITCH || id == P_JUNGLE_TIGHT || id == P_JUNGLE_CRUNCH) {
@@ -913,12 +925,16 @@ void setDrumEngine(Project& p, int engine) {
 }
 void Session::switchDrumMode(bool toJungle) { ld::switchDrumMode(proj_, toJungle); }
 void Session::setDrumEngine(int engine) { beginEdit(); ld::setDrumEngine(proj_, engine); commit(); }
+int ownPads(const Project& p) {
+  if (p.drumEngine == DrumEngine::JungleSlicer) return 0;
+  int n = 0;
+  for (int i = 0; i < kNumPads; ++i) if (p.customDrums[i].enabled || p.pads[i].sound != 0) ++n;
+  return n;
+}
 void chooseKit(Project& p, int engine) {
   setDrumEngine(p, engine);
   if (p.drumEngine == DrumEngine::JungleSlicer) return;
-  bool own = false;
-  for (int i = 0; i < kNumPads; ++i) own = own || p.customDrums[i].enabled || p.pads[i].sound != 0;
-  if (!own) return;
+  if (ownPads(p) < 4) return;
   const auto def = std::make_unique<Project>(makeDemoProject());
   for (int i = 0; i < kNumPads; ++i) { p.pads[i] = def->pads[i]; p.customDrums[i] = DrumSynthParams{}; }
 }
@@ -928,7 +944,17 @@ void Session::setPadSound(int pad, int hit, bool audition) {
   beginEdit();
   putPadSound(proj_, pad, hit);
   commit();
-  if (audition) { auditionPad_ = pad; if (!waiting_) { engine_.triggerPad(pad, 2); auditionPad_ = -1; } }
+  if (audition) auditionPad(pad);
+}
+void Session::audition(int synth) { auditionSynth_ = synth; playAuditions(); }
+void Session::auditionPad(int pad) { auditionPad_ = pad; playAuditions(); }
+void Session::playAuditions() {
+  if (waiting_) return;                            // poll() comes back to it
+  if (!engine_.isPlaying()) {
+    if (auditionPad_ >= 0) engine_.triggerPad(auditionPad_, 2);
+    if (auditionSynth_ >= 0) engine_.playNote(auditionSynth_, 0, 2, 0.8);
+  }
+  auditionPad_ = auditionSynth_ = -1;
 }
 void Session::setStudioInstrument(int synth, int id) {
   if (synth < 0 || synth >= kNumSynths || !studioInfo(id, false)) return;
@@ -1127,7 +1153,7 @@ int Session::padWaveform(int pad, float* out, int n) {
 bool Session::poll() {
   engine_.collectGarbage();
   if (waiting_) syncSounds(heard_ ? *heard_ : proj_);           // a sound that was being loaded may be there now
-  if (!waiting_ && auditionPad_ >= 0) { engine_.triggerPad(auditionPad_, 2); auditionPad_ = -1; }
+  if (auditionPad_ >= 0 || auditionSynth_ >= 0) playAuditions();
   RecordedHit h;
   bool changed = false, longer = false;
   while (engine_.pollRecorded(h)) {

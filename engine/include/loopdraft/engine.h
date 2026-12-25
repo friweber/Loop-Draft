@@ -54,6 +54,7 @@ class Engine {
   void triggerPad(int pad, int vel = 1);
   void noteOn(int synth, int degree, int vel = 1);
   void noteOff(int synth, int degree);
+  void playNote(int synth, int degree, int vel, double seconds);   // one note to hear a sound: it ends by itself and is never recorded
   bool pollRecorded(RecordedHit& out);   // notes played live while recording, already snapped to the grid
   void collectGarbage();                 // call now and then; frees projects and samples the audio thread gave back
 
@@ -134,7 +135,7 @@ class Engine {
   };
   struct Cmd {
     enum Type : uint8_t { SetProject, SetSample, SetStudio, Play, Stop, QueueScene, SongMode, Record, TrigPad, NoteOn, NoteOff } type;
-    int a = 0, b = 0, c = 0;
+    int a = 0, b = 0, c = 0, frames = -1;
     Project* project = nullptr;
     Held* held = nullptr;
   };

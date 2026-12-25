@@ -86,6 +86,10 @@ void Engine::noteOff(int synth, int degree) {
   if (synth < 0 || synth >= kNumSynths) return;
   Cmd c{Cmd::NoteOff}; c.a = synth; c.b = degree; send(c);
 }
+void Engine::playNote(int synth, int degree, int vel, double seconds) {
+  if (synth < 0 || synth >= kNumSynths) return;
+  Cmd c{Cmd::NoteOn}; c.a = synth; c.b = degree; c.c = vel; c.frames = seconds > 0.01 ? int(seconds * sr_) : int(0.01 * sr_); send(c);
+}
 bool Engine::pollRecorded(RecordedHit& out) { return recorded_.pop(out); }
 void Engine::collectGarbage() {
   Trash t;
@@ -179,8 +183,8 @@ void Engine::processCommands() {
       case Cmd::NoteOn: {
         int m[3];
         const int n = chordMidis(*proj_, proj_->synths[c.a], c.b, m);
-        for (int i = 0; i < n; ++i) startNote(c.a, m[i], c.c, -1, n, c.b, false);
-        recordHit(1 + c.a, c.b, c.c);
+        for (int i = 0; i < n; ++i) startNote(c.a, m[i], c.c, c.frames, n, c.b, false);
+        if (c.frames < 0) recordHit(1 + c.a, c.b, c.c);
         break;
       }
       case Cmd::NoteOff: endNote(c.a, c.b); recordOff(1 + c.a, c.b); break;

@@ -2430,8 +2430,13 @@ static void testStudioInSession() {
   CHECK(s.project().pads[0].sound == 10 && !s.project().customDrums[0].enabled);
   s.setPadSound(0, 0, false);
   CHECK(s.project().pads[0].sound == 0 && s.project().pads[0].decay < 1.9f);
-  s.chooseKit(int(DrumEngine::Punch909));
-  CHECK(s.project().drumEngine == DrumEngine::Punch909 && s.project().pads[6].sound == 0);
+  s.chooseKit(int(DrumEngine::Punch909));          // one pad someone set up stays ...
+  CHECK(s.project().drumEngine == DrumEngine::Punch909 && s.project().pads[6].sound == 40);
+  for (int k = 0; k < 4; ++k) s.setPadSound(k, 1 + k % 3, false);
+  CHECK_EQ(ownPads(s.project()), 5);
+  s.chooseKit(int(DrumEngine::Punch909));          // ... a whole kit of them goes, also when the kit underneath is the same
+  CHECK_EQ(ownPads(s.project()), 0);
+  CHECK(s.project().pads[0].decay < 1.9f);
   // ... but levels that were set by hand stay when only the kit changes
   s.beginEdit(); s.setParam(P_PAD_VOL, 3, 0.31f);
   s.chooseKit(int(DrumEngine::Classic808));
@@ -2490,6 +2495,23 @@ static void testStudioInSession() {
   for (float x : after) finite = finite && std::isfinite(x);
   CHECK(finite);
   u.engine().stop();
+  // from a synth to a real instrument and back with the synth switch alone: each starts from its own neutral settings
+  Session v(sr);
+  v.beginEdit(); v.setParam(P_SYN_CUTOFF, 1, 300.0f); v.setParam(P_SYN_OCTAVE, 1, 1.0f);
+  v.setParam(P_SYN_MODE, 1, float(int(SynthMode::Studio)));
+  CHECK(v.project().synths[1].mode == SynthMode::Studio && v.project().synths[1].cutoff > 11000.0f && v.project().synths[1].sustain == 1.0f);
+  v.setParam(P_SYN_MODE, 1, 0.0f);
+  CHECK(v.project().synths[1].mode == SynthMode::Subtractive && v.project().synths[1].cutoff == SynthParams().cutoff && v.project().synths[1].sustain == 0.0f);
+  // a sound that was chosen is heard once it is there, and never recorded
+  v.engine().setRecording(true);
+  studioForget();
+  v.setStudioInstrument(1, 60);
+  v.audition(1);
+  CHECK(waitForSounds(v));
+  v.poll();
+  CHECK(rmsOf(hear(v, 0.6), 0.05, 0.5, sr) > 0.005);
+  v.poll();
+  CHECK_EQ(v.project().scenes[0].synth[1].count, Session(sr).project().scenes[0].synth[1].count);
   // the audio thread allocates nothing, also with four real instruments and real drums
   Session w(sr);
   static const int band[4] = {21, 13, 1, 30};

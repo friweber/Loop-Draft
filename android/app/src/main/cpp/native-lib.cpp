@@ -6,6 +6,8 @@
 #include <cstdio>
 #include <cstring>
 
+#include <android/asset_manager.h>
+#include <android/asset_manager_jni.h>
 #include <android/log.h>
 #include <oboe/Oboe.h>
 
@@ -18,6 +20,7 @@
 
 #include "loopdraft/content.h"
 #include "loopdraft/session.h"
+#include "loopdraft/studio.h"
 
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "LoopDraft", __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "LoopDraft", __VA_ARGS__)
@@ -193,6 +196,54 @@ JNI(jboolean, start)(JNIEnv* env, jobject, jstring dir) {
   return g_host.start(d) ? JNI_TRUE : JNI_FALSE;
 }
 JNI(void, stop)(JNIEnv*, jobject) { g_host.stop(); }
+// The recordings of the real instruments and drums lie in the app's assets (assets/studio). Call it before start().
+JNI(void, setAssets)(JNIEnv* env, jobject, jobject assets) {
+  static bool done = false;
+  if (done || !assets) return;
+  done = true;
+  AAssetManager* mgr = AAssetManager_fromJava(env, env->NewGlobalRef(assets));   // kept for as long as the app lives
+  ld::setStudioReader([mgr](const std::string& file, std::vector<uint8_t>& bytes) {
+    timespec t0; clock_gettime(CLOCK_MONOTONIC, &t0);
+    AAsset* a = AAssetManager_open(mgr, ("studio/" + file).c_str(), AASSET_MODE_BUFFER);
+    if (!a) { LOGE("no sound pack %s", file.c_str()); return false; }
+    const off64_t n = AAsset_getLength64(a);
+    const void* p = AAsset_getBuffer(a);
+    if (p && n > 0) bytes.assign(static_cast<const uint8_t*>(p), static_cast<const uint8_t*>(p) + n);
+    AAsset_close(a);
+    timespec t1; clock_gettime(CLOCK_MONOTONIC, &t1);
+    LOGI("sound pack %s, %d kB, read in %d ms", file.c_str(), int(n / 1024), int(double(t1.tv_sec - t0.tv_sec) * 1e3 + double(t1.tv_nsec - t0.tv_nsec) * 1e-6));
+    return !bytes.empty();
+  });
+}
+// The real instruments or drums the app knows: "id|name|group" per entry.
+JNI(jobjectArray, studioList)(JNIEnv* env, jobject, jboolean drums) {
+  const ld::StudioList l = drums == JNI_TRUE ? ld::studioHits() : ld::studioInstruments();
+  jobjectArray arr = env->NewObjectArray(l.count, env->FindClass("java/lang/String"), nullptr);
+  if (!arr) return nullptr;
+  for (int i = 0; i < l.count; ++i) {
+    const std::string s = std::to_string(l.first[i].id) + "|" + l.first[i].name + "|" + l.first[i].group;
+    jstring js = env->NewStringUTF(s.c_str());
+    env->SetObjectArrayElement(arr, i, js);
+    env->DeleteLocalRef(js);
+  }
+  return arr;
+}
+JNI(void, setStudioInstrument)(JNIEnv*, jobject, jint synth, jint id) { if (S()) S()->setStudioInstrument(synth, id); }
+JNI(void, setPadSound)(JNIEnv*, jobject, jint pad, jint hit, jboolean audition) { if (S()) S()->setPadSound(pad, hit, audition == JNI_TRUE); }
+JNI(void, audition)(JNIEnv*, jobject, jint synth) { if (S()) S()->audition(synth); }
+JNI(void, auditionPad)(JNIEnv*, jobject, jint pad) { if (S()) S()->auditionPad(pad); }
+JNI(jint, studioCheck)(JNIEnv*, jobject) {
+  timespec t0; clock_gettime(CLOCK_MONOTONIC, &t0);
+  int bad = 0, n = 0;
+  for (const auto& i : ld::studioInstruments()) { ++n; if (!ld::studioLoad(i.id)) { ++bad; LOGE("cannot play %s", i.name); } }
+  for (const auto& i : ld::studioHits()) { ++n; if (!ld::studioPadLoad(i.id, 48000.0)) { ++bad; LOGE("cannot play %s", i.name); } }
+  timespec t1; clock_gettime(CLOCK_MONOTONIC, &t1);
+  LOGI("studio all=%d bad=%d in %d ms", n, bad, int(double(t1.tv_sec - t0.tv_sec) * 1e3 + double(t1.tv_nsec - t0.tv_nsec) * 1e-6));
+  return bad;
+}
+JNI(jboolean, loadingSounds)(JNIEnv*, jobject) { return S() && S()->loadingSounds() ? JNI_TRUE : JNI_FALSE; }
+JNI(void, chooseKit)(JNIEnv*, jobject, jint engine) { if (S()) S()->chooseKit(engine); }
+JNI(jint, ownPads)(JNIEnv*, jobject) { return S() ? ld::ownPads(S()->project()) : 0; }
 JNI(jstring, info)(JNIEnv* env, jobject) { return env->NewStringUTF(g_host.info().c_str()); }
 JNI(void, setAudioMode)(JNIEnv*, jobject, jint mode) { g_host.setAudioMode(mode); }
 JNI(void, saveIfDirty)(JNIEnv*, jobject) { g_host.saveIfDirty(); }

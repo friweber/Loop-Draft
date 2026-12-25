@@ -25,12 +25,9 @@ from make_styles import LEVEL_KNOB, bars, fx, lfo, notes, strip, vec            
 OUT = os.path.join(ms.ROOT, "content", "studio")
 
 # ------------------------------------------------------------------------------------------------ levels
-# Measured, not heard (studio_gains.json): how many times as loud each preset has to be so that those of a family are equally
+# Measured, not heard (studio_gains.py): how many times as loud each preset has to be so that those of a family are equally
 # loud and sit where the app's other sounds of that kind are.
-GAIN = {}
-_gains = os.path.join(os.path.dirname(os.path.abspath(__file__)), "studio_gains.json")
-if os.path.exists(_gains):
-    GAIN = json.load(open(_gains, encoding="utf-8"))
+from studio_gains import GAIN                                                      # noqa: E402
 
 
 def louder(sound, gain):

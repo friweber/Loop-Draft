@@ -60,11 +60,14 @@ class Session {
   void loadJungleKit();            // = setDrumEngine(JungleSlicer)
   void loadStandardKit();          // = setDrumEngine(Classic808)
   void setDrumEngine(int engine);  // 0..4, see DrumEngine. Jungle Slicer: pads become 8 slices of a break
-  void chooseKit(int engine);      // the same as picking a kit from a list: if pads were synthesized or play real hits, they all get the kit's own sounds
+  void chooseKit(int engine);      // a kit picked from a list, see ld::chooseKit
   // Real sounds (studio.h), each one undo step. They load in the background; until then the old sound stays.
   void setPadSound(int pad, int hit, bool audition = true);   // a real drum hit on one pad; 0: the kit's own sound again
   void setStudioInstrument(int synth, int id);                // the track becomes this instrument; its pedals stay
   bool loadingSounds() const { return waiting_; }             // some of them are still being loaded
+  // Lets a sound be heard that was just chosen, as soon as it is loaded. Not while the music plays: there it is heard anyway.
+  void audition(int synth);
+  void auditionPad(int pad);
   void applyJungleTuning(float pitch, float tight, float crunch, bool undoStep = true);
   // The Jungle Slicer can slice your own break instead of the built-in one. At most kMaxBreakSeconds long.
   bool loadJungleBreakWav(const char* path);
@@ -138,6 +141,7 @@ class Session {
  private:
   void commit();
   void switchDrumMode(bool toJungle);   // swaps pads, drum patterns and drive with the stored set of the other mode
+  void playAuditions();
   void syncSounds(const Project& p);    // gives the engine the pad samples and instruments of what is about to sound
   uint64_t padKey(const Project& p, int pad) const;
   void useBreak(std::shared_ptr<const Sample> s, uint32_t id = 0);
@@ -148,7 +152,7 @@ class Session {
   uint64_t appliedPad_[kNumPads] = {};   // what each pad of the engine plays right now (see padKey)
   int appliedStudio_[kNumSynths] = {};   // which instrument the Studio synth of each track has; 0 none
   bool waiting_ = false;                 // a sound is being loaded; poll() hands it over
-  int auditionPad_ = -1;                 // a pad to be heard as soon as its new sound is there
+  int auditionPad_ = -1, auditionSynth_ = -1;   // to be heard as soon as the new sound is there
   std::unique_ptr<Project> heard_;       // while something is previewed: what the engine plays instead of the project
   uint64_t wavePad_[kNumPads] = {};
   std::shared_ptr<const Sample> wave_[kNumPads];   // UI-side copies of the pad sounds, only for drawing

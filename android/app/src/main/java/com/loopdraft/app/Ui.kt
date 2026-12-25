@@ -119,6 +119,7 @@ class AppState {
         val n = t.coerceIn(0, 4)
         track = n; fxTrack = n
         if (n > 0) synth = n - 1
+        realFamily = ""
     }
     var pedalSlot by mutableIntStateOf(0)    // the pedal on the table
     var pedalPicker by mutableStateOf(false) // the shelf of pedals is open
@@ -175,9 +176,15 @@ class AppState {
     var shelfFamily by mutableStateOf("")
     var shelfLast by mutableStateOf("")
     var shelfMsg by mutableStateOf("")
+    // Real instruments and drums.
+    var realFamily by mutableStateOf("")     // the family that is unfolded ("" = the one of the instrument on the track)
+    var hitOpen by mutableStateOf(false)     // the list of real drums for the selected pad
+    var hitGroup by mutableStateOf("")
+    var loadingSounds by mutableStateOf(false)
     // BROWSE > STYLES: one example per style.
     var styles by mutableStateOf<List<StyleExample>>(emptyList())
     var styleSel by mutableIntStateOf(-1)
+    var styleFilter by mutableIntStateOf(0)  // 0 all, 1 played by a band, 2 electronic
     var styleMsg by mutableStateOf("")
     // Piano roll: how long a new note is, in sixteenths.
     var noteLen by mutableIntStateOf(1)
@@ -276,6 +283,8 @@ class AppState {
     /** Runs once per screen frame. */
     fun frame() {
         if (Native.poll()) rev++
+        val loading = Native.loadingSounds()
+        if (loading != loadingSounds) { loadingSounds = loading; rev++ }     // the pictures of the sounds are drawn again
         playing = Native.isPlaying()
         step = Native.currentStep()
         queued = Native.queuedScene()
@@ -987,6 +996,8 @@ fun DrumsTab(s: AppState, sound: Boolean) {
     val bar = s.drumBar.coerceIn(0, bars - 1)
     val drumEng = remember(s.rev) { Native.getParam(P.DRUM_ENGINE, 0).roundToInt().coerceIn(0, DRUM_ENGINE_NAMES.size - 1) }
     val padSynth = remember(s.rev, s.selPad) { Native.padIsSynth(s.selPad) }
+    val padReal = remember(s.rev, s.selPad) { Native.getParam(P.PAD_SOUND, s.selPad) > 0.5f }
+    val ownKit = remember(s.rev) { Native.ownPads() >= 4 }          // a kit from the library: the pads have sounds of their own
     val jungle = drumEng == 4
     val ownBreak = remember(s.rev) { Native.hasOwnBreak() }
     val revOn = remember(s.rev, s.selPad) { Native.getParam(P.PAD_REVERSE, s.selPad) > 0.5f }
@@ -1024,8 +1035,8 @@ fun DrumsTab(s: AppState, sound: Boolean) {
         }
         Row(Modifier.horizontalScroll(kitScroll), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             DRUM_ENGINE_NAMES.forEachIndexed { idx, nm ->
-                HwButton(nm, Modifier.onGloballyPositioned { c -> kitXs[idx] = c.positionInParent().x.roundToInt() }, on = drumEng == idx, ledColor = if (idx == 4) skin.secondary else skin.primary, height = 34.dp, pad = 9.dp) {
-                    if (drumEng != idx) { Native.setDrumEngine(idx); s.drumMsg = ""; s.rev++ }
+                HwButton(nm, Modifier.onGloballyPositioned { c -> kitXs[idx] = c.positionInParent().x.roundToInt() }, on = drumEng == idx && !ownKit, ledColor = if (idx == 4) skin.secondary else skin.primary, height = 34.dp, pad = 9.dp) {
+                    if (drumEng != idx || ownKit) { Native.chooseKit(idx); s.drumMsg = ""; s.shelfLast = ""; s.rev++ }
                 }
             }
         }
@@ -1077,7 +1088,8 @@ fun DrumsTab(s: AppState, sound: Boolean) {
 
     // ---- SOUND, page 1: the kit and the pad
     val kitPanel: @Composable () -> Unit = {
-        ModulePanel(title = if (jungle) "Kit: Break Slicer" else "Kit: ${DRUM_ENGINE_NAMES[drumEng]}", accent = accent) {
+        val fromShelf = if (ownKit) s.library.firstOrNull { it.kind == "drumkit" && it.path == s.shelfLast }?.name?.substringAfter(" - ") else null
+        ModulePanel(title = if (jungle) "Kit: Break Slicer" else if (ownKit) "Kit: ${fromShelf ?: "pads with their own sounds"}" else "Kit: ${DRUM_ENGINE_NAMES[drumEng]}", accent = accent) {
             kitSelectorStrip()
             if (jungle) {
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1100,12 +1112,13 @@ fun DrumsTab(s: AppState, sound: Boolean) {
         ModulePanel(title = "Pad: ${padLabel(s.selPad)}", accent = PAD_ROW_COLORS[s.selPad % 8]) {
             padPicker(true)
             WaveformDisplay(peaks, slice0, slice1, accent, Modifier.fillMaxWidth())
+            if (!jungle) PadSound(s, padLabel(s.selPad).uppercase(), PAD_ROW_COLORS[s.selPad % 8])
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 RotaryKnob(s, "Volume", P.PAD_VOL, s.selPad, 0f, 1f, Modifier.weight(1f)) { pct(it) }
                 RotaryKnob(s, "Pitch", P.PAD_PITCH, s.selPad, -12f, 12f, Modifier.weight(1f)) { signed(it, "st") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                RotaryKnob(s, "Decay", P.PAD_DECAY, s.selPad, 0.03f, 1.5f, Modifier.weight(1f)) { secs(it) }
+                RotaryKnob(s, "Decay", P.PAD_DECAY, s.selPad, 0.03f, if (padReal) 2f else 1.5f, Modifier.weight(1f)) { if (padReal && it > 1.985f) "RINGS OUT" else secs(it) }
                 RotaryKnob(s, "Pan", P.PAD_PAN, s.selPad, -1f, 1f, Modifier.weight(1f)) {
                     if (it < -0.02f) "L${(it * -100).roundToInt()}" else if (it > 0.02f) "R${(it * 100).roundToInt()}" else "CTR"
                 }
@@ -1146,7 +1159,7 @@ fun DrumsTab(s: AppState, sound: Boolean) {
             title = "Build ${padLabel(pad)} from scratch",
             accent = skin.tertiary,
             trailing = {
-                HwButton(if (padSynth) "USE KIT SOUND" else "KIT SOUND", enabled = padSynth, ledColor = skin.primary, height = 26.dp, pad = 8.dp) {
+                HwButton(if (padSynth || padReal) "USE KIT SOUND" else "KIT SOUND", enabled = padSynth || padReal, ledColor = skin.primary, height = 26.dp, pad = 8.dp) {
                     Native.clearCustomPad(pad); s.rev++; Native.triggerPad(pad, 2)
                 }
             }
@@ -1187,7 +1200,7 @@ fun DrumsTab(s: AppState, sound: Boolean) {
                 dk("FM ratio", P.DSYN_FMRATIO, 0.5f, 8f, Modifier.weight(1f), blue) { "${(it * 10).roundToInt() / 10f}x" }
             }
             dk("Drive", P.DSYN_DRIVE, 0f, 1f, Modifier.fillMaxWidth(), brown) { pct(it) }
-            SilkLabel(if (padSynth) "This pad plays its own synthesized drum. It stays when you change the kit." else "This pad plays the kit's sound. Pick a start or move a control to synthesize it.", color = skin.muted, size = 9, bold = false)
+            SilkLabel(if (padSynth) "This pad plays its own synthesized drum. It stays when you change the kit." else "This pad plays ${if (padReal) "a real drum" else "the kit's sound"}. Pick a start or move a control to synthesize it.", color = skin.muted, size = 9, bold = false)
         }
     }
 
@@ -1915,13 +1928,15 @@ fun Prose(text: String, color: Color? = null, size: Int = 11, lines: Int = 4, mo
 fun controlName(id: Int, index: Int): String {
     val sk = fxKnobOf(id)
     if (sk != null) return "${TRACK_NAMES[index.coerceIn(0, 4)]}: ${laneName(id, index)}"
-    val label = AUTO_PARAMS[id]?.label ?: "a control"
-    return "${TRACK_NAMES[autoTrackOf(id, index).coerceIn(0, 4)]}: $label"
+    val track = autoTrackOf(id, index).coerceIn(0, 4)
+    return "${TRACK_NAMES[track]}: ${laneName(id, track)}"
 }
 
 /** The name of an automated control on a track; a pedal's control is named after the pedal that sits there now. */
 fun laneName(id: Int, track: Int): String {
-    val sk = fxKnobOf(id) ?: return AUTO_PARAMS[id]?.label ?: "Control"
+    if ((id == P.SYN_VEC_X || id == P.SYN_VEC_Y || id == P.SYN_WARMTH || id == P.SYN_MOTION) && track > 0 && realOn(track - 1) != null)
+        return when (id) { P.SYN_VEC_X -> "Touch"; P.SYN_VEC_Y -> "Width"; P.SYN_WARMTH -> "Tone"; else -> "Human" }       // what these four do on a real instrument
+    val sk = fxKnobOf(id) ?: return AUTO_PARAMS[id]?.label ?: "a control"
     val p = readPedal(track, sk.first)
     val info = pedalInfo(p.type) ?: return "Pedal ${sk.first + 1}"
     val knob = if (sk.second == 4) "Mix" else info.knobs.getOrNull(p.voice)?.getOrNull(sk.second).orEmpty().ifEmpty { "knob ${sk.second + 1}" }

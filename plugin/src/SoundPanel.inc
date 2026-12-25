@@ -21,7 +21,7 @@ struct SynthFace {
 };
 struct Skin {
   const char* name;
-  SynthFace faces[ld::kNumSynthModes];
+  SynthFace faces[ld::kNumSynthFaces];
   juce::uint32 displayBack, displayGrid;
   float corner;                         // how round the panels are
 };
@@ -106,7 +106,7 @@ class SoundPanel : public juce::Component {
 
   // call with the lock held
   void setTarget(bool drumsNow, int padNow, int synthNow) {
-    const int mode = juce::jlimit(0, ld::kNumSynthModes - 1, int(p.session().getParam(ld::P_SYN_MODE, synthNow) + 0.5f));
+    const int mode = synthFaceOf(p.session(), synthNow);
     const bool jungle = int(p.session().getParam(ld::P_DRUM_ENGINE, 0) + 0.5f) == int(ld::DrumEngine::JungleSlicer);
     if (drumsNow == drums && padNow == pad && synthNow == synth && mode == face && jungle == breakOn && built) return;
     drums = drumsNow; pad = padNow; synth = synthNow; face = mode; breakOn = jungle; built = true;
@@ -154,7 +154,7 @@ class SoundPanel : public juce::Component {
   // The sentence for a painted part under the mouse.
   juce::String helpAt(juce::Point<int> at) const {
     if (!drums)
-      for (int i = 0; i < ld::kNumSynthModes; ++i)
+      for (int i = 0; i < ld::kNumSynthFaces; ++i)
         if (shelf[i].contains(at)) return juce::String(skin().faces[i].name) + ": " + skin().faces[i].about + " A click puts it on the table.";
     if (drums && waveArea.contains(at)) return "The sound of the selected pad, from its start to its end.";
     if (!drums) {
@@ -180,7 +180,7 @@ class SoundPanel : public juce::Component {
   void mouseDown(const juce::MouseEvent& ev) override {
     if (drums) return;
     if (face == 3 && disp[0].contains(ev.getPosition())) { dragXY = true; dragVector(ev, true); return; }
-    for (int i = 0; i < ld::kNumSynthModes; ++i)
+    for (int i = 0; i < ld::kNumSynthFaces; ++i)
       if (shelf[i].contains(ev.getPosition()) && i != face) {
         const juce::ScopedLock sl(p.lock());
         p.session().beginEdit();
@@ -198,8 +198,8 @@ class SoundPanel : public juce::Component {
       r.removeFromTop(6);
     } else {
       auto top = r.removeFromTop(40);
-      const int sw = (top.getWidth() - 6 * (ld::kNumSynthModes - 1)) / ld::kNumSynthModes;
-      for (int i = 0; i < ld::kNumSynthModes; ++i) { shelf[i] = top.removeFromLeft(sw); top.removeFromLeft(6); }
+      const int sw = (top.getWidth() - 6 * (ld::kNumSynthFaces - 1)) / ld::kNumSynthFaces;
+      for (int i = 0; i < ld::kNumSynthFaces; ++i) { shelf[i] = top.removeFromLeft(sw); top.removeFromLeft(6); }
       r.removeFromTop(8);
       tableArea = r;
       r = r.reduced(12, 8);
@@ -297,7 +297,7 @@ class SoundPanel : public juce::Component {
                  juce::Justification::topLeft, false);
     } else {
       // the shelf
-      for (int i = 0; i < ld::kNumSynthModes; ++i) {
+      for (int i = 0; i < ld::kNumSynthFaces; ++i) {
         const SynthFace& sf = skin().faces[i];
         const auto b = shelf[i].toFloat();
         g.setGradientFill(juce::ColourGradient(juce::Colour(sf.top), b.getX(), b.getY(), juce::Colour(sf.bottom), b.getX(), b.getBottom(), false));
@@ -444,7 +444,7 @@ class SoundPanel : public juce::Component {
     const bool lcd = f.era == 1;                                // a digital synth shows dark lines on a lit pane, an analog one a glowing line on black
     const juce::Colour trace(lcd ? juce::Colour(0xff0e150d) : juce::Colour(f.trace)), back(lcd ? juce::Colour(f.trace).withMultipliedSaturation(0.4f).withBrightness(0.74f) : juce::Colour(sk.displayBack)),
         grid(lcd ? juce::Colour(0x30000000) : juce::Colour(sk.displayGrid));
-    static const char* const ownTitle[ld::kNumSynthModes] = {"THE TWO OSCILLATORS, ADDED", "ONE OPERATOR BENDS THE OTHER  -  faint: the start of a note", "THE STRING", "DRAG THE DOT", "SEVEN VOICES DRIFTING", "THE DRAWBARS", "A SINE, BENT  -  faint: the start of a note"};
+    static const char* const ownTitle[ld::kNumSynthFaces] = {"THE TWO OSCILLATORS, ADDED", "ONE OPERATOR BENDS THE OTHER  -  faint: the start of a note", "THE STRING", "DRAG THE DOT", "SEVEN VOICES DRIFTING", "THE DRAWBARS", "A SINE, BENT  -  faint: the start of a note"};
     const char* const titles[3] = {ownTitle[face], "FILTER", face == 2 ? "HOW LONG IT RINGS" : "ENVELOPE"};
     for (int d = 0; d < 3; ++d) {
       const auto b = disp[d].toFloat();
@@ -731,7 +731,7 @@ class SoundPanel : public juce::Component {
   juce::TextButton wave1Btn, wave2Btn, lfoBtn, octBtn, reverseBtn{"REVERSE"}, chokeBtn, tmplBtn[6], kitSoundBtn{"KIT SOUND"}, useBreakBtn{"SWITCH IT ON"},
       loadBreakBtn{"YOUR OWN WAV..."}, writeBreakBtn{"WRITE BREAK"}, resliceBtn{"CHOP THIS GROOVE"};
   std::unique_ptr<juce::FileChooser> chooser;
-  juce::Rectangle<int> shelf[ld::kNumSynthModes], tableArea, waveArea;
+  juce::Rectangle<int> shelf[ld::kNumSynthFaces], tableArea, waveArea;
   float wave[kWave] = {};
   int waveN = 0, frame = 0;
   bool drums = true, built = false, breakOn = false, wasCustom = false, dragXY = false;

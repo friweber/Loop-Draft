@@ -56,7 +56,8 @@ import kotlin.math.sqrt
 // ---------------------------------------------------------------------------------------------------------------
 // The SOUND screen of a synth track. Every engine is a synth of its own, with its own front panel: its name and
 // colours, analog (wooden cheeks, a glowing scope) or digital (a flat box, an LCD), and only the controls it has.
-// The seven faces, their colours and the displays' curves are the ones of Loop Master (plugin/src/SoundPanel.inc).
+// The seven computed synths, their colours and the displays' curves are the ones of Loop Master (plugin/src/SoundPanel.inc);
+// the eighth, Studio, plays recordings of real instruments (RealSounds.kt).
 // ---------------------------------------------------------------------------------------------------------------
 
 class SynthFace(
@@ -79,8 +80,13 @@ val SYNTH_FACES: List<SynthFace> = listOf(
     SynthFace("LM-D", "Drawbar", "An organ built from harmonics, with a percussive click. House organs, stabs, soft pads.",
         Color(0xFFE6DCC3), Color(0xFFBDB08F), Color(0xFF5A2D1A), false, Color(0xFFFFB35C), false, "1955", "DRAWBARS", "THE DRAWBARS"),
     SynthFace("LM-P", "Phase", "A sine wave bent out of shape, more at the start of each note. Digital basses, brass, resonant sweeps.",
-        Color(0xFFC3C9D1), Color(0xFF8D95A0), Color(0xFF1E4FA3), false, Color(0xFF5CC8FF), true, "1984", "PHASE", "A SINE, BENT - FAINT: A NOTE'S START")
+        Color(0xFFC3C9D1), Color(0xFF8D95A0), Color(0xFF1E4FA3), false, Color(0xFF5CC8FF), true, "1984", "PHASE", "A SINE, BENT - FAINT: A NOTE'S START"),
+    SynthFace("LM-R", "Studio", "Real instruments, recorded note by note: pianos, guitars, basses, strings, brass, winds, mallets.",
+        Color(0xFFF3EDE0), Color(0xFFD2C7B2), Color(0xFF8C1D18), false, Color(0xFFFFC069), false, "TODAY", "PLAYING", "")
 )
+
+/** How the shelf shows them: the real instruments first. The numbers are the engine's synth modes. */
+private val SHELF_ORDER = listOf(STUDIO_MODE, 0, 1, 2, 3, 4, 5, 6)
 
 // ---- the controls as they stand this very frame, so the displays follow a finger ----
 
@@ -291,11 +297,11 @@ private fun WaveDisplay(face: SynthFace, mode: Int, live: MutableState<SynthLive
 
 /** The filter: what is let through, from low notes on the left to high on the right. It wobbles if the LFO moves it. */
 @Composable
-private fun FilterDisplay(face: SynthFace, live: MutableState<SynthLive>, clock: MutableFloatState, modifier: Modifier) {
+private fun FilterDisplay(face: SynthFace, live: MutableState<SynthLive>, clock: MutableFloatState, modifier: Modifier, tilt: Boolean = false) {
     val lcd = face.digital
     FaceDisplay(face, "FILTER: LOW NOTES LEFT, HIGH NOTES RIGHT", modifier) { trace ->
         val sp = live.value
-        var fc = sp.cutoff * 2f.pow((0.5f - sp.warmth) * 1.1f)
+        var fc = if (tilt) sp.cutoff else sp.cutoff * 2f.pow((0.5f - sp.warmth) * 1.1f)      // on real instruments warmth is a tone control of its own
         if (sp.lfoTarget == 1 && sp.lfoDepth > 0f) fc *= 2f.pow(sin(TWO_PI * clock.floatValue * sp.lfoRate) * sp.lfoDepth * 1.5f)
         fc = fc.coerceIn(40f, 16000f)
         val q = max(0.5f, sp.res)
@@ -322,7 +328,7 @@ private fun FilterDisplay(face: SynthFace, live: MutableState<SynthLive>, clock:
 @Composable
 private fun EnvelopeDisplay(face: SynthFace, mode: Int, live: MutableState<SynthLive>, clock: MutableFloatState, modifier: Modifier) {
     val lcd = face.digital
-    FaceDisplay(face, if (mode == 2) "HOW LONG IT RINGS" else "ENVELOPE: ATTACK, DECAY, SUSTAIN, RELEASE", modifier) { trace ->
+    FaceDisplay(face, if (mode == 2) "HOW LONG IT RINGS" else if (mode == STUDIO_MODE) "ENVELOPE, ON TOP OF THE RECORDING" else "ENVELOPE: ATTACK, DECAY, SUSTAIN, RELEASE", modifier) { trace ->
         val sp = live.value
         val cycle = (clock.floatValue % 2.4f) / 2.4f
         val env = Path()
@@ -392,6 +398,10 @@ private fun ownKnobs(mode: Int): List<K> = when (mode) {
         K("Click", P.SYN_FM_INDEX, 0f, 8f, false, fmtOne), K("Click length", P.SYN_FM_DECAY, 0.01f, 2f, true, fmtTime))
     6 -> listOf(K("Bend", P.SYN_FM_INDEX, 0f, 8f, false, fmtOne), K("Fade", P.SYN_FM_DECAY, 0.01f, 2f, true, fmtTime),
         K("Stay", P.SYN_FM_FB, 0f, 1f, false, fmtPct), K("Sweep", P.SYN_FM_RATIO, 0.5f, 8f, false, fmtOne), K_DETUNE)
+    STUDIO_MODE -> listOf(K("Touch", P.SYN_VEC_X, 0f, 1f, false) { if (it < 0.34f) "SOFT ${pct(it)}" else if (it > 0.69f) "HARD ${pct(it)}" else pct(it) },
+        K("Width", P.SYN_VEC_Y, 0f, 1f, false) { if (it < 0.02f) "MONO" else if (abs(it - 0.5f) < 0.015f) "AS IT IS" else pct(it) },
+        K("Tone", P.SYN_WARMTH, 0f, 1f, false) { if (it < 0.485f) "BRIGHT ${((0.5f - it) * 200).roundToInt()}" else if (it > 0.515f) "WARM ${((it - 0.5f) * 200).roundToInt()}" else "AS IT IS" },
+        K("Human", P.SYN_MOTION, 0f, 1f, false, fmtPct))
     else -> listOf(K_DETUNE)
 }
 
@@ -458,18 +468,19 @@ private fun FaceCard(face: SynthFace, content: @Composable ColumnScope.() -> Uni
     )
 }
 
-/** The shelf: the seven synths. A tap takes another one out and puts it on this track. */
+/** The shelf: the real instruments and the seven synths. A tap takes another one out and puts it on this track. */
 @Composable
 private fun SynthShelf(s: AppState, synth: Int, mode: Int) {
     val skin = LocalSkin.current
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        SYNTH_FACES.forEachIndexed { i, f ->
+        for (i in SHELF_ORDER) {
+            val f = SYNTH_FACES[i]
             val shape = RoundedCornerShape(if (f.digital) 3.dp else 9.dp)
             Column(
                 Modifier.width(84.dp).height(50.dp).clip(shape)
                     .background(Brush.verticalGradient(listOf(f.top, f.bottom)))
                     .border(if (i == mode) 2.5.dp else 1.dp, if (i == mode) skin.silk else Color(0x66000000), shape)
-                    .clickable { if (i != mode) { Native.beginEdit(); Native.setParam(P.SYN_MODE, synth, i.toFloat()); s.rev++ } }
+                    .clickable { if (i != mode) { if (i == STUDIO_MODE) s.takeStudio(synth) else { Native.beginEdit(); Native.setParam(P.SYN_MODE, synth, i.toFloat()); s.rev++ } } }
                     .padding(horizontal = 7.dp),
                 verticalArrangement = Arrangement.Center
             ) {
@@ -484,7 +495,8 @@ private fun SynthShelf(s: AppState, synth: Int, mode: Int) {
 fun SynthPanel(s: AppState) {
     val skin = LocalSkin.current
     val synth = s.synth.coerceIn(0, 3)
-    val mode = remember(s.rev, synth) { Native.getParam(P.SYN_MODE, synth).roundToInt().coerceIn(0, 6) }
+    val mode = remember(s.rev, synth) { Native.getParam(P.SYN_MODE, synth).roundToInt().coerceIn(0, SYNTH_FACES.size - 1) }
+    val studio = mode == STUDIO_MODE
     val face = SYNTH_FACES[mode]
     val ink = inkOf(face)
     val waves = listOf("SAW", "SQUARE", "TRI", "SINE")
@@ -505,12 +517,13 @@ fun SynthPanel(s: AppState) {
     val head: @Composable ColumnScope.() -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SilkLabel(face.name.uppercase(), color = ink, size = 20)
-            SilkLabel("${face.code}  •  ${if (face.digital) "DIGITAL" else "ANALOG"}  •  ${face.year}  •  ON ${TRACK_NAMES[synth + 1].uppercase()}", color = ink.copy(alpha = 0.7f), size = 8, mono = true, modifier = Modifier.weight(1f))
+            SilkLabel("${face.code}  •  ${if (studio) "RECORDED" else if (face.digital) "DIGITAL" else "ANALOG"}  •  ${face.year}  •  ON ${TRACK_NAMES[synth + 1].uppercase()}", color = ink.copy(alpha = 0.7f), size = 8, mono = true, modifier = Modifier.weight(1f))
         }
         Prose(face.about, color = ink.copy(alpha = 0.85f), size = 11, lines = 2)
     }
     val tone: @Composable ColumnScope.() -> Unit = {
-        WaveDisplay(face, mode, live, clock, Modifier.fillMaxWidth().height(if (mode == 3) 78.dp else 104.dp))
+        if (studio) RealInstruments(s, synth, litOf(face), ink.copy(alpha = 0.75f))
+        else WaveDisplay(face, mode, live, clock, Modifier.fillMaxWidth().height(if (mode == 3) 78.dp else 104.dp))
         FaceHeading(face, face.own)
         when (mode) {
             0 -> { FaceChoice(s, face, "Osc 1", P.SYN_WAVE1, synth, waves); FaceChoice(s, face, "Osc 2", P.SYN_WAVE2, synth, waves) }
@@ -525,18 +538,19 @@ fun SynthPanel(s: AppState) {
         KnobRows(s, synth, face, ownKnobs(mode))
     }
     val shapePage: @Composable ColumnScope.() -> Unit = {
-        FilterDisplay(face, live, clock, Modifier.fillMaxWidth().height(82.dp))
+        FilterDisplay(face, live, clock, Modifier.fillMaxWidth().height(82.dp), tilt = studio)
         KnobRows(s, synth, face, listOf(K_CUTOFF, K_RESO))
         EnvelopeDisplay(face, mode, live, clock, Modifier.fillMaxWidth().height(82.dp))
         KnobRows(s, synth, face, envelopeKnobs(mode))
     }
     val move: @Composable ColumnScope.() -> Unit = {
-        FaceHeading(face, "LFO: A SLOW WOBBLE OF THIS SYNTH")
+        FaceHeading(face, if (studio) "VIBRATO, TREMOLO, WAH: A WOBBLE OF YOUR OWN" else "LFO: A SLOW WOBBLE OF THIS SYNTH")
         FaceChoice(s, face, "Moves", P.SYN_LFO_TARGET, synth, listOf("OFF", "FILTER", "PITCH", "LEVEL"))
         KnobRows(s, synth, face, listOf(K("Rate", P.SYN_LFO_RATE, 0.05f, 20f, true) { "${(it * 100).roundToInt() / 100f} Hz" }, K("Depth", P.SYN_LFO_DEPTH, 0f, 1f, false, fmtPct)))
         FaceHeading(face, "CHARACTER")
-        KnobRows(s, synth, face, listOf(K("Warmth", P.SYN_WARMTH, 0f, 1f, false, fmtPct), K("Motion", P.SYN_MOTION, 0f, 1f, false, fmtPct),
-            K("Fold", P.SYN_FOLD, 0f, 1f, false, fmtPct), K("Slide time", P.SYN_SLIDE_TIME, 0.01f, 0.4f, false, fmtTime)))
+        val slideTime = K("Slide time", P.SYN_SLIDE_TIME, 0.01f, 0.4f, false, fmtTime)
+        KnobRows(s, synth, face, if (studio) listOf(slideTime) else listOf(K("Warmth", P.SYN_WARMTH, 0f, 1f, false, fmtPct), K("Motion", P.SYN_MOTION, 0f, 1f, false, fmtPct),
+            K("Fold", P.SYN_FOLD, 0f, 1f, false, fmtPct), slideTime))
         FaceHeading(face, "OUT")
         FaceChoice(s, face, "Octave", P.SYN_OCTAVE, synth, listOf("-2", "-1", "0", "+1", "+2"), offset = -2)
         KnobRows(s, synth, face, listOf(K("Level", P.SYN_LEVEL, 0f, 1f, false, fmtPct)))

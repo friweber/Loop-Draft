@@ -20,6 +20,6 @@ FetchContent_Declare(oboe
 FetchContent_MakeAvailable(oboe)
 
 add_library(loopdraft_jni SHARED native-lib.cpp)
-target_link_libraries(loopdraft_jni PRIVATE loopdraft oboe log)
+target_link_libraries(loopdraft_jni PRIVATE loopdraft oboe log android)
 # Needed on phones that use 16 KB memory pages.
 target_link_options(loopdraft_jni PRIVATE "-Wl,-z,max-page-size=16384")

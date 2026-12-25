@@ -18,6 +18,13 @@ const char* const kSceneNames[8] = {"A", "B", "C", "D", "E", "F", "G", "H"};
 const char* const kKits[10] = {"808 Classic", "909 Punch", "Lo-Fi Acoustic", "FM Industrial", "Jungle Break", "Hardcore Gabber",
                                "Warehouse Rumble", "Neuro Techstep", "EBM Electro", "Glitch Breakcore"};
 const char* const kInstruments[8] = {"Custom", "Analog Bass", "Acid 303", "Reese DnB", "FM Bell", "FM E-Piano", "Super Pad", "Pluck Lead"};
+// Which of the seven synths a track shows. A project from the phone can hold a real instrument (the Studio synth), whose
+// recordings are not part of this program: what stands in for it is shown.
+int synthFaceOf(const ld::Session& s, int synth) {
+  const ld::SynthParams& sp = s.project().synths[juce::jlimit(0, ld::kNumSynths - 1, synth)];
+  const ld::SynthMode m = sp.mode == ld::SynthMode::Studio ? ld::studioFallback(sp).mode : sp.mode;
+  return juce::jlimit(0, ld::kNumSynthFaces - 1, int(m));
+}
 const char* const kEngines[7] = {"Analog", "FM Two", "String", "Vector", "Unison", "Drawbar", "Phase"};
 const char* const kNoteNames[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 
@@ -681,7 +688,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
       const juce::ScopedLock sl(p.lock());
       if (k >= 0 && k != int(p.session().getParam(ld::P_SYN_INSTRUMENT, synth) + 0.5f)) p.session().applyInstrument(synth, k);
     };
-    for (int i = 0; i < ld::kNumSynthModes; ++i) engineBox.addItem(kEngines[i], i + 1);
+    for (int i = 0; i < ld::kNumSynthFaces; ++i) engineBox.addItem(kEngines[i], i + 1);
     engineBox.onChange = [this] {
       const int k = engineBox.getSelectedId() - 1;
       const juce::ScopedLock sl(p.lock());
@@ -956,7 +963,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
         soundView = true;
         const int eng = juce::SystemStats::getEnvironmentVariable("LOOPMASTER_SOUND", "").getIntValue();
         const juce::ScopedLock sl(p.lock());
-        if (eng > 0) p.session().setParam(ld::P_SYN_MODE, synth, float(juce::jlimit(0, ld::kNumSynthModes - 1, eng - 1)));
+        if (eng > 0) p.session().setParam(ld::P_SYN_MODE, synth, float(juce::jlimit(0, ld::kNumSynthFaces - 1, eng - 1)));
         showTab();
       }
       if (juce::SystemStats::getEnvironmentVariable("LOOPMASTER_LIVE", "").isNotEmpty() || (p.liveMode && !shots)) setLive(true);
@@ -2195,7 +2202,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
           const int want = libInst[synth] >= 100 ? libInst[synth] : 1 + juce::jlimit(0, 7, int(s.getParam(ld::P_SYN_INSTRUMENT, synth) + 0.5f));
           if (instBox.getSelectedId() != want) instBox.setSelectedId(want, juce::dontSendNotification);
         }
-        engineBox.setSelectedId(1 + juce::jlimit(0, ld::kNumSynthModes - 1, int(s.getParam(ld::P_SYN_MODE, synth) + 0.5f)), juce::dontSendNotification);
+        engineBox.setSelectedId(1 + synthFaceOf(s, synth), juce::dontSendNotification);
         for (auto* b : synthBars) { b->setIndex(synth); b->refresh(); }
       } else if (tab == 2) {
         fxTrack = juce::jlimit(0, nSynths, fxTrack);

@@ -7,6 +7,7 @@ object Native {
     }
 
     // lifecycle
+    external fun setAssets(assets: android.content.res.AssetManager)   // the recordings of the real instruments; before start()
     external fun start(filesDir: String): Boolean
     external fun stop()
     external fun info(): String
@@ -133,6 +134,16 @@ object Native {
     external fun applyDrumSynthTemplate(pad: Int, tmpl: Int)
     external fun clearCustomPad(pad: Int)               // back to the kit's own sound
     external fun padIsSynth(pad: Int): Boolean
+    external fun chooseKit(engine: Int)                 // a kit from the list; a whole kit of other sounds on the pads goes
+    external fun ownPads(): Int                         // how many pads play a built or a real drum instead of the kit's
+    // Real instruments and drums ("id|name|group"). They load in the background; what was there before sounds until then.
+    external fun studioList(drums: Boolean): Array<String>
+    external fun setStudioInstrument(synth: Int, id: Int)
+    external fun setPadSound(pad: Int, hit: Int, audition: Boolean)
+    external fun loadingSounds(): Boolean
+    external fun studioCheck(): Int                     // for the automated test: loads every recording, returns how many did not work. Takes seconds.
+    external fun audition(synth: Int)                   // plays a note once the sound is there (not while the music plays)
+    external fun auditionPad(pad: Int)
 }
 
 /** Parameter ids. Must match enum Param in engine/include/loopdraft/session.h. */
@@ -154,6 +165,7 @@ object P {
     const val PAD_SLICE_START = 15
     const val PAD_SLICE_END = 16
     const val PAD_REVERSE = 17
+    const val PAD_SOUND = 18
     const val SYN_WAVE1 = 20
     const val SYN_WAVE2 = 21
     const val SYN_DETUNE = 22
@@ -187,6 +199,7 @@ object P {
     const val JUNGLE_TIGHT = 55
     const val JUNGLE_CRUNCH = 56
     const val KIT_HARDNESS = 62
+    const val SYN_STUDIO = 63
     const val FX_SLOT1_AMOUNT = 81      // then SLOT1_RATE, SLOT2_AMOUNT, SLOT2_RATE, SLOT3_AMOUNT, SLOT3_RATE
     const val DSYN_FREQ = 70
     const val DSYN_DROP = 71

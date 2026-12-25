@@ -282,8 +282,9 @@ struct Project {
 // Building blocks that work on plain project data (no undo, no audio): shared by the session and the content importer.
 void setDrumEngine(Project& p, int engine);            // 0..9; entering or leaving the break slicer swaps pads and patterns
 void switchDrumMode(Project& p, bool toJungle);
-// A kit picked by its name: if pads were synthesized or play real hits (a kit from the library), all of them start over
-// with the kit's own sounds. Otherwise the pads keep the levels and decays they were given.
+int ownPads(const Project& p);                         // how many pads play a synthesized or a real drum instead of the kit's
+// A kit picked by its name. If half of the pads or more had sounds of their own, that was a kit from the library: all pads
+// start over with the new kit's sounds. Otherwise single pads someone built stay, and so do levels and decays.
 void chooseKit(Project& p, int engine);
 void setInstrumentPreset(SynthParams& sp, int preset); // one of the built-in instruments, see InstrumentPreset
 void putPadSound(Project& p, int pad, int hit);        // a real drum hit (studio.h) on a pad, 0: the kit's own sound again

@@ -129,6 +129,22 @@ go --ei tab 4;                              shot 65_style_song
 go --ei tab 0 --ei track 0;                 shot 66_style_drums
 go --ei tab 0 --ei track 3 --ez roll true;  shot 67_style_chords
 go --ei tab 5 --ei page 0 --es kit allstyles; sleep 20
+# 0.18: real instruments on the SOUND screen, a real drum on a pad, real kits, styles played by a band
+go --ei tab 1 --ei track 2 --es kit real;   shot 70_studio_keys; sleep 40
+go --ei tab 1 --ei track 2 --es realfamily guitar; shot 71_studio_guitars
+go --ei tab 1 --ei track 2 --ei page 1;     shot 72_studio_filter_envelope
+go --ei tab 1 --ei track 2 --ei page 2;     shot 73_studio_movement
+go --ei tab 1 --ei track 0 --ei pad 1;      shot 74_real_kit
+go --ei tab 1 --ei track 0 --ei pad 7 --ez hits true; shot 75_real_drum_for_a_pad
+go --ei tab 1 --ei track 0 --ez shelf true; shot 76_real_kits
+go --ei tab 1 --ei track 3 --ez shelf true --es family real --es realfamily strings; shot 77_shelf_real_strings
+go --ei tab 5 --ei page 0 --ei stylefilter 1; shot 78_styles_with_a_band
+go --ei tab 5 --ei page 0 --ei stylefilter 1 --es stylename Jazz_Swing --es kit style; sleep 7; shot 79_style_jazz_swing
+go --ei tab 2 --ei track 1;                 shot 80_jazz_bass_pedals
+go --ei tab 0 --ei track 3 --ez roll true;  shot 81_jazz_piano_notes
+land --ei tab 1 --ei track 3;               shot 82_land_studio
+land --ei tab 1 --ei track 0;               shot 83_land_real_kit
+adb shell cmd window user-rotation lock 0; sleep 1
 land --ei tab 0 --ei track 2 --ez grooves true --es gstyle trap; shot 68_land_grooves
 land --ei tab 0 --ei track 1 --ez roll true; shot 69_land_piano_roll
 adb shell cmd window user-rotation lock 0; sleep 1
@@ -153,7 +169,7 @@ grep -q "kit engine=4 ownBreak=true" "$OUT/selftest.txt" || { echo "FAIL: the bo
 grep -q "kit back in slicer ownBreak=true" "$OUT/selftest.txt" || { echo "FAIL: the bounced loop was gone after leaving the slicer and restarting"; fail=1; }
 grep -q "project reopened mode=3 list=1" "$OUT/selftest.txt" || { echo "FAIL: saving and reopening a named project did not work"; fail=1; }
 grep -q "dsyn after restart engine=5 pad0=true" "$OUT/selftest.txt" || { echo "FAIL: the synthesized drum pad was gone after a restart"; fail=1; }
-grep -Eq 'lib items=[12][0-9][0-9] bad=0 groove=\[Loaded "' "$OUT/selftest.txt" || { echo "FAIL: the built-in library did not load"; fail=1; }
+grep -Eq 'lib items=3[0-9][0-9] bad=0 groove=\[Loaded "' "$OUT/selftest.txt" || { echo "FAIL: the built-in library did not load"; fail=1; }
 grep -q 'own=\[Loaded "CI bass"' "$OUT/selftest.txt" || { echo "FAIL: saving and loading an own instrument did not work"; fail=1; }
 grep -q "autopick bass=23,81 drums=62" "$OUT/selftest.txt" || { echo "FAIL: adding automation from a control did not work"; fail=1; }
 grep -q "techno genres=10 patterns=120 songs=3" "$OUT/selftest.txt" || { echo "FAIL: the techno database did not load"; fail=1; }
@@ -169,10 +185,13 @@ if grep -q "genre 1 built .*Not found in the library" "$OUT/selftest.txt"; then 
 grep -Eq "starter bpm=136 chain=12 fill=[1-9][0-9]*,[1-9][0-9]*,[1-9][0-9]*,[1-9][0-9]*" "$OUT/selftest.txt" || { echo "FAIL: loading a starter song did not work"; fail=1; }
 # 0.17
 grep -Eq "grooves style=trap track=0 styles=[23][0-9] rows=4 all=4 first=\[808 Main\] heard=true untouched=true bars=2 fill=[1-9][0-9]* kit=0 mode=[0-6] pad0=true after=false undo=true" "$OUT/selftest.txt" || { echo "FAIL: listening to a drum groove with its kit and putting it did not work"; fail=1; }
-grep -Eq "grooves style=reggae track=1 styles=[23][0-9] rows=4 all=13 first=\[One Drop\] heard=true untouched=true bars=2 fill=[1-9][0-9]* kit=[0-9] mode=0 pad0=(true|false) after=false undo=true" "$OUT/selftest.txt" || { echo "FAIL: listening to a bass line with its sound and putting it did not work"; fail=1; }
+grep -Eq "grooves style=reggae track=1 styles=[23][0-9] rows=4 all=13 first=\[One Drop\] heard=true untouched=true bars=2 fill=[1-9][0-9]* kit=[0-9] mode=7 pad0=(true|false) after=false undo=true" "$OUT/selftest.txt" || { echo "FAIL: listening to a bass line with its sound and putting it did not work"; fail=1; }
 grep -q "longnote count=4 lens=0:6,2:1,4:8,8:2 in=true,false,true" "$OUT/selftest.txt" || { echo "FAIL: notes of several lengths did not come back as written"; fail=1; }
-grep -Eq "shelf mode=2 pedals=6,33,34,20,0,0 kit=0 pad0=true kits=30 sounds=9[0-9]" "$OUT/selftest.txt" || { echo "FAIL: loading an instrument and a kit from the SOUND screen did not work"; fail=1; }
-grep -Eq "style Afro House entries=29 examples=19 sound\[bpm=122 kit=1 notesKept=true undo=true\] tune\[bpm=122 chain=16 bars=2,2,2,2 fill=[1-9][0-9]*/[1-9][0-9]*/0/[1-9][0-9]*/[1-9][0-9]*,[1-9].* synths=4 undo=true\]" "$OUT/selftest.txt" || { echo "FAIL: a style's example (sound only, then sound and tune) did not come out right"; fail=1; }
-grep -q "allstyles entries=29 bad=0" "$OUT/selftest.txt" || { echo "FAIL: not every style on the STYLES page builds its tune"; fail=1; }
+grep -Eq "shelf mode=2 pedals=6,33,34,20,0,0 kit=0 pad0=true kits=39 sounds=1[0-9][0-9]" "$OUT/selftest.txt" || { echo "FAIL: loading an instrument and a kit from the SOUND screen did not work"; fail=1; }
+grep -Eq "style Afro House entries=37 examples=27 sound\[bpm=122 kit=1 notesKept=true undo=true\] tune\[bpm=122 chain=16 bars=2,2,2,2 fill=[1-9][0-9]*/[1-9][0-9]*/0/[1-9][0-9]*/[1-9][0-9]*,[1-9].* synths=4 undo=true\]" "$OUT/selftest.txt" || { echo "FAIL: a style's example (sound only, then sound and tune) did not come out right"; fail=1; }
+grep -q "real first=\[Grand Piano\] off=true now=\[Grand Piano\] pads=8 bell=54 loaded=true sound=true kick=true" "$OUT/selftest.txt" || { echo "FAIL: a real instrument or real drums did not load or did not sound"; fail=1; }
+grep -q "studio all=76 bad=0" "$OUT/selftest.txt" || { echo "FAIL: not every recording could be loaded"; fail=1; }
+grep -Eq "style Jazz Swing entries=37 .*sound\[bpm=80 kit=2 notesKept=true undo=true\] tune\[bpm=80 chain=8 " "$OUT/selftest.txt" || { echo "FAIL: a style played by a band did not come out right"; fail=1; }
+grep -q "allstyles entries=37 bad=0" "$OUT/selftest.txt" || { echo "FAIL: not every style on the STYLES page builds its tune"; fail=1; }
 [ "$fail" = 0 ] && echo "SMOKE TEST PASSED"
 exit "$fail"

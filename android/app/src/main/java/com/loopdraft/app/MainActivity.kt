@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
     private val pickBreak = registerForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) loadBreak(uri) }
 
     // ---------------------------------------------------------------- library of presets and grooves
-    // Built-in ones are assets (the repository's content/library folder), the user's own are files in the app's folder.
+    // Built-in ones are assets (the repository's content/library and content/studio folders), the user's own are files in the app's folder.
     private val pickContent = registerForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) importContentFile(uri) }
     private fun libraryDir() = File(filesDir, "library").apply { mkdirs() }
 
@@ -47,10 +47,14 @@ class MainActivity : ComponentActivity() {
             val items = mutableListOf<LibItem>()
             val infos = mutableListOf<GrooveInfo>()      // which tracks of each groove hold something: for NOTES > GROOVES
             val builtIn = mutableListOf<String>()
-            try { assetJsons("library", builtIn) } catch (e: Exception) { }
-            for (p in builtIn.sorted()) {
+            // content/studio: what needs the real instruments. A groove that is in both folders is taken from there: it is
+            // the same groove, played by a band.
+            for (d in listOf("studio/instruments", "studio/drumkits", "studio/grooves", "library")) try { assetJsons(d, builtIn) } catch (e: Exception) { }
+            val seen = HashSet<String>()
+            for (p in builtIn) {
                 val text = try { assets.open(p).bufferedReader().use { it.readText() } } catch (e: Exception) { continue }
                 val h = header(text) ?: continue
+                if (!seen.add(h.first + ":" + h.second)) continue
                 val item = LibItem(h.first, h.second, h.third, false, p)
                 items.add(item)
                 if (item.kind == "groove") { val g = grooveInfo(item, text); if (g != null) infos.add(g) }
@@ -267,6 +271,13 @@ class MainActivity : ComponentActivity() {
         if (intent?.getBooleanExtra("allparts", false) == true) state.grooveAllParts = true
         if (intent?.getBooleanExtra("shelf", false) == true) state.shelfOpen = true
         intent?.getStringExtra("family")?.let { state.shelfFamily = it }
+        // the family of real instruments, the list of real drums for a pad, which styles are listed
+        intent?.getStringExtra("realfamily")?.let { state.realFamily = it }
+        if (intent?.getBooleanExtra("hits", false) == true) state.hitOpen = true
+        val selPad = intent?.getIntExtra("pad", -1) ?: -1
+        if (selPad >= 0) state.selPad = selPad.coerceIn(0, 7)
+        val styleFilter = intent?.getIntExtra("stylefilter", -1) ?: -1
+        if (styleFilter >= 0) state.styleFilter = styleFilter.coerceIn(0, 2)
         val noteLen = intent?.getIntExtra("notelen", -1) ?: -1
         if (noteLen > 0) state.noteLen = noteLen.coerceIn(1, 16)
         val styleSel = intent?.getIntExtra("stylesel", -1) ?: -1
@@ -284,6 +295,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         Native.setAudioMode(state.prefs.audio)
+        Native.setAssets(assets)
         state.audioOk = Native.start(filesDir.absolutePath)
         state.info = Native.info()
         Native.setSongMode(state.songMode)
@@ -340,8 +352,8 @@ class MainActivity : ComponentActivity() {
                 Log.i("LoopDraft", "dsyn engine=${Native.getParam(P.DRUM_ENGINE, 0).toInt()} pad0=${Native.padIsSynth(0)}")
             }
             "slicer" -> { Native.setDrumEngine(4); Log.i("LoopDraft", "kit back in slicer ownBreak=${Native.hasOwnBreak()}") }
-            "mode" -> {                              // test option: put one of the seven synths on the selected synth track
-                val m = (intent?.getIntExtra("mode", 0) ?: 0).coerceIn(0, 6)
+            "mode" -> {                              // test option: put one of the eight synths on the selected synth track
+                val m = (intent?.getIntExtra("mode", 0) ?: 0).coerceIn(0, 7)
                 Native.beginEdit(); Native.setParam(P.SYN_MODE, state.synth, m.toFloat())
                 Log.i("LoopDraft", "mode synth=${state.synth} now=${Native.getParam(P.SYN_MODE, state.synth).toInt()}")
             }
@@ -490,6 +502,34 @@ class MainActivity : ComponentActivity() {
                 if (kit != null) state.loadSound(kit)
                 Log.i("LoopDraft", "shelf $a kit=${Native.getParam(P.DRUM_ENGINE, 0).toInt()} pad0=${Native.padIsSynth(0)} kits=${state.library.count { it.kind == "drumkit" }} sounds=${state.library.count { it.kind == "instrument" }} msg=[${state.shelfMsg}]")
                 state.shelfOpen = true; state.shelfFamily = "guitar & amps"
+                Native.saveIfDirty()
+                state.rev++
+            }
+            "real" -> refreshLibrary {
+                // test option: a real instrument and a real kit from the SOUND screen, a real drum on one pad, a computed synth
+                // and back; then listen whether they sound, and load every recording there is once
+                Native.stopTransport()
+                val synth = state.synth
+                state.takeStudio(synth)
+                val first = realOn(synth)?.name
+                Native.beginEdit(); Native.setParam(P.SYN_MODE, synth, 0f)
+                val off = realOn(synth) == null
+                state.library.firstOrNull { it.name == "Grand Piano - Pop" }?.let { state.loadSound(it) }
+                state.library.firstOrNull { it.name == "Rock Kit" }?.let { state.loadSound(it) }
+                Native.setPadSound(7, 54, false)
+                val own = Native.ownPads()
+                Thread {
+                    var waited = 0
+                    var loading = true
+                    while (loading && waited < 20000) { Thread.sleep(50); waited += 50; loading = state.loadingSounds }
+                    Thread.sleep(400)
+                    val wave = FloatArray(1)
+                    runOnUiThread { wave[0] = Native.padWave(0, 32).maxOrNull() ?: 0f; Native.audition(synth) }
+                    var loud = 0f
+                    for (i in 1..30) { Thread.sleep(20); loud = maxOf(loud, Native.peak(0)) }
+                    Log.i("LoopDraft", "real first=[$first] off=$off now=[${realOn(synth)?.name}] pads=$own bell=${Native.getParam(P.PAD_SOUND, 7).toInt()} loaded=${!loading} sound=${loud > 0.02f} kick=${wave[0] > 0.3f} waited=$waited")
+                    Native.studioCheck()
+                }.start()
                 Native.saveIfDirty()
                 state.rev++
             }

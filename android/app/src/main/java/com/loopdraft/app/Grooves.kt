@@ -288,10 +288,10 @@ fun TrackGrooves(s: AppState) {
 
 // ------------------------------------------------------------------ SOUND > MORE
 
-private val FAMILIES = listOf("bass" to "BASS", "keys & chords" to "KEYS", "lead & acid" to "LEAD", "pads & vector" to "PADS",
+private val FAMILIES = listOf("real" to "REAL", "bass" to "BASS", "keys & chords" to "KEYS", "lead & acid" to "LEAD", "pads & vector" to "PADS",
     "pluck & arp" to "PLUCK", "guitar & amps" to "GUITAR")
 
-private fun familyOf(item: LibItem): String = if (item.user) "yours" else if (FAMILIES.any { it.first == item.style }) item.style else "other"
+private fun familyOf(item: LibItem): String = if (item.user) "yours" else if (item.style.startsWith("real ")) "real" else if (FAMILIES.any { it.first == item.style }) item.style else "other"
 
 /** A kit or an instrument of the library onto the selected track; the notes of the grooves stay. One undo step. */
 fun AppState.loadSound(item: LibItem) {
@@ -301,7 +301,7 @@ fun AppState.loadSound(item: LibItem) {
     shelfMsg = if (err.isEmpty()) "\"${item.name}\" is on $where. UNDO takes it back." else "\"${item.name}\" has an error: $err"
     if (err.isEmpty()) {
         shelfLast = item.path
-        if (item.kind == "drumkit") Native.triggerPad(0, 2) else { Native.noteOn(synth, 0, 2); Native.noteOff(synth, 0) }
+        if (item.kind == "drumkit") Native.auditionPad(0) else Native.audition(synth)
     }
     rev++
 }
@@ -328,7 +328,18 @@ fun SoundShelf(s: AppState, kind: String) {
         val shown: List<LibItem>
         var basic = false
         if (drums) {
-            shown = items
+            val real = items.filter { it.style == "real drums" }
+            if (real.isNotEmpty()) {
+                SilkLabel("REAL DRUMS", color = skin.silk, size = 9)
+                for (chunk in real.chunked(2)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        for (item in chunk) HwButton(item.name, Modifier.weight(1f), on = s.shelfLast == item.path, ledColor = accent, height = 42.dp, pad = 2.dp) { s.loadSound(item) }
+                        for (k in chunk.size until 2) Spacer(Modifier.weight(1f))
+                    }
+                }
+                SilkLabel("DRUM MACHINES AND COMPUTED DRUMS", color = skin.silk, size = 9)
+            }
+            shown = items.filter { it.style != "real drums" }
         } else {
             val have = items.map { familyOf(it) }.distinct()
             val chips = FAMILIES.filter { it.first in have } + (if ("other" in have) listOf("other" to "OTHER") else emptyList()) +
@@ -342,7 +353,8 @@ fun SoundShelf(s: AppState, kind: String) {
                 }
             }
             basic = fam == "basic"
-            shown = if (basic) emptyList() else items.filter { familyOf(it) == fam }
+            if (fam == "real") RealInstruments(s, synth, accent, skin.muted)
+            shown = if (basic || fam == "real") emptyList() else items.filter { familyOf(it) == fam }
         }
         if (basic) {
             val cur = remember(s.rev, synth) { Native.getParam(P.SYN_INSTRUMENT, synth).toInt() }
@@ -377,15 +389,20 @@ fun SoundShelf(s: AppState, kind: String) {
 // ------------------------------------------------------------------ BROWSE > STYLES
 
 /** A style on the STYLES page: an example out of the library (`example`), or a genre of the techno database (`genre`). */
-class StyleEntry(val name: String, val line: String, val about: String, val example: StyleExample?, val genre: Int)
+class StyleEntry(val name: String, val line: String, val about: String, val example: StyleExample?, val genre: Int, val band: Boolean)
 
 fun AppState.styleEntries(): List<StyleEntry> {
     val out = ArrayList<StyleEntry>()
-    for (e in styles) out.add(StyleEntry(e.name, "${e.bpm} BPM  •  ${e.key}", e.about, e, -1))
+    // played by a band: most of its sounds are real instruments (its grooves come from assets/studio)
+    val real = library.filter { it.kind == "groove" && it.path.startsWith("studio/") }.map { it.name }.toHashSet()
+    for (e in styles) {
+        val band = e.grooves.isNotEmpty() && e.grooves[0] in real
+        out.add(StyleEntry(e.name, "${e.bpm} BPM  •  ${e.key}" + (if (band) "  •  real instruments" else ""), e.about, e, -1, band))
+    }
     val pack = techno
     if (pack != null) {
         pack.genres.forEachIndexed { i, g ->
-            out.add(StyleEntry(shortGenre(g.name), "${g.bpm} BPM  •  ${NOTE_NAMES[((g.root % 12) + 12) % 12]} ${SCALE_NAMES[g.scale.coerceIn(0, 3)]}", g.vibe, null, i))
+            out.add(StyleEntry(shortGenre(g.name), "${g.bpm} BPM  •  ${NOTE_NAMES[((g.root % 12) + 12) % 12]} ${SCALE_NAMES[g.scale.coerceIn(0, 3)]}", g.vibe, null, i, false))
         }
     }
     return out.sortedBy { it.name.lowercase() }
@@ -448,13 +465,19 @@ fun AppState.applyStyle(e: StyleEntry, tune: Boolean) {
 @Composable
 fun StylesPanel(s: AppState) {
     val skin = LocalSkin.current
-    val entries = remember(s.styles, s.techno) { s.styleEntries() }
+    val entries = remember(s.styles, s.techno, s.library.size) { s.styleEntries() }
     ModulePanel("Styles: one example of each", accent = skin.positive) {
         if (entries.isEmpty()) {
             SilkLabel("Loading the styles...", color = skin.muted, size = 10, bold = false)
         } else {
             Prose("SOUND sets tempo, key, drum kit, four sounds and pedals. + TUNE also writes an example into the grooves and the song.", lines = 3)
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                listOf("ALL ${entries.size}", "WITH A BAND ${entries.count { it.band }}", "ELECTRONIC ${entries.count { !it.band }}").forEachIndexed { i, name ->
+                    HwButton(name, Modifier.weight(if (i == 0) 0.7f else 1.2f), on = s.styleFilter == i, ledColor = skin.positive, height = 34.dp, pad = 2.dp) { s.styleFilter = i }
+                }
+            }
             entries.forEachIndexed { i, e ->
+                if ((s.styleFilter == 1 && !e.band) || (s.styleFilter == 2 && e.band)) return@forEachIndexed
                 val open = s.styleSel == i
                 val shape = RoundedCornerShape(8.dp)
                 Column(

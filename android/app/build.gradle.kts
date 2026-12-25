@@ -14,7 +14,7 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = buildNumber
-        versionName = "0.17.$buildNumber"
+        versionName = "0.18.$buildNumber"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }   // x86_64 is for the emulator test on GitHub
         externalNativeBuild {
             cmake {
@@ -45,8 +45,13 @@ android {
         }
     }
 
-    // Presets and grooves from the repository's content/ folder ship inside the app (as assets/library/...).
+    // Presets, grooves and the recordings of the real instruments from the repository's content/ folder ship inside the
+    // app (as assets/library/..., assets/studio/...). The scripts that made them stay out.
     sourceSets { getByName("main") { assets.srcDirs("../../content") } }
+    androidResources {
+        noCompress += "lds"                                  // sound packs: already compressed, and quicker to open like this
+        ignoreAssetsPattern = "!.svn:!.git:!.*:!*~:!*.py:!__pycache__:!*.md"
+    }
 
     externalNativeBuild {
         cmake {
