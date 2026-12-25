@@ -1,0 +1,1145 @@
+starting with the Warehouse 303 preset (first start, earlier project kept=0)
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+selftest playing=true step=4 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), out 146 ms, load 2% peak 43%, dropouts 0
+selftest playing=true step=8 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), out 153 ms, load 3% peak 21%, dropouts 0
+selftest export midi=true wav=true share=true
+selftest playing=true step=11 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), out 147 ms, load 2% peak 8%, dropouts 0
+selftest playing=true step=15 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 4360 (91 ms), out 153 ms, load 3% peak 45%, dropouts 1
+selftest playing=true step=2 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 4360 (91 ms), out 159 ms, load 3% peak 19%, dropouts 1
+selftest playing=true step=5 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 4360 (91 ms), out 167 ms, load 3% peak 20%, dropouts 1
+selftest playing=true step=9 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 4360 (91 ms), out 172 ms, load 2% peak 12%, dropouts 1
+techno genres=10 patterns=120 songs=3
+first frame after 3197 ms
+selftest playing=true step=12 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 4360 (91 ms), out 157 ms, load 2% peak 13%, dropouts 1
+selftest playing=true step=0 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 4360 (91 ms), out 165 ms, load 3% peak 34%, dropouts 1
+selftest playing=true step=1 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 4360 (91 ms), out 71 ms, load 2% peak 2%, dropouts 2
+selftest playing=true step=4 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 4360 (91 ms), out 157 ms, load 4% peak 114%, dropouts 5
+selftest playing=true step=7 sound=true
+selftest audio: AAudio 48000 Hz, burst 960, buffer 4360 (91 ms), out 124 ms, load 4% peak 94%, dropouts 5
+project restored
+boot audio=true bpm=131 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 1949 ms
+project restored
+boot audio=true bpm=131 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 2443 ms
+project restored
+boot audio=true bpm=131 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 1736 ms
+project restored
+boot audio=true bpm=131 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 2955 ms
+project restored
+boot audio=true bpm=131 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 2435 ms
+project restored
+boot audio=true bpm=131 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 2046 ms
+project restored
+boot audio=true bpm=131 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 2058 ms
+project restored
+boot audio=true bpm=131 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 2176 ms
+project restored
+boot audio=true bpm=131 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 2113 ms
+project restored
+boot audio=true bpm=131 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 1963 ms
+project restored
+boot audio=true bpm=131 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 1600 ms
+project restored
+boot audio=true bpm=131 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 2357 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=4 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 2267 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=4 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 2150 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=4 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 1861 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=4 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 1793 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 2%, dropouts 0
+kit engine=4 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 1747 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=4 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 2819 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=4 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 1258 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=4 ownBreak=false
+kit bounce ok=true
+techno genres=10 patterns=120 songs=3
+first frame after 1152 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=4 ownBreak=true
+techno genres=10 patterns=120 songs=3
+first frame after 984 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=4 ownBreak=true
+techno genres=10 patterns=120 songs=3
+first frame after 1099 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+kit back in slicer ownBreak=true
+techno genres=10 patterns=120 songs=3
+first frame after 1101 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 2%, dropouts 0
+kit engine=4 ownBreak=true
+project reopened mode=3 list=1 msg=Opened "CI test". UNDO goes back to what was open before.
+techno genres=10 patterns=120 songs=3
+first frame after 1197 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=4 ownBreak=true
+techno genres=10 patterns=120 songs=3
+first frame after 1083 ms
+project restored
+boot audio=true bpm=168 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=4 ownBreak=true
+techno genres=10 patterns=120 songs=3
+first frame after 1104 ms
+sound pack d-rock-kick.lds, 55 kB, read in 42 ms
+sound pack d-rock-snare.lds, 55 kB, read in 5 ms
+sound pack d-hand-claps.lds, 25 kB, read in 1 ms
+sound pack d-rock-hat.lds, 43 kB, read in 1 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 1 ms
+sound pack rock-bass.lds, 673 kB, read in 9 ms
+sound pack electric-guitar.lds, 772 kB, read in 2 ms
+lib items=326 bad=0 groove=[Loaded "Open Field 108: Drum Circle". UNDO takes it back.] own=[Loaded "CI bass". UNDO takes it back.] bpm=108
+project restored
+sound pack d-rock-kick.lds, 55 kB, read in 0 ms
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=2 ownBreak=false
+autopick bass=23,81 drums=62 msg=Cutoff is already automated here.
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1363 ms
+project restored
+sound pack d-rock-kick.lds, 55 kB, read in 0 ms
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=2 ownBreak=false
+autopick bass=23,81 drums=62 msg=Cutoff is already automated here.
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 4 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1484 ms
+project restored
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=2 ownBreak=false
+dsyn engine=5 pad0=true
+sound pack d-rock-kick.lds, 55 kB, read in 3 ms
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1400 ms
+project restored
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+dsyn after restart engine=5 pad0=true
+sound pack d-hand-claps.lds, 25 kB, read in 2 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1279 ms
+project restored
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 3 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1488 ms
+project restored
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 2 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1266 ms
+project restored
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), out 68 ms, load 1% peak 8%, dropouts 0
+kit engine=5 ownBreak=false
+sound pack d-rock-snare.lds, 55 kB, read in 13 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 13 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1346 ms
+project restored
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+sound pack d-rock-snare.lds, 55 kB, read in 12 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1571 ms
+project restored
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 4 ms
+sound pack d-rock-crash.lds, 243 kB, read in 4 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1673 ms
+project restored
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+mode synth=1 now=1
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 6 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1276 ms
+project restored
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+mode synth=1 now=2
+sound pack d-rock-snare.lds, 55 kB, read in 1 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1713 ms
+project restored
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+mode synth=1 now=3
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 1 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1287 ms
+project restored
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), out 58 ms, load 0% peak 9%, dropouts 0
+kit engine=5 ownBreak=false
+mode synth=1 now=4
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 4 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1419 ms
+project restored
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+mode synth=1 now=5
+sound pack d-hand-claps.lds, 25 kB, read in 2 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 1 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1259 ms
+project restored
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+mode synth=1 now=6
+sound pack d-rock-snare.lds, 55 kB, read in 2 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1353 ms
+project restored
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), out 15 ms, load 0% peak 9%, dropouts 0
+kit engine=5 ownBreak=false
+pedals types=33,34,4,18,20,37 voices=2,1,3,0,3,1 flags=1,2 p4=0.8 mix=0.7 sync18=true sync33=false n33=4
+sound pack d-hand-claps.lds, 25 kB, read in 2 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1611 ms
+project restored
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 2 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1292 ms
+project restored
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 1 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1349 ms
+project restored
+sound pack d-rock-snare.lds, 55 kB, read in 5 ms
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1426 ms
+project restored
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1374 ms
+project restored
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 3 ms
+sound pack rock-bass.lds, 673 kB, read in 1 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1279 ms
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+project restored
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+sound pack d-rock-hat.lds, 43 kB, read in 3 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 1 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1371 ms
+project restored
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+lfo a=23,1 b=82,1 c=-1 can=true,false name=[Bass: Phaser Speed]
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1383 ms
+project restored
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+lfo a=23,1 b=82,1 c=-1 can=true,false name=[Bass: Phaser Speed]
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 4 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1188 ms
+project restored
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+long bars=16 fill=160,16 first=40
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1543 ms
+project restored
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1220 ms
+project restored
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=5 ownBreak=false
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 7 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+techno genres=10 patterns=120 songs=3
+put heard=true previewing=true after=false bars=2 fill=14
+first frame after 1137 ms
+project restored
+boot audio=true bpm=108 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 7%, dropouts 0
+kit engine=5 ownBreak=false
+sound pack d-rock-snare.lds, 55 kB, read in 1 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 9 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 1 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 1 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 1 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1242 ms
+techno genres=10 patterns=120 songs=3
+genre 1 built bpm=138 chain=12 bars=4,2,4,4,4,4 fill=102/0/64/0/12,41/32/32/0/0,52/0/26/54/12,144/42/26/54/12,72/64/64/54/0,36/64/0/0/12 pedal=7 undo=true redo=138 msg=Acid Techno / 303: a whole song is in grooves A to F (intro, groove, break, peak, build, outro) and on the SONG screen. SONG is on, so PLAY runs it from the start. A 909, a squelching 303 through distortion with its lows left alone, rave stabs. UNDO takes it all back.
+project restored
+boot audio=true bpm=138 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), out 62 ms, load 1% peak 42%, dropouts 0
+kit engine=1 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 1187 ms
+project restored
+boot audio=true bpm=138 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 1180 ms
+project restored
+boot audio=true bpm=138 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 1269 ms
+project restored
+boot audio=true bpm=138 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 1194 ms
+project restored
+boot audio=true bpm=138 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 1120 ms
+techno genres=10 patterns=120 songs=3
+starter bpm=136 chain=12 fill=191,270,164,311
+project restored
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=6 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 1107 ms
+techno genres=10 patterns=120 songs=3
+grooves style=trap track=0 styles=37 rows=4 all=4 first=[808 Main] heard=true untouched=true bars=2 fill=58 kit=0 mode=2 pad0=true after=false undo=true msg=["808 Main" is on Drums in groove A, with its sound. UNDO takes it back.]
+project restored
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=0 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 1057 ms
+project restored
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 4%, dropouts 0
+kit engine=0 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 971 ms
+techno genres=10 patterns=120 songs=3
+grooves style=reggae track=1 styles=37 rows=4 all=13 first=[One Drop] heard=true untouched=true bars=2 fill=24 kit=0 mode=7 pad0=true after=false undo=true msg=["One Drop" is on Bass in groove B, with its sound. UNDO takes it back.]
+sound pack finger-bass.lds, 615 kB, read in 13 ms
+project restored
+sound pack finger-bass.lds, 615 kB, read in 0 ms
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=0 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 1051 ms
+project restored
+sound pack finger-bass.lds, 615 kB, read in 0 ms
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=0 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 1320 ms
+project restored
+sound pack finger-bass.lds, 615 kB, read in 0 ms
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=0 ownBreak=false
+longnote count=4 lens=0:6,2:1,4:8,8:2 in=true,false,true
+techno genres=10 patterns=120 songs=3
+first frame after 1014 ms
+project restored
+sound pack finger-bass.lds, 615 kB, read in 2 ms
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=0 ownBreak=false
+techno genres=10 patterns=120 songs=3
+shelf mode=2 pedals=6,33,34,20,0,0 kit=0 pad0=true kits=39 sounds=149 msg=["DR - Trap 808 Sub" is on the drums. UNDO takes it back.]
+first frame after 1083 ms
+project restored
+sound pack finger-bass.lds, 615 kB, read in 0 ms
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=0 ownBreak=false
+techno genres=10 patterns=120 songs=3
+first frame after 1018 ms
+project restored
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=0 ownBreak=false
+sound pack finger-bass.lds, 615 kB, read in 5 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1161 ms
+project restored
+boot audio=true bpm=136 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=0 ownBreak=false
+sound pack finger-bass.lds, 615 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1117 ms
+techno genres=10 patterns=120 songs=3
+sound pack d-conga-high.lds, 19 kB, read in 2 ms
+sound pack d-shaker.lds, 16 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-claves.lds, 16 kB, read in 0 ms
+sound pack d-conga-low.lds, 31 kB, read in 0 ms
+style Afro House entries=37 examples=27 sound[bpm=122 kit=1 notesKept=true undo=true] tune[bpm=122 chain=16 bars=2,2,2,2 fill=62/10/0/16/6,74/12/7/16/6,56/0/7/16/6,57/10/0/16/6 synths=4 undo=true] msg=[Afro House: the example "Sun Drum 122" is in grooves A to D (main part, variation, break, fill) and on the SONG screen. SONG is on, so PLAY runs it from the start. Make it yours on NOTES. UNDO takes it all back.]
+sound pack d-cowbell.lds, 16 kB, read in 0 ms
+sound pack real-kalimba.lds, 171 kB, read in 7 ms
+sound pack marimba.lds, 163 kB, read in 0 ms
+project restored
+sound pack d-conga-high.lds, 19 kB, read in 0 ms
+sound pack d-shaker.lds, 16 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+boot audio=true bpm=122 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+sound pack d-claves.lds, 16 kB, read in 0 ms
+sound pack d-conga-low.lds, 31 kB, read in 0 ms
+sound pack d-cowbell.lds, 16 kB, read in 0 ms
+sound pack real-kalimba.lds, 171 kB, read in 0 ms
+sound pack marimba.lds, 163 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1129 ms
+project restored
+boot audio=true bpm=122 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 1%, dropouts 0
+kit engine=1 ownBreak=false
+sound pack d-conga-high.lds, 19 kB, read in 4 ms
+sound pack d-shaker.lds, 16 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-claves.lds, 16 kB, read in 0 ms
+sound pack d-conga-low.lds, 31 kB, read in 1 ms
+sound pack d-cowbell.lds, 16 kB, read in 0 ms
+sound pack real-kalimba.lds, 171 kB, read in 0 ms
+sound pack marimba.lds, 163 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1282 ms
+project restored
+sound pack d-conga-high.lds, 19 kB, read in 0 ms
+boot audio=true bpm=122 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+sound pack d-shaker.lds, 16 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 1 ms
+sound pack d-claves.lds, 16 kB, read in 0 ms
+sound pack d-conga-low.lds, 31 kB, read in 0 ms
+sound pack d-cowbell.lds, 16 kB, read in 0 ms
+sound pack real-kalimba.lds, 171 kB, read in 0 ms
+sound pack marimba.lds, 163 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1145 ms
+project restored
+boot audio=true bpm=122 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+sound pack d-conga-high.lds, 19 kB, read in 4 ms
+sound pack d-shaker.lds, 16 kB, read in 14 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-claves.lds, 16 kB, read in 0 ms
+sound pack d-conga-low.lds, 31 kB, read in 0 ms
+sound pack d-cowbell.lds, 16 kB, read in 0 ms
+sound pack real-kalimba.lds, 171 kB, read in 0 ms
+sound pack marimba.lds, 163 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 953 ms
+techno genres=10 patterns=120 songs=3
+sound pack d-rock-kick.lds, 55 kB, read in 0 ms
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+sound pack d-cajon-low.lds, 33 kB, read in 0 ms
+sound pack d-cajon-slap.lds, 28 kB, read in 0 ms
+sound pack d-tambourine.lds, 19 kB, read in 0 ms
+sound pack d-bongo-low.lds, 26 kB, read in 0 ms
+sound pack d-triangle.lds, 63 kB, read in 0 ms
+sound pack upright-bass.lds, 244 kB, read in 0 ms
+sound pack harmonica.lds, 659 kB, read in 1 ms
+sound pack steel-guitar.lds, 885 kB, read in 0 ms
+allstyles entries=37 bad=0
+sound pack d-jazz-kick.lds, 66 kB, read in 0 ms
+sound pack d-fat-snare.lds, 58 kB, read in 0 ms
+sound pack finger-bass.lds, 615 kB, read in 0 ms
+sound pack jazz-guitar.lds, 591 kB, read in 0 ms
+sound pack upright-piano.lds, 1568 kB, read in 1 ms
+sound pack d-brush-snare.lds, 58 kB, read in 0 ms
+sound pack d-brush-hat.lds, 38 kB, read in 0 ms
+sound pack d-brush-ride.lds, 120 kB, read in 0 ms
+sound pack d-jazz-tom-low.lds, 59 kB, read in 0 ms
+sound pack flute.lds, 318 kB, read in 0 ms
+sound pack nylon-guitar.lds, 245 kB, read in 0 ms
+sound pack string-section.lds, 2308 kB, read in 1 ms
+sound pack horn-section.lds, 778 kB, read in 1 ms
+sound pack muted-guitar.lds, 130 kB, read in 0 ms
+sound pack d-rock-tom-high.lds, 57 kB, read in 0 ms
+sound pack d-jazz-crash.lds, 210 kB, read in 0 ms
+sound pack d-china.lds, 136 kB, read in 0 ms
+sound pack film-brass.lds, 1504 kB, read in 1 ms
+sound pack french-horns.lds, 778 kB, read in 0 ms
+sound pack short-strings.lds, 617 kB, read in 0 ms
+sound pack d-jazz-snare.lds, 62 kB, read in 0 ms
+sound pack d-foot-hat.lds, 34 kB, read in 0 ms
+sound pack d-jazz-ride.lds, 224 kB, read in 0 ms
+sound pack d-jazz-hat.lds, 35 kB, read in 0 ms
+sound pack d-jazz-tom-high.lds, 55 kB, read in 0 ms
+sound pack muted-trumpet.lds, 680 kB, read in 0 ms
+sound pack vibraphone.lds, 543 kB, read in 0 ms
+sound pack electric-piano.lds, 753 kB, read in 0 ms
+sound pack solo-violin.lds, 850 kB, read in 0 ms
+sound pack grand-piano.lds, 2618 kB, read in 2 ms
+project restored
+sound pack d-conga-high.lds, 19 kB, read in 0 ms
+boot audio=true bpm=122 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=1 ownBreak=false
+sound pack d-shaker.lds, 16 kB, read in 2 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-claves.lds, 16 kB, read in 0 ms
+sound pack d-conga-low.lds, 31 kB, read in 0 ms
+sound pack d-cowbell.lds, 16 kB, read in 0 ms
+sound pack real-kalimba.lds, 171 kB, read in 0 ms
+sound pack marimba.lds, 163 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+sound pack grand-piano.lds, 2618 kB, read in 2 ms
+first frame after 1011 ms
+sound pack d-rock-kick.lds, 55 kB, read in 0 ms
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+real first=[Real Kalimba] off=true now=[Grand Piano] pads=8 bell=54 loaded=true sound=true kick=true waited=250
+sound pack upright-piano.lds, 1568 kB, read in 0 ms
+sound pack electric-piano.lds, 753 kB, read in 0 ms
+sound pack harpsichord.lds, 675 kB, read in 1 ms
+sound pack church-organ.lds, 1277 kB, read in 1 ms
+sound pack nylon-guitar.lds, 245 kB, read in 0 ms
+sound pack steel-guitar.lds, 885 kB, read in 0 ms
+sound pack jazz-guitar.lds, 591 kB, read in 0 ms
+sound pack electric-guitar.lds, 772 kB, read in 0 ms
+sound pack muted-guitar.lds, 130 kB, read in 0 ms
+sound pack finger-bass.lds, 615 kB, read in 0 ms
+sound pack rock-bass.lds, 673 kB, read in 0 ms
+sound pack muted-bass.lds, 477 kB, read in 0 ms
+sound pack upright-bass.lds, 244 kB, read in 0 ms
+sound pack string-section.lds, 2308 kB, read in 3 ms
+sound pack short-strings.lds, 617 kB, read in 0 ms
+sound pack pizzicato.lds, 708 kB, read in 0 ms
+sound pack solo-violin.lds, 850 kB, read in 0 ms
+sound pack harp.lds, 931 kB, read in 0 ms
+sound pack trumpet.lds, 630 kB, read in 0 ms
+sound pack muted-trumpet.lds, 680 kB, read in 0 ms
+sound pack french-horns.lds, 778 kB, read in 0 ms
+sound pack horn-section.lds, 778 kB, read in 0 ms
+sound pack horn-stabs.lds, 281 kB, read in 0 ms
+sound pack film-brass.lds, 1504 kB, read in 0 ms
+sound pack tenor-sax.lds, 865 kB, read in 0 ms
+sound pack flute.lds, 318 kB, read in 0 ms
+sound pack clarinet.lds, 852 kB, read in 1 ms
+sound pack oboe.lds, 629 kB, read in 0 ms
+sound pack harmonica.lds, 659 kB, read in 0 ms
+sound pack vibraphone.lds, 543 kB, read in 0 ms
+sound pack glockenspiel.lds, 194 kB, read in 0 ms
+sound pack tubular-bells.lds, 431 kB, read in 0 ms
+sound pack real-kalimba.lds, 171 kB, read in 0 ms
+sound pack d-jazz-kick.lds, 66 kB, read in 0 ms
+sound pack d-cajon-low.lds, 33 kB, read in 0 ms
+sound pack d-fat-snare.lds, 58 kB, read in 0 ms
+sound pack d-jazz-snare.lds, 62 kB, read in 0 ms
+sound pack d-brush-snare.lds, 58 kB, read in 0 ms
+sound pack d-cajon-slap.lds, 28 kB, read in 0 ms
+sound pack d-jazz-hat.lds, 35 kB, read in 0 ms
+sound pack d-jazz-hat-open.lds, 132 kB, read in 0 ms
+sound pack d-foot-hat.lds, 34 kB, read in 0 ms
+sound pack d-brush-hat.lds, 38 kB, read in 0 ms
+sound pack d-rock-crash.lds, 243 kB, read in 0 ms
+sound pack d-rock-ride.lds, 147 kB, read in 0 ms
+sound pack d-ride-bell.lds, 127 kB, read in 0 ms
+sound pack d-china.lds, 136 kB, read in 0 ms
+sound pack d-jazz-ride.lds, 224 kB, read in 0 ms
+sound pack d-jazz-crash.lds, 210 kB, read in 0 ms
+sound pack d-brush-ride.lds, 120 kB, read in 0 ms
+sound pack d-rock-tom-high.lds, 57 kB, read in 0 ms
+sound pack d-jazz-tom-high.lds, 55 kB, read in 0 ms
+sound pack d-jazz-tom-low.lds, 59 kB, read in 0 ms
+sound pack d-tambourine.lds, 19 kB, read in 0 ms
+sound pack d-shaker.lds, 16 kB, read in 0 ms
+sound pack d-cabasa.lds, 16 kB, read in 0 ms
+sound pack d-claves.lds, 16 kB, read in 0 ms
+sound pack d-triangle.lds, 63 kB, read in 0 ms
+sound pack d-agogo-high.lds, 26 kB, read in 0 ms
+sound pack d-agogo-low.lds, 27 kB, read in 0 ms
+sound pack d-bongo-high.lds, 24 kB, read in 0 ms
+sound pack d-bongo-low.lds, 26 kB, read in 0 ms
+sound pack d-conga-high.lds, 19 kB, read in 0 ms
+sound pack d-conga-low.lds, 31 kB, read in 0 ms
+sound pack d-guiro.lds, 21 kB, read in 0 ms
+sound pack d-vibraslap.lds, 32 kB, read in 0 ms
+studio all=76 bad=0 in 1796 ms
+project restored
+boot audio=true bpm=122 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=2 ownBreak=false
+sound pack d-rock-kick.lds, 55 kB, read in 0 ms
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-cowbell.lds, 16 kB, read in 0 ms
+sound pack grand-piano.lds, 2618 kB, read in 1 ms
+sound pack marimba.lds, 163 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1194 ms
+project restored
+sound pack d-rock-kick.lds, 55 kB, read in 0 ms
+boot audio=true bpm=122 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=2 ownBreak=false
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-cowbell.lds, 16 kB, read in 0 ms
+sound pack grand-piano.lds, 2618 kB, read in 6 ms
+sound pack marimba.lds, 163 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1235 ms
+project restored
+boot audio=true bpm=122 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=2 ownBreak=false
+sound pack d-rock-kick.lds, 55 kB, read in 2 ms
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-cowbell.lds, 16 kB, read in 0 ms
+sound pack grand-piano.lds, 2618 kB, read in 1 ms
+sound pack marimba.lds, 163 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1237 ms
+project restored
+boot audio=true bpm=122 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=2 ownBreak=false
+sound pack d-rock-kick.lds, 55 kB, read in 0 ms
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-cowbell.lds, 16 kB, read in 0 ms
+sound pack grand-piano.lds, 2618 kB, read in 1 ms
+sound pack marimba.lds, 163 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1147 ms
+project restored
+sound pack d-rock-kick.lds, 55 kB, read in 0 ms
+boot audio=true bpm=122 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=2 ownBreak=false
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-cowbell.lds, 16 kB, read in 0 ms
+sound pack grand-piano.lds, 2618 kB, read in 1 ms
+sound pack marimba.lds, 163 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1313 ms
+project restored
+boot audio=true bpm=122 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=2 ownBreak=false
+sound pack d-rock-kick.lds, 55 kB, read in 0 ms
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-cowbell.lds, 16 kB, read in 0 ms
+sound pack grand-piano.lds, 2618 kB, read in 3 ms
+sound pack marimba.lds, 163 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1130 ms
+project restored
+sound pack d-rock-kick.lds, 55 kB, read in 0 ms
+boot audio=true bpm=122 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), out 78 ms, load 0% peak 1%, dropouts 0
+kit engine=2 ownBreak=false
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-cowbell.lds, 16 kB, read in 0 ms
+sound pack grand-piano.lds, 2618 kB, read in 1 ms
+sound pack marimba.lds, 163 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1054 ms
+project restored
+boot audio=true bpm=122 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=2 ownBreak=false
+sound pack d-rock-kick.lds, 55 kB, read in 0 ms
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 10 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 13 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-cowbell.lds, 16 kB, read in 0 ms
+sound pack grand-piano.lds, 2618 kB, read in 2 ms
+sound pack marimba.lds, 163 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1161 ms
+project restored
+sound pack d-rock-kick.lds, 55 kB, read in 0 ms
+boot audio=true bpm=122 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 1%, dropouts 0
+kit engine=2 ownBreak=false
+sound pack d-rock-snare.lds, 55 kB, read in 0 ms
+sound pack d-hand-claps.lds, 25 kB, read in 0 ms
+sound pack d-rock-hat.lds, 43 kB, read in 0 ms
+sound pack d-rock-hat-open.lds, 123 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-rock-tom-low.lds, 65 kB, read in 0 ms
+sound pack d-cowbell.lds, 16 kB, read in 2 ms
+sound pack grand-piano.lds, 2618 kB, read in 5 ms
+sound pack marimba.lds, 163 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1098 ms
+techno genres=10 patterns=120 songs=3
+sound pack d-jazz-kick.lds, 66 kB, read in 0 ms
+sound pack d-jazz-snare.lds, 62 kB, read in 0 ms
+sound pack d-foot-hat.lds, 34 kB, read in 0 ms
+sound pack d-jazz-ride.lds, 224 kB, read in 0 ms
+style Jazz Swing entries=37 examples=27 sound[bpm=80 kit=2 notesKept=true undo=true] tune[bpm=80 chain=8 bars=4,4,4,4 fill=71/32/0/62/0,76/32/24/62/0,67/32/0/0/35,75/32/24/62/0 synths=4 undo=true] msg=[Jazz Swing: the example "Smoky Cellar 80" is in grooves A to D (main part, variation, break, fill) and on the SONG screen. SONG is on, so PLAY runs it from the start. Make it yours on NOTES. UNDO takes it all back.]
+sound pack d-jazz-hat.lds, 35 kB, read in 0 ms
+sound pack d-jazz-tom-high.lds, 55 kB, read in 0 ms
+sound pack d-jazz-crash.lds, 210 kB, read in 0 ms
+sound pack upright-bass.lds, 244 kB, read in 0 ms
+sound pack muted-trumpet.lds, 680 kB, read in 25 ms
+sound pack upright-piano.lds, 1568 kB, read in 0 ms
+sound pack jazz-guitar.lds, 591 kB, read in 0 ms
+project restored
+boot audio=true bpm=80 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=2 ownBreak=false
+sound pack d-jazz-kick.lds, 66 kB, read in 0 ms
+sound pack d-jazz-snare.lds, 62 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-foot-hat.lds, 34 kB, read in 0 ms
+sound pack d-jazz-ride.lds, 224 kB, read in 0 ms
+sound pack d-jazz-hat.lds, 35 kB, read in 1 ms
+sound pack d-jazz-tom-high.lds, 55 kB, read in 0 ms
+sound pack d-jazz-crash.lds, 210 kB, read in 0 ms
+sound pack upright-bass.lds, 244 kB, read in 0 ms
+sound pack muted-trumpet.lds, 680 kB, read in 0 ms
+sound pack upright-piano.lds, 1568 kB, read in 1 ms
+sound pack jazz-guitar.lds, 591 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1407 ms
+project restored
+sound pack d-jazz-kick.lds, 66 kB, read in 0 ms
+boot audio=true bpm=80 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=2 ownBreak=false
+sound pack d-jazz-snare.lds, 62 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-foot-hat.lds, 34 kB, read in 8 ms
+sound pack d-jazz-ride.lds, 224 kB, read in 0 ms
+sound pack d-jazz-hat.lds, 35 kB, read in 0 ms
+sound pack d-jazz-tom-high.lds, 55 kB, read in 0 ms
+sound pack d-jazz-crash.lds, 210 kB, read in 1 ms
+sound pack upright-bass.lds, 244 kB, read in 0 ms
+sound pack muted-trumpet.lds, 680 kB, read in 0 ms
+sound pack upright-piano.lds, 1568 kB, read in 0 ms
+sound pack jazz-guitar.lds, 591 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1295 ms
+project restored
+boot audio=true bpm=80 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=2 ownBreak=false
+sound pack d-jazz-kick.lds, 66 kB, read in 0 ms
+sound pack d-jazz-snare.lds, 62 kB, read in 11 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-foot-hat.lds, 34 kB, read in 0 ms
+sound pack d-jazz-ride.lds, 224 kB, read in 0 ms
+sound pack d-jazz-hat.lds, 35 kB, read in 0 ms
+sound pack d-jazz-tom-high.lds, 55 kB, read in 0 ms
+sound pack d-jazz-crash.lds, 210 kB, read in 0 ms
+sound pack upright-bass.lds, 244 kB, read in 0 ms
+sound pack muted-trumpet.lds, 680 kB, read in 1 ms
+sound pack upright-piano.lds, 1568 kB, read in 0 ms
+sound pack jazz-guitar.lds, 591 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1391 ms
+project restored
+sound pack d-jazz-kick.lds, 66 kB, read in 0 ms
+boot audio=true bpm=80 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=2 ownBreak=false
+techno genres=10 patterns=120 songs=3
+sound pack d-jazz-snare.lds, 62 kB, read in 2 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-foot-hat.lds, 34 kB, read in 0 ms
+sound pack d-jazz-ride.lds, 224 kB, read in 0 ms
+sound pack d-jazz-hat.lds, 35 kB, read in 0 ms
+sound pack d-jazz-tom-high.lds, 55 kB, read in 0 ms
+sound pack d-jazz-crash.lds, 210 kB, read in 0 ms
+sound pack upright-bass.lds, 244 kB, read in 0 ms
+sound pack muted-trumpet.lds, 680 kB, read in 0 ms
+sound pack upright-piano.lds, 1568 kB, read in 0 ms
+sound pack jazz-guitar.lds, 591 kB, read in 0 ms
+first frame after 1595 ms
+project restored
+sound pack d-jazz-kick.lds, 66 kB, read in 0 ms
+boot audio=true bpm=80 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=2 ownBreak=false
+sound pack d-jazz-snare.lds, 62 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 5 ms
+sound pack d-foot-hat.lds, 34 kB, read in 0 ms
+sound pack d-jazz-ride.lds, 224 kB, read in 0 ms
+sound pack d-jazz-hat.lds, 35 kB, read in 46 ms
+sound pack d-jazz-tom-high.lds, 55 kB, read in 0 ms
+sound pack d-jazz-crash.lds, 210 kB, read in 0 ms
+sound pack upright-bass.lds, 244 kB, read in 2 ms
+sound pack muted-trumpet.lds, 680 kB, read in 0 ms
+sound pack upright-piano.lds, 1568 kB, read in 0 ms
+sound pack jazz-guitar.lds, 591 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1958 ms
+project restored
+boot audio=true bpm=80 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), out 71 ms, load 0% peak 3%, dropouts 0
+kit engine=2 ownBreak=false
+sound pack d-jazz-kick.lds, 66 kB, read in 0 ms
+sound pack d-jazz-snare.lds, 62 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-foot-hat.lds, 34 kB, read in 6 ms
+sound pack d-jazz-ride.lds, 224 kB, read in 0 ms
+sound pack d-jazz-hat.lds, 35 kB, read in 0 ms
+sound pack d-jazz-tom-high.lds, 55 kB, read in 0 ms
+sound pack d-jazz-crash.lds, 210 kB, read in 2 ms
+sound pack upright-bass.lds, 244 kB, read in 0 ms
+sound pack muted-trumpet.lds, 680 kB, read in 0 ms
+sound pack upright-piano.lds, 1568 kB, read in 0 ms
+sound pack jazz-guitar.lds, 591 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1104 ms
+project restored
+boot audio=true bpm=80 AAudio 48000 Hz, burst 960, buffer 3840 (80 ms), load 0% peak 0%, dropouts 0
+kit engine=2 ownBreak=false
+sound pack d-jazz-kick.lds, 66 kB, read in 2 ms
+sound pack d-jazz-snare.lds, 62 kB, read in 0 ms
+sound pack d-side-stick.lds, 40 kB, read in 0 ms
+sound pack d-foot-hat.lds, 34 kB, read in 0 ms
+sound pack d-jazz-ride.lds, 224 kB, read in 0 ms
+sound pack d-jazz-hat.lds, 35 kB, read in 0 ms
+sound pack d-jazz-tom-high.lds, 55 kB, read in 0 ms
+sound pack d-jazz-crash.lds, 210 kB, read in 0 ms
+sound pack upright-bass.lds, 244 kB, read in 0 ms
+sound pack muted-trumpet.lds, 680 kB, read in 0 ms
+sound pack upright-piano.lds, 1568 kB, read in 0 ms
+sound pack jazz-guitar.lds, 591 kB, read in 0 ms
+techno genres=10 patterns=120 songs=3
+first frame after 1532 ms
