@@ -493,12 +493,6 @@
         },
         {
           "step": 56,
-          "degree": 3,
-          "len": 6,
-          "accent": true
-        },
-        {
-          "step": 56,
           "degree": 4,
           "len": 6,
           "accent": true
@@ -506,6 +500,12 @@
         {
           "step": 56,
           "degree": 6,
+          "len": 6,
+          "accent": true
+        },
+        {
+          "step": 56,
+          "degree": 8,
           "len": 6,
           "accent": true
         }

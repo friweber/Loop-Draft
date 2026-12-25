@@ -322,6 +322,11 @@ by_the_band("Glass River 174", ["Two-Step Roller", "Rolling Lift", "Air Break", 
             {"lead": ("Vibraphone", 1.3), "syn3": ("Electric Piano", 0.8)})
 by_the_band("Dusty Vinyl 84", ["BoomBap Dilla Swing", "LoFi Minimal Dusty Verse", "LoFi Chill Breakdown", "BoomBap Ghost Snare Fill"], None,
             {"bass": ("Upright Bass", 1.0), "lead": ("Upright Piano - Dusty Tape", 1.0)})
+for _n in list(GROOVES):                                       # the pad changes chords together with the piano
+    if _n.startswith("Dusty Vinyl 84"):
+        for _t in GROOVES[_n]["synths"]:
+            if _t["track"] == "syn4" and [(n["step"], n["degree"]) for n in _t["notes"]] == [(0, 0), (8, 3)]:
+                _t["notes"] = notes("0:0:10 10:3:4 14:4:2")
 
 # ------------------------------------------------------------------------------------------------ new styles: a band, no synthesizers
 _before = len(ms.EXAMPLES)
@@ -383,7 +388,7 @@ ms.style_set("Long Road Home 72", "piano ballad", "Piano Ballad",
 # ---- swing (one bar here is two bars of jazz: Dm7 G7 | Cmaj7 Fmaj7 | Bm7b5 Em7 | Am7)
 WALK = " ".join("%d:%d:2%s" % (2 * i, d, "!" if i % 4 == 0 else "") for i, d in enumerate(
     [-4, -3, -2, 0, -1, 1, 3, 1, 2, 1, 0, -1, -2, 0, 2, 0, 1, 0, -1, -2, -3, -1, 1, -1, 0, 2, 4, 3, 2, 1, 0, -3]))
-CHORDS_SWING = ["[-2,0,2,4]", "[-2,0,1,3]", "[-3,-1,1,3]", "[-3,-1,0,2]", "[-4,-2,0,1]", "[-4,-1,1]", "[-5,-3,-1,1]", "[-5,-3,-1,0]"]
+CHORDS_SWING = ["[-2,0,2,4]", "[-2,0,1,3]", "[-3,-1,0,3]", "[-3,-1,0,2]", "[-4,-2,0,1]", "[-4,-1,1]", "[-5,-3,-1,1]", "[-5,-3,-1,0]"]
 COMP_SWING = " ".join("%d:%s:%d" % (8 * i + a, c, n) for i, c in enumerate(CHORDS_SWING) for a, n in (((0, 2), (3, 3)) if i % 2 == 0 else ((3, 2), (6, 1))))
 HEAD_SWING = ("0:4:3 3:5 4:4:2 6:3:2 | 8:1:4 13:0 14:1:2 | 16:2:3 19:3 20:4:4 | 24:7:2 26:6 27:4:4 | "
               "32:3:3 35:4 36:5:4 | 40:4:2 42:6:2 44:8:3 47:6 | 48:7:6 54:4:2 | 56:2:2 58:0:6")
@@ -419,7 +424,7 @@ R_SOUL = [0, -2, 1, -3]
 BASS_CHOIR = bars("0:0:3! 3:0 6:4:2 8:5:2! 10:4:2 12:2:2 14:-1:2", R_SOUL)
 PIANO_CHOIR = " ".join("%d:%s:3%s" % (16 * b + s, c, "!" if s % 8 == 4 else "") for b, c in enumerate(["[0,2,4]", "[0,2,5]", "[1,3,5]", "[-1,1,4]"]) for s in (0, 4, 8, 12))
 HORNS_CHOIR = ("0:[2,4,7]:3! 6:[2,4,7]:2 8:[4,7,9]:4! | 16:[0,2,5]:3! 22:[0,2,5]:2 24:[2,5,7]:4! | "
-               "32:[1,3,5]:3! 38:[1,3,5]:2 40:[3,5,8]:4! | 48:[1,4,6]:3! 54:[1,4,6]:2 56:[3,4,6]:6!")
+               "32:[1,3,5]:3! 38:[1,3,5]:2 40:[3,5,8]:4! | 48:[1,4,6]:3! 54:[1,4,6]:2 56:[4,6,8]:6!")
 CHOP = bars("4:0:2! 12:0:2!", [0, -2, 1, -3])
 ms.style_set("Corner Choir 104", "soul / funk", "Soul",
              "A band in its Sunday suits: a singing bass, piano on every beat, a guitar on two and four, tambourine, and horns that answer.",
@@ -438,7 +443,7 @@ ms.style_set("Corner Choir 104", "soul / funk", "Soul",
               ("Snare Fill", 4,
                {"kick": "x.....x.x..x....|x.....x.x..x....|x.....x.x..x....|x.....x.x.......", "snare": "....X.......X...|....X.......X...|....X.......X...|....X...xx.xx.xx",
                 "ch": "x.x.x.x.x.x.x.x.", "perc": "x.x.X.x.x.x.X.x."},
-               BASS_CHOIR, "56:[3,4,6]:2! 58:[3,4,6] 60:[3,4,6]:3!", PIANO_CHOIR, CHOP)],
+               BASS_CHOIR, "56:[4,6,8]:2! 58:[4,6,8] 60:[3,4,6]:3!", PIANO_CHOIR, CHOP)],
              "ABDBCABBD")
 for _g in list(ms.GROOVES):
     if _g.startswith("Corner Choir 104"):
@@ -452,8 +457,9 @@ GUITAR_TIDE = ("0:[2,4,6,8]:2 3:[2,4,6,8]:2 6:[2,4,6,8]:3 10:[2,4,6,8]:2 13:[2,4
                "48:[3,5,7,8]:2 51:[3,5,7,8]:2 54:[3,6,9]:3 58:[3,6,9]:2 61:[3,6,8]:2")
 BASS_TIDE = ("0:0:3! 3:4 4:4:3 7:0 8:0:3 11:4 12:4:3 15:1 | 16:1:3! 19:5 20:5:3 23:4 24:4:3! 27:1 28:1:3 31:2 | "
              "32:2:3! 35:6 36:6:3 39:5 40:5:3! 43:2 44:2:3 47:1 | 48:1:3! 51:5 52:5:3 55:4 56:4:3! 59:1 60:-3:3 63:-1")
-FLUTE_TIDE = "0:9:6 6:8:2 8:6:6 14:4:2 | 16:7:6 22:6:2 24:5:3 27:3:5 | 32:8:6 38:7:2 40:5:6 46:4:2 | 48:5:4 52:4:2 54:3:2 56:6:8"
-STRINGS_TIDE = "0:[7,9,11]:16 | 16:[8,10,12]:8 24:[8,10,13]:8 | 32:[9,11,13]:8 40:[9,12,14]:8 | 48:[8,10,12]:8 56:[8,10,13]:8"
+FLUTE_TIDE = "0:9:6 6:8:2 8:6:6 14:4:2 | 16:7:6 22:6:2 24:5:3 27:3:5 | 32:8:6 38:7:2 40:5:6 46:4:2 | 48:5:4 52:4:2 54:5:2 56:6:8"
+# the strings stay clear of the guitar's sevenths: a semitone next to them would only grate
+STRINGS_TIDE = "0:[8,9,11]:16 | 16:[8,12,15]:8 24:[8,11,13]:8 | 32:[8,9,11]:8 40:[9,12,14]:8 | 48:[8,12,15]:8 56:[8,11,13]:8"
 CLAVE_TIDE, KICK_TIDE = "x..x..x...x..x..", "x..xx..xx..xx..x"
 ms.style_set("Evening Tide 68", "bossa nova", "Bossa Nova",
              "A nylon guitar, a soft kick, the clave on the rim, a shaker, and a flute that takes its time.",
@@ -468,7 +474,7 @@ ms.style_set("Evening Tide 68", "bossa nova", "Bossa Nova",
               ("Tide Goes Out", 4,
                {"perc": "x.x.x.x.x.x.x.x."},
                "0:0:14 | 16:1:7 24:-3:7 | 32:2:7 40:-2:7 | 48:1:7 56:-3:7", FLUTE_TIDE,
-               "0:[2,4,6,8]:14 | 16:[3,5,7,8]:7 24:[3,6,9]:7 | 32:[4,6,8,9]:7 40:[4,5,7,9]:7 | 48:[3,5,7,8]:7 56:[3,6,8]:7", STRINGS_TIDE),
+               "0:[2,4,6,8]:14 | 16:[3,5,7,8]:7 24:[3,6,8]:7 | 32:[4,6,8,9]:7 40:[4,5,7,9]:7 | 48:[3,5,7,8]:7 56:[3,6,8]:7", STRINGS_TIDE),
               ("Rim Fill", 4,
                {"kick": KICK_TIDE, "rim": CLAVE_TIDE + "|" + CLAVE_TIDE + "|" + CLAVE_TIDE + "|x..x..x...xx.xxx", "perc": "xxxxxxxxxxxxxxxx",
                 "tom": "................|................|................|........x..x..x."},
@@ -480,9 +486,9 @@ RIFF_FIELD = ("0:[0,4]:3! 3:0 4:2:2 6:3:2 8:[3,7]:3! 11:2 12:0:2 14:-1:2 | 16:[0
               "32:[0,4]:3! 35:0 36:2:2 38:3:2 40:[3,7]:3! 43:2 44:0:2 46:-1:2 | 48:[0,4]:3! 51:0 52:2:2 54:3:2 56:[3,7]:2! 58:[2,6]:2! 60:[0,4]:4!")
 BASS_FIELD = ("0:0:3! 3:0 4:2:2 6:3:2 8:3:3! 11:2 12:0:2 14:-1:2 | 16:0:3! 19:0 20:2:2 22:3:2 24:4:2! 26:3:2 28:2:2 30:0:2 | "
               "32:0:3! 35:0 36:2:2 38:3:2 40:3:3! 43:2 44:0:2 46:-1:2 | 48:0:3! 51:0 52:2:2 54:3:2 56:3:2! 58:2:2! 60:0:4!")
-ORGAN_FIELD = " | ".join("%d:[0,2,4]:8 %d:[0,3,5]:8" % (16 * b, 16 * b + 8) for b in range(4))
+ORGAN_FIELD = " | ".join("%d:[0,2,4]:8 %d:[0,3,5]:8" % (16 * b, 16 * b + 8) for b in range(3)) + " | 48:[0,2,4]:8 56:[0,3,5]:2 58:[-1,2,4]:2 60:[0,2,4]:4"
 SOLO_FIELD = ("0:7:2! 2:9:2 4:10:4 8:11:2~ 10:10:2~ 12:9:2 14:7:2 | 16:6:3 19:7:5 24:9:2 26:10:2~ 28:9:4~ | "
-              "32:11:4! 36:13:4~ 40:14:6 46:13:2~ | 48:11:2 50:10:2 52:9:2 54:7:2 56:6:2 58:7:6")
+              "32:11:4! 36:13:4~ 40:14:6 46:13:2~ | 48:11:2 50:10:2 52:9:2 54:7:2 56:5:2 58:6:2 60:7:4")
 ms.style_set("Open Field 108", "70s rock", "70s Rock",
              "Half a million people and a wall of amplifiers: a riff in unison with the bass, an organ through a turning speaker, a fuzz solo.",
              108, 0.12, "A", "dorian", "Rock Kit",
@@ -510,7 +516,7 @@ for _g in list(ms.GROOVES):
 R_FILM = [0, -2, 2, -1]
 RUN_FILM = bars("0:[0,7]! 2:0 3:0 4:4! 6:0 7:0 8:[2,9]! 10:0 11:0 12:4! 14:2 15:0", R_FILM)
 LOW_FILM = "0:[0,4]:15! | 16:[-2,2]:15! | 32:[2,6]:15! | 48:[-1,3]:15!"
-HIGH_FILM = "0:[7,9,11]:16 | 16:[7,9,12]:16 | 32:[6,9,11]:16 | 48:[6,8,10]:16"
+HIGH_FILM = "0:[7,9,11]:16 | 16:[7,9,12]:12 28:[7,9,11]:4 | 32:[6,9,11]:16 | 48:[6,8,10]:16"
 THEME_FILM = "0:4:8! 8:7:6! 14:6:2 | 16:5:12! 28:4:4 | 32:6:8! 40:9:6! 46:8:2 | 48:6:8! 56:8:8!"
 ms.style_set("Last Frontier 90", "film score", "Film Score",
              "An orchestra on a hill: short strings that never stop, low brass, a theme for the horns, drums in a hall.",
@@ -538,7 +544,7 @@ COMP_BLUES = bars("4:[2,4,6]:2! 7:[2,4,6] 12:[2,4,6]:2! 15:[2,4,6]", R_BLUES)
 PIANO_BLUES = bars("2:[7,9] 6:[7,9] 10:[7,9] 14:[7,9]", R_BLUES)
 HARP_BLUES = ("0:0:3! 3:2:2~ 6:3:2 8:4:6 | 20:3:2 22:2:2 24:0:6 | 32:0:3! 35:2:2~ 38:3:2 40:4:4 44:6:3 | 48:4:4 52:2:2 54:0:8 | "
               "64:3:3! 67:4:2 70:6:2 72:7:6 | 84:6:2 86:4:2 88:3:6 | 96:4:3! 99:2:2 102:0:8 | 118:-1:2 120:0:6 | "
-              "128:7:6! 134:6:2 136:4:6 | 144:6:6! 150:4:2 152:2:6 | 160:0:8! 168:-1:2 170:0:4 | 184:2:2 186:1:2 188:-1:3")
+              "128:7:6! 134:6:2 136:4:6 | 144:6:6! 150:4:2 152:1:6 | 160:0:8! 168:-1:2 170:0:4 | 184:2:2 186:1:2 188:-1:3")
 SHUFFLE_HAT = "x..xx..xx..xx..x"
 ms.style_set("Midnight Freight 66", "blues", "Blues",
              "Twelve bars, slow, with a shuffle: a harmonica through a small amp, a walking bass, guitar and piano in the gaps.",

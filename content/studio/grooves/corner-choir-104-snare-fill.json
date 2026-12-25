@@ -305,12 +305,6 @@
       "notes": [
         {
           "step": 56,
-          "degree": 3,
-          "len": 2,
-          "accent": true
-        },
-        {
-          "step": 56,
           "degree": 4,
           "len": 2,
           "accent": true
@@ -322,8 +316,10 @@
           "accent": true
         },
         {
-          "step": 58,
-          "degree": 3
+          "step": 56,
+          "degree": 8,
+          "len": 2,
+          "accent": true
         },
         {
           "step": 58,
@@ -332,6 +328,10 @@
         {
           "step": 58,
           "degree": 6
+        },
+        {
+          "step": 58,
+          "degree": 8
         },
         {
           "step": 60,

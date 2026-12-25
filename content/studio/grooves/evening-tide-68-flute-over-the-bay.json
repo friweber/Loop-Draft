@@ -362,7 +362,7 @@
         },
         {
           "step": 54,
-          "degree": 3,
+          "degree": 5,
           "len": 2
         },
         {
@@ -806,7 +806,7 @@
       "notes": [
         {
           "step": 0,
-          "degree": 7,
+          "degree": 8,
           "len": 16
         },
         {
@@ -822,11 +822,6 @@
         {
           "step": 16,
           "degree": 8,
-          "len": 8
-        },
-        {
-          "step": 16,
-          "degree": 10,
           "len": 8
         },
         {
@@ -835,18 +830,28 @@
           "len": 8
         },
         {
+          "step": 16,
+          "degree": 15,
+          "len": 8
+        },
+        {
           "step": 24,
           "degree": 8,
           "len": 8
         },
         {
           "step": 24,
-          "degree": 10,
+          "degree": 11,
           "len": 8
         },
         {
           "step": 24,
           "degree": 13,
+          "len": 8
+        },
+        {
+          "step": 32,
+          "degree": 8,
           "len": 8
         },
         {
@@ -857,11 +862,6 @@
         {
           "step": 32,
           "degree": 11,
-          "len": 8
-        },
-        {
-          "step": 32,
-          "degree": 13,
           "len": 8
         },
         {
@@ -886,12 +886,12 @@
         },
         {
           "step": 48,
-          "degree": 10,
+          "degree": 12,
           "len": 8
         },
         {
           "step": 48,
-          "degree": 12,
+          "degree": 15,
           "len": 8
         },
         {
@@ -901,7 +901,7 @@
         },
         {
           "step": 56,
-          "degree": 10,
+          "degree": 11,
           "len": 8
         },
         {

@@ -214,17 +214,32 @@
         {
           "step": 16,
           "degree": 7,
-          "len": 16
+          "len": 12
         },
         {
           "step": 16,
           "degree": 9,
-          "len": 16
+          "len": 12
         },
         {
           "step": 16,
           "degree": 12,
-          "len": 16
+          "len": 12
+        },
+        {
+          "step": 28,
+          "degree": 7,
+          "len": 4
+        },
+        {
+          "step": 28,
+          "degree": 9,
+          "len": 4
+        },
+        {
+          "step": 28,
+          "degree": 11,
+          "len": 4
         },
         {
           "step": 32,
