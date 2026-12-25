@@ -292,6 +292,12 @@ class MainActivity : ComponentActivity() {
         setContent { App(state) }
     }
 
+    // Not each time the app is left: then every recording would be read again on the way back.
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_RUNNING_LOW && level != TRIM_MEMORY_UI_HIDDEN) Native.forgetSounds()
+    }
+
     override fun onStart() {
         super.onStart()
         Native.setAudioMode(state.prefs.audio)

@@ -3,10 +3,39 @@
 #include <cmath>
 #include <cstdint>
 #include <vector>
+#if defined(__SSE2__) || defined(_M_X64)
+#include <emmintrin.h>
+#endif
 
 namespace ld {
 
 constexpr double kPi = 3.14159265358979323846;
+
+// Numbers next to nothing ("denormals": the last of a tail) cost many processors a hundred times as much as others.
+// As long as one of these exists, its thread takes them for zero.
+class NoDenormals {
+ public:
+  NoDenormals() : before_(get()) { set(before_ | kZero); }
+  ~NoDenormals() { set(before_); }
+  NoDenormals(const NoDenormals&) = delete;
+  NoDenormals& operator=(const NoDenormals&) = delete;
+
+ private:
+#if defined(__SSE2__) || defined(_M_X64)
+  static constexpr uint64_t kZero = 0x8040;        // results and inputs
+  static uint64_t get() { return _mm_getcsr(); }
+  static void set(uint64_t v) { _mm_setcsr(static_cast<unsigned int>(v)); }
+#elif defined(__aarch64__) && !defined(_MSC_VER)
+  static constexpr uint64_t kZero = 1ull << 24;
+  static uint64_t get() { uint64_t v; __asm__ __volatile__("mrs %0, fpcr" : "=r"(v)); return v; }
+  static void set(uint64_t v) { __asm__ __volatile__("msr fpcr, %0" : : "r"(v)); }
+#else
+  static constexpr uint64_t kZero = 0;
+  static uint64_t get() { return 0; }
+  static void set(uint64_t) {}
+#endif
+  uint64_t before_;
+};
 
 // ---- Fast maths for the audio thread. The library sin and tanh were the largest single cost of the engine.
 

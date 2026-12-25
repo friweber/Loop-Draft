@@ -23,6 +23,7 @@ std::vector<int> playOrder(const Project& p, bool songMode, int scene) {
 }  // namespace
 
 RenderResult renderOffline(const Project& project, const RenderOptions& opt) {
+  const NoDenormals quick;                         // as in the phone's audio thread: the tails would take most of the time
   Project p = project;
   if (opt.soloTrack >= 0 && opt.soloTrack < kNumTracks)
     for (int t = 0; t < kNumTracks; ++t) p.fx[t].mute = (t != opt.soloTrack);
