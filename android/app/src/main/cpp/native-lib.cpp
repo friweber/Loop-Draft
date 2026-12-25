@@ -215,7 +215,9 @@ JNI(void, setAssets)(JNIEnv* env, jobject, jobject assets) {
     return !bytes.empty();
   });
 }
-// The real instruments or drums the app knows: "id|name|group" per entry.
+// The phone is short of memory: recordings nothing plays right now go. They are read again when they are needed.
+JNI(void, forgetSounds)(JNIEnv*, jobject) { ld::studioForget(); }
+// The real instruments or drums the app knows: "id|name|group|lane|pad" per entry.
 JNI(jobjectArray, studioList)(JNIEnv* env, jobject, jboolean drums) {
   const ld::StudioList l = drums == JNI_TRUE ? ld::studioHits() : ld::studioInstruments();
   jobjectArray arr = env->NewObjectArray(l.count, env->FindClass("java/lang/String"), nullptr);

@@ -56,6 +56,7 @@ static void run(const char* name, const Project& p, int frames, double seconds) 
 }
 
 int main(int argc, char** argv) {
+  const NoDenormals asOnThePhone;
   const int frames = argc > 1 ? std::max(16, std::atoi(argv[1])) : 192;
   const double secs = argc > 2 ? std::atof(argv[2]) : 20.0;
   const int only = argc > 3 ? std::atoi(argv[3]) : -1;      // one scenario, for profiling

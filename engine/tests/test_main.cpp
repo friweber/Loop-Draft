@@ -2905,6 +2905,7 @@ int main(int argc, char** argv) {                // an argument: only the tests 
     {"without the recordings, and with damaged ones", testStudioWithoutPacks},
     {"a recorded note is as long as it was held", testRecordedNoteLength},
   };
+  const NoDenormals asOnThePhone;
   int failedTests = 0;
   for (const auto& t : tests) {
     if (argc > 1 && !std::strstr(t.name, argv[1])) continue;

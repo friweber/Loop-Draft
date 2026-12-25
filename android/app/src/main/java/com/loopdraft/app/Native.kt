@@ -137,6 +137,7 @@ object Native {
     external fun chooseKit(engine: Int)                 // a kit from the list; a whole kit of other sounds on the pads goes
     external fun ownPads(): Int                         // how many pads play a built or a real drum instead of the kit's
     // Real instruments and drums ("id|name|group"). They load in the background; what was there before sounds until then.
+    external fun forgetSounds()                         // short of memory: drops the recordings nothing plays right now
     external fun studioList(drums: Boolean): Array<String>
     external fun setStudioInstrument(synth: Int, id: Int)
     external fun setPadSound(pad: Int, hit: Int, audition: Boolean)
