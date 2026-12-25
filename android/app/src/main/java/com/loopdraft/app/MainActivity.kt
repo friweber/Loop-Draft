@@ -527,7 +527,11 @@ class MainActivity : ComponentActivity() {
                 Thread {
                     var waited = 0
                     var loading = true
-                    while (loading && waited < 20000) { Thread.sleep(50); waited += 50; loading = state.loadingSounds }
+                    while (loading && waited < 30000) {      // the engine itself is asked, on the thread it belongs to
+                        Thread.sleep(50); waited += 50
+                        val ask = java.util.concurrent.FutureTask { Native.loadingSounds() }
+                        runOnUiThread(ask); loading = ask.get()
+                    }
                     Thread.sleep(400)
                     val wave = FloatArray(1)
                     runOnUiThread { wave[0] = Native.padWave(0, 32).maxOrNull() ?: 0f; Native.audition(synth) }
