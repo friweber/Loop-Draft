@@ -1,0 +1,14 @@
+ok    Loop Live has an input for the instruments and sends MIDI
+ok    nothing goes out while the song stands still
+      136.0 BPM, 18.1 beats: 436 clocks, 1 start, 64 notes on, 63 off, 13 accents
+ok    start goes out once, before the first clock tick
+ok    24 clock ticks to the beat
+ok    the notes of track 1 go out as MIDI on the chosen channel, each with its end
+ok    what the two instruments play comes through their tracks
+ok    the looper records one bar from the next bar line and then plays it
+ok    CLEAR empties the loop
+ok    with the TD-3 on its own patterns only the clock goes out
+ok    stop goes out, and no note is left hanging
+ok    the rig is kept with the project
+
+Loop Live self-test passed
