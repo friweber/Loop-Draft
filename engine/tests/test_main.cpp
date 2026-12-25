@@ -1,5 +1,6 @@
 // Desktop tests for the Loop Draft engine. No external test framework: build and run ld_tests.
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -14,6 +15,7 @@
 #include "loopdraft/engine.h"
 #include "loopdraft/session.h"
 #include "loopdraft/pedalboard.h"
+#include "loopdraft/studio.h"
 
 // ---- count heap allocations, to prove the audio path makes none ----
 static std::atomic<bool> g_count{false};
@@ -2162,7 +2164,7 @@ static void testGroovesLanesLoopAndPreview() {
 static void testSynthCollection() {
   const double sr = 48000.0;
   std::vector<std::vector<float>> takes;
-  for (int mode = 0; mode < kNumSynthModes; ++mode) {
+  for (int mode = 0; mode < kNumSynthFaces; ++mode) {      // (Studio, the last one, has tests of its own)
     for (int shape = 0; shape < (mode == int(SynthMode::Phase) ? 4 : 1); ++shape) {
       auto p = std::make_unique<Project>(makeDemoProject());
       for (auto& sc : p->scenes) sc = Scene();
@@ -2190,7 +2192,7 @@ static void testSynthCollection() {
       takes.push_back(l);
     }
   }
-  static const char* const names[kNumSynthModes] = {"subtractive", "fm", "pluck", "vector", "unison", "organ", "phase"};
+  static const char* const names[kNumSynthModes] = {"subtractive", "fm", "pluck", "vector", "unison", "organ", "phase", "studio"};
   for (int mode = 0; mode < kNumSynthModes; ++mode) {
     auto p = std::make_unique<Project>(makeDemoProject());
     std::string err;
@@ -2205,6 +2207,389 @@ static void testSynthCollection() {
   Session back(sr);
   CHECK(back.load("/tmp/ld_test_mode.ldp"));
   CHECK(back.project().synths[1].mode == SynthMode::Phase);
+}
+
+// ---- real instruments and drums (studio.h) ----
+static float loudest(const std::vector<float>& x, size_t a, size_t b) {
+  float m = 0.0f;
+  for (size_t i = a; i < b && i < x.size(); ++i) m = std::max(m, std::fabs(x[i]));
+  return m;
+}
+static double rmsOf(const std::vector<float>& x, double from, double to, double sr) {
+  double e = 0.0; size_t n = 0;
+  for (size_t i = size_t(from * sr); i < size_t(to * sr) && i < x.size(); ++i, ++n) e += double(x[i]) * double(x[i]);
+  return n ? std::sqrt(e / double(n)) : 0.0;
+}
+// Plays one note on a player of its own.
+static std::vector<float> playStudio(const StudioSound& s, const SynthParams& p, int midi, int vel, double hold, double total, double sr, std::vector<float>* right = nullptr) {
+  StudioPlayer pl;
+  pl.init(sr); pl.setSound(&s);
+  std::vector<float> l(size_t(total * sr), 0.0f), r(l.size(), 0.0f);
+  pl.noteOn(midi, vel, int64_t(hold * sr), 1, 1, false, p);
+  for (size_t at = 0; at < l.size(); at += 240) pl.process(l.data() + at, r.data() + at, int(std::min<size_t>(240, l.size() - at)), p);
+  if (right) *right = r;
+  return l;
+}
+
+static void testStudioInstruments() {
+  const double sr = 48000.0;
+  setStudioFolder(LD_STUDIO);
+  int ids[256] = {};
+  for (const StudioInfo& info : studioInstruments()) {
+    CHECK(info.id > 0 && info.id < 256 && ids[info.id]++ == 0);
+    const auto s = studioLoad(info.id);
+    if (!s) std::printf("    %s is missing\n", info.file);
+    CHECK(s != nullptr);
+    if (!s) continue;
+    CHECK(!s->drum && s->id == info.id);
+    for (int layer = 0; layer < (s->layers ? 2 : 1); ++layer)
+      for (int key = 0; key < 128; ++key) {        // every key has a recording that is not far away, as far as the instrument goes
+        bool found = false;
+        for (const auto& z : s->zones) found = found || (z.layer == layer && key >= z.lo && key <= z.hi);
+        if (!found) std::printf("    %s: nothing for key %d, layer %d\n", info.name, key, layer);
+        CHECK(found);
+      }
+    SynthParams p;
+    setStudioInstrument(p, info.id);
+    CHECK(p.mode == SynthMode::Studio && p.studio == info.id && p.octaveShift == info.octave);
+    const int home = 12 * (3 + info.octave + 1) + 5;
+    const auto soft = playStudio(*s, p, home, 1, 1.0, 4.0, sr), hard = playStudio(*s, p, home, 2, 1.0, 4.0, sr);
+    bool finite = true;
+    for (float x : hard) finite = finite && std::isfinite(x);
+    CHECK(finite);
+    CHECK(loudest(soft, 0, soft.size()) > 0.05f && loudest(hard, 0, hard.size()) < 1.6f);
+    CHECK(rmsOf(hard, 0.0, 0.5, sr) > 1.2 * rmsOf(soft, 0.0, 0.5, sr));      // an accent is louder
+    CHECK(loudest(hard, size_t((1.0 + 1.3 * info.release) * sr), hard.size()) < 0.02f);   // and a note ends when it is let go
+    // held for a long time: what can be held goes on, everything else dies away
+    const auto held = playStudio(*s, p, home, 1, 12.0, 12.0, sr);
+    const double early = rmsOf(held, 0.5, 1.5, sr), late = rmsOf(held, 10.5, 11.8, sr);
+    if (info.holds) { if (!(late > 0.4 * early && late < 2.5 * early)) std::printf("    %s: held %.4f, later %.4f\n", info.name, early, late); CHECK(late > 0.4 * early && late < 2.5 * early); }
+    else CHECK(late < 0.35 * rmsOf(held, 0.0, 0.5, sr));
+    // no clicks where a loop goes round: no jump from one sample to the next is bigger there than elsewhere
+    if (info.holds) {
+      const StudioZone* z = nullptr;
+      for (const auto& c : s->zones) if (c.layer == 0 && home >= c.lo && home <= c.hi) z = &c;
+      const double speed = s->rate / sr * std::pow(2.0, (double(home) - double(z->root)) / 12.0);
+      double seam = 0.0, other = 0.0;
+      for (size_t i = size_t(0.5 * sr); i < held.size(); ++i) {
+        const double pos = double(i) * speed, len = double(z->loopEnd - z->loopStart), past = pos - double(z->loopEnd);
+        const double off = past < -0.5 * len ? 1e9 : std::fabs(past - len * std::round(past / len)) / speed;     // samples from the nearest seam
+        const double d = std::fabs(double(held[i] - held[i - 1]));
+        if (off < 0.004 * sr) seam = std::max(seam, d); else other = std::max(other, d);
+      }
+      if (seam > 1.15 * other) std::printf("    %s: a jump of %.4f at the seam, at most %.4f elsewhere\n", info.name, seam, other);
+      CHECK(seam > 0.0 && seam < 1.15 * other);
+    }
+  }
+  CHECK(studioLoad(255) == nullptr && studioFailed(255));
+  // the controls do what they say
+  const auto piano = studioLoad(1), sax = studioLoad(50), guitar = studioLoad(10);
+  if (!piano || !sax || !guitar) return;
+  SynthParams p;
+  setStudioInstrument(p, 50);
+  SynthParams dark = p; dark.cutoff = 300.0f;
+  CHECK(rmsOf(playStudio(*sax, dark, 57, 1, 1.0, 1.0, sr), 0.2, 1.0, sr) < 0.7 * rmsOf(playStudio(*sax, p, 57, 1, 1.0, 1.0, sr), 0.2, 1.0, sr));
+  SynthParams slow = p; slow.attack = 0.8f;
+  CHECK(rmsOf(playStudio(*sax, slow, 57, 1, 1.0, 1.0, sr), 0.0, 0.1, sr) < 0.3 * rmsOf(playStudio(*sax, p, 57, 1, 1.0, 1.0, sr), 0.0, 0.1, sr));
+  SynthParams fade = p; fade.decay = 0.3f; fade.sustain = 0.0f;
+  CHECK(rmsOf(playStudio(*sax, fade, 57, 1, 3.0, 3.0, sr), 1.0, 3.0, sr) < 0.02);
+  std::vector<float> r;                            // a mono instrument is in the middle, and wide when it is asked to be
+  auto l = playStudio(*sax, p, 57, 1, 1.0, 1.0, sr, &r);
+  CHECK(l == r);
+  SynthParams wide = p; wide.vecY = 1.0f;
+  l = playStudio(*sax, wide, 57, 1, 1.0, 1.0, sr, &r);
+  double diff = 0.0, sum = 0.0;
+  for (size_t i = 0; i < l.size(); ++i) { diff += double(l[i] - r[i]) * double(l[i] - r[i]); sum += double(l[i] + r[i]) * double(l[i] + r[i]); }
+  CHECK(diff > 0.3 * sum);
+  setStudioInstrument(p, 1);                       // a stereo one becomes mono at WIDTH 0
+  SynthParams narrow = p; narrow.vecY = 0.0f;
+  l = playStudio(*piano, narrow, 57, 1, 1.0, 1.0, sr, &r);
+  double worst = 0.0;
+  for (size_t i = 0; i < l.size(); ++i) worst = std::max(worst, double(std::fabs(l[i] - r[i])));
+  CHECK(worst < 1e-5);
+  // a slide bends the note that sounds, however long the way
+  StudioPlayer pl; pl.init(sr); pl.setSound(guitar.get());
+  setStudioInstrument(p, 10);
+  std::vector<float> a(size_t(sr), 0.0f), b(a.size(), 0.0f);
+  pl.noteOn(50, 1, int64_t(sr), 1, 1, false, p);
+  pl.process(a.data(), b.data(), 4800, p);
+  pl.noteOn(57, 1, int64_t(sr), 1, 2, true, p);
+  pl.process(a.data() + 4800, b.data() + 4800, int(a.size()) - 4800, p);
+  int best = 0; double bestC = 0.0;                // the strongest repeat afterwards is the period of the new note
+  for (int lag = 150; lag < 420; ++lag) {
+    double c = 0.0, e1 = 0.0, e2 = 0.0;
+    for (size_t i = 24000; i < 32000; ++i) { c += double(a[i]) * double(a[i + size_t(lag)]); e1 += double(a[i]) * a[i]; e2 += double(a[i + size_t(lag)]) * a[i + size_t(lag)]; }
+    c /= std::sqrt(e1 * e2) + 1e-12;
+    if (c > bestC) { bestC = c; best = lag; }
+  }
+  CHECK(std::fabs(double(best) - sr / 220.0) < 3.0);
+  // twenty-four notes at once: nothing breaks, and the oldest give way
+  for (int k = 0; k < 40; ++k) { pl.noteOn(40 + k, 2, -1, 1, 100 + k, false, p); pl.process(a.data(), b.data(), 64, p); }
+  bool finite = true;
+  for (float x : a) finite = finite && std::isfinite(x);
+  CHECK(finite);
+  pl.allNotesOff();
+  for (int k = 0; k < 400; ++k) pl.process(a.data(), b.data(), 256, p);
+  CHECK(!pl.busyWith(guitar.get()));
+}
+
+static void testStudioDrums() {
+  const double sr = 48000.0;
+  setStudioFolder(LD_STUDIO);
+  int ids[256] = {};
+  for (const StudioInfo& info : studioHits()) {
+    CHECK(info.id > 0 && info.id < 256 && ids[info.id]++ == 0);
+    const auto s = studioPadLoad(info.id, sr);
+    if (!s) std::printf("    %s is missing\n", info.file);
+    CHECK(s != nullptr);
+    if (!s) continue;
+    CHECK(s->rate == sr && s->takes.size() >= 2 && (s->r.empty() || s->r.size() == s->l.size()));
+    for (const auto& t : s->takes) {
+      CHECK(t.from < t.to && t.to <= s->l.size());
+      const float early = loudest(s->l, t.from, t.from + size_t(0.05 * sr)), all = loudest(s->l, t.from, t.to), end = loudest(s->l, t.to - 200, t.to);
+      if (!(early > 0.05f && all < 1.05f && end < 0.02f * all)) std::printf("    %s: start %.3f, peak %.3f, end %.4f\n", info.name, early, all, end);
+      CHECK(early > 0.05f && all < 1.05f && end < 0.02f * all);
+    }
+  }
+  const auto kick = studioPadLoad(1, sr);
+  if (!kick) return;
+  // the takes of a hit follow each other, and an accent plays a hard one
+  Sampler sm;
+  sm.init(sr);
+  PadParams pp; pp.decay = 2.0f; pp.vol = 1.0f;
+  std::vector<std::vector<float>> hits;
+  for (int k = 0; k < 4; ++k) {
+    std::vector<float> l(size_t(sr * 0.8), 0.0f), r(l.size(), 0.0f);
+    sm.trigger(0, pp, kick.get(), k == 3 ? 2 : 1);
+    sm.process(l.data(), r.data(), int(l.size()));
+    hits.push_back(l);
+  }
+  CHECK(hits[0] != hits[1] && hits[1] != hits[2] && hits[0] != hits[2]);
+  CHECK(rmsOf(hits[3], 0.0, 0.15, sr) > 1.3 * rmsOf(hits[0], 0.0, 0.15, sr));
+  // DECAY at its end lets it ring; shorter cuts it
+  const auto crash = studioPadLoad(30, sr);
+  if (!crash) return;
+  const auto ring = [&](float decay) {
+    Sampler q; q.init(sr);
+    PadParams d; d.decay = decay;
+    std::vector<float> l(size_t(sr * 3.0), 0.0f), r(l.size(), 0.0f);
+    q.trigger(0, d, crash.get(), 2); q.process(l.data(), r.data(), int(l.size()));
+    return rmsOf(l, 1.8, 2.2, sr);
+  };
+  CHECK(ring(2.0f) > 8.0 * ring(0.6f) && ring(2.0f) > 1e-4);
+}
+
+// The session: sounds load in the background, follow undo, redo, saving, listening and exports.
+static bool waitForSounds(Session& s) {
+  for (int k = 0; k < 2000 && s.loadingSounds(); ++k) { s.poll(); std::this_thread::sleep_for(std::chrono::milliseconds(2)); }
+  return !s.loadingSounds();
+}
+static std::vector<float> hear(Session& s, double seconds) {
+  std::vector<float> l(size_t(48000.0 * seconds)), r(l.size());
+  for (size_t at = 0; at < l.size(); at += 256) s.engine().render(l.data() + at, r.data() + at, int(std::min<size_t>(256, l.size() - at)));
+  return l;
+}
+static void testStudioInSession() {
+  const double sr = 48000.0;
+  setStudioFolder(LD_STUDIO);
+  Session s(sr);
+  s.beginEdit(); s.setParam(P_BPM, 0, 120.0f);
+  for (int g = 0; g < kNumScenes; ++g) s.clearScene(g);
+  for (int t = 0; t < kNumTracks; ++t) { s.setParam(P_FX_DELAY, t, 0.0f); s.setParam(P_FX_REVERB, t, 0.0f); s.setParam(P_FX_DRIVE, t, 0.0f); }
+  s.putNote(0, 0, 0, 0, 8, false);
+  s.setStudioInstrument(0, 40);                    // a trumpet on the bass track
+  CHECK(s.project().synths[0].mode == SynthMode::Studio && s.project().synths[0].studio == 40 && s.project().synths[0].octaveShift == 1);
+  CHECK(waitForSounds(s));
+  s.engine().play(0);
+  const auto one = hear(s, 1.0);
+  CHECK(rmsOf(one, 0.1, 0.8, sr) > 0.02);
+  // undo brings the synth back, redo the trumpet, without waiting
+  CHECK(s.undo() && s.project().synths[0].mode != SynthMode::Studio);
+  CHECK(s.redo() && s.project().synths[0].mode == SynthMode::Studio && !s.loadingSounds());
+  // the export plays the same instrument
+  RenderOptions o; o.tailSeconds = 0.0;
+  const RenderResult rr = renderOffline(s.project(), o);
+  CHECK(rmsOf(rr.l, 0.1, 0.8, sr) > 0.02);
+  // a project file remembers it, and the pads' real sounds
+  s.setPadSound(0, 1, false); s.setPadSound(6, 40, false);
+  CHECK(waitForSounds(s));
+  CHECK_EQ(int(s.project().pads[0].sound), 1);
+  CHECK(s.project().pads[0].decay > 1.99f);
+  CHECK(s.save("/tmp/ld_test_studio.ldp"));
+  Session back(sr);
+  CHECK(back.load("/tmp/ld_test_studio.ldp"));
+  CHECK(back.project().synths[0].studio == 40 && back.project().synths[0].mode == SynthMode::Studio);
+  CHECK_EQ(int(back.project().pads[6].sound), 40);
+  CHECK(waitForSounds(back));
+  back.engine().triggerPad(0, 2);
+  CHECK(rmsOf(hear(back, 0.3), 0.0, 0.15, sr) > 0.05);
+  // a drum synth or another kit takes a pad back
+  s.synthesizeCustomPad(0, false);
+  CHECK(s.project().pads[0].sound == 0 && s.project().customDrums[0].enabled);
+  s.setPadSound(0, 10, false);
+  CHECK(s.project().pads[0].sound == 10 && !s.project().customDrums[0].enabled);
+  s.setPadSound(0, 0, false);
+  CHECK(s.project().pads[0].sound == 0 && s.project().pads[0].decay < 1.9f);
+  s.chooseKit(int(DrumEngine::Punch909));
+  CHECK(s.project().drumEngine == DrumEngine::Punch909 && s.project().pads[6].sound == 0);
+  // ... but levels that were set by hand stay when only the kit changes
+  s.beginEdit(); s.setParam(P_PAD_VOL, 3, 0.31f);
+  s.chooseKit(int(DrumEngine::Classic808));
+  CHECK(s.getParam(P_PAD_VOL, 3) == 0.31f);
+  // the picture of a real hit
+  s.setPadSound(1, 10, false);
+  CHECK(waitForSounds(s));
+  float wave[32];
+  CHECK_EQ(s.padWaveform(1, wave, 32), 32);
+  CHECK(wave[0] + wave[1] > 0.3f && wave[31] < 0.1f);
+  // a groove part heard with its own sound brings its kit along, and the project's kit comes back afterwards
+  const std::string groove = R"({ "kind": "groove", "name": "k", "bars": 1, "drums": { "drumkit": { "kit": "909 Punch", "pads": { "kick": { "sound": "Rock Kick" } } },
+    "steps": { "kick": "X..............." } }, "synths": [ { "track": "bass", "instrument": { "engine": "studio", "studio": "Nylon Guitar", "track": { "level": 0.8 } }, "notes": [ { "step": 0, "degree": 0, "len": 8 } ] } ] })";
+  std::string err;
+  Session t(sr);
+  for (int k = 0; k < kNumTracks; ++k) { t.setParam(P_FX_DELAY, k, 0.0f); t.setParam(P_FX_REVERB, k, 0.0f); }
+  t.engine().play(0);
+  CHECK(t.previewContentPart(groove, 0, 0, err, true));
+  if (!err.empty()) std::printf("    %s\n", err.c_str());
+  CHECK(waitForSounds(t) && t.previewing());
+  hear(t, 0.05);
+  t.engine().triggerPad(0, 2);
+  const auto realKick = hear(t, 0.4);
+  t.preview(nullptr);
+  t.engine().stop();
+  hear(t, 3.0);
+  t.engine().triggerPad(0, 2);
+  const auto ownKick = hear(t, 0.4);
+  double d = 0.0, e = 0.0;
+  for (size_t i = 0; i < ownKick.size(); ++i) { d += double(ownKick[i] - realKick[i]) * double(ownKick[i] - realKick[i]); e += double(ownKick[i]) * ownKick[i]; }
+  CHECK(e > 1.0 && d > 0.2 * e);
+  CHECK_EQ(t.putContentPart(groove, 0, 1, 2, err, true), 1);
+  CHECK(t.project().synths[1].mode == SynthMode::Studio && t.project().synths[1].studio == 10);
+  // written out and read again: the same instrument, the same drum
+  CHECK_EQ(t.putContentPart(groove, 0, 0, 0, err, true), 1);
+  const std::string out = grooveToJson(t.project(), 0, "again");
+  CHECK(out.find("\"studio\": \"Nylon Guitar\"") != std::string::npos && out.find("\"sound\": \"Rock Kick\"") != std::string::npos);
+  auto fresh = std::make_unique<Project>(makeDemoProject());
+  CHECK(applyContent(out, *fresh, ContentTarget{}, err));
+  CHECK(fresh->synths[1].studio == 10 && fresh->pads[0].sound == 1 && fresh->pads[0].decay > 1.99f);
+  // mistakes are named
+  CHECK(!checkContent(R"({ "kind": "instrument", "name": "x", "engine": "studio", "studio": "Kazoo" })", err) && err.find("Grand Piano") != std::string::npos);
+  CHECK(!checkContent(R"({ "kind": "drumkit", "name": "x", "kit": "808", "pads": { "kick": { "sound": "Dustbin" } } })", err) && err.find("Rock Kick") != std::string::npos);
+  CHECK(!checkContent(R"({ "kind": "drumkit", "name": "x", "kit": "808", "pads": { "kick": { "sound": "Rock Kick", "synth": { } } } })", err));
+  // changing instruments again and again while notes sound: nothing is left behind, nothing breaks
+  Session u(sr);
+  u.engine().play(0);
+  static const int order[] = {40, 1, 30, 50, 10, 1, 30, 40, 20, 12};
+  for (int id : order) {
+    u.setStudioInstrument(0, id); u.setStudioInstrument(1, id == 1 ? 30 : 1);
+    for (int k = 0; k < 6; ++k) { hear(u, 0.004); u.poll(); }
+  }
+  CHECK(waitForSounds(u));
+  const auto after = hear(u, 1.0);
+  bool finite = true;
+  for (float x : after) finite = finite && std::isfinite(x);
+  CHECK(finite);
+  u.engine().stop();
+  // the audio thread allocates nothing, also with four real instruments and real drums
+  Session w(sr);
+  static const int band[4] = {21, 13, 1, 30};
+  w.setActiveSynths(4);
+  for (int k = 0; k < 4; ++k) { w.setStudioInstrument(k, band[k]); for (int st = 0; st < 16; st += 4) w.putNote(0, k, st, st / 4, 6, st == 0); }
+  for (int k = 0; k < kNumPads; ++k) w.setPadSound(k, 10 + (k % 4), false);
+  CHECK(waitForSounds(w));
+  w.engine().play(0);
+  hear(w, 0.02);
+  std::vector<float> l(256), r(256);
+  g_allocs = 0; g_count = true;
+  for (int k = 0; k < 400; ++k) w.engine().render(l.data(), r.data(), 256);
+  g_count = false;
+  CHECK_EQ(long(g_allocs), 0L);
+}
+
+// A program without the recordings: something sensible sounds, nothing waits.
+static void testStudioWithoutPacks() {
+  const double sr = 48000.0;
+  setStudioFolder("/tmp/there/is/nothing/here");
+  studioForget();
+  Session s(sr);
+  for (int g = 0; g < kNumScenes; ++g) s.clearScene(g);
+  s.setStudioInstrument(0, 40);
+  s.setPadSound(0, 1, false);
+  CHECK(waitForSounds(s));
+  s.putNote(0, 0, 0, 0, 8, false);
+  s.engine().play(0);
+  CHECK(rmsOf(hear(s, 0.8), 0.1, 0.8, sr) > 0.01);  // a computed synth stands in
+  s.engine().stop(); hear(s, 2.0);
+  s.engine().triggerPad(0, 2);
+  CHECK(rmsOf(hear(s, 0.3), 0.0, 0.15, sr) > 0.02);  // and the kit's own kick
+  CHECK_EQ(int(s.project().synths[0].studio), 40);   // the project still knows what it wants
+  setStudioFolder(LD_STUDIO);
+  // damaged packs are refused, whatever is wrong with them
+  FILE* f = std::fopen(LD_STUDIO "/d-shaker.lds", "rb");
+  CHECK(f != nullptr);
+  if (!f) return;
+  std::vector<uint8_t> good(200000);
+  good.resize(std::fread(good.data(), 1, good.size(), f));
+  std::fclose(f);
+  std::string why;
+  CHECK(decodeStudio(good, &why) != nullptr);
+  CHECK(decodeStudio({}, &why) == nullptr && !why.empty());
+  uint32_t seed = 12345u;
+  for (int k = 0; k < 300; ++k) {
+    std::vector<uint8_t> bad = good;
+    if (k % 3 == 0) bad.resize(good.size() * size_t(k) / 300);
+    else for (int j = 0; j < 4; ++j) { seed = seed * 1664525u + 1013904223u; bad[(seed >> 8) % (k % 3 == 1 ? 180u : uint32_t(bad.size()))] = uint8_t(seed >> 3); }
+    const auto r = decodeStudio(bad, &why);       // must not crash; what still decodes must be safe to play
+    if (r) {
+      auto pad = makeStudioPad(*r, sr);
+      CHECK(pad != nullptr);
+    }
+  }
+}
+
+// A key that is held while recording: the note gets the length it was held for.
+static void testRecordedNoteLength() {
+  const double sr = 48000.0;
+  Session s(sr);
+  for (int g = 0; g < kNumScenes; ++g) s.clearScene(g);
+  s.beginEdit(); s.setParam(P_BPM, 0, 120.0f);        // a sixteenth is 6000 samples
+  s.setSceneBars(0, 2);
+  const size_t undo = s.undoDepth();
+  s.engine().setRecording(true); s.engine().play(0);
+  const auto run = [&](int samples) { std::vector<float> l((size_t(samples))), r(l.size()); for (int at = 0; at < samples; at += 240) s.engine().render(l.data() + at, r.data() + at, std::min(240, samples - at)); s.poll(); };
+  run(6000 * 2 + 300);
+  s.engine().noteOn(0, 3, 1);                      // just after step 2
+  run(6000 * 6);
+  s.engine().noteOff(0, 3);                        // held for six sixteenths
+  run(6000 * 2);
+  s.engine().noteOn(0, 5, 1);                      // on step 10, only touched
+  run(1200);
+  s.engine().noteOff(0, 5);
+  run(6000 * 16);
+  const SynthPattern& pat = s.project().scenes[0].synth[0];
+  CHECK_EQ(pat.count, 2);
+  for (int i = 0; i < pat.count; ++i) {
+    if (pat.notes[i].degree == 3) { CHECK_EQ(int(pat.notes[i].step), 2); CHECK_EQ(int(pat.notes[i].len), 6); }
+    else { CHECK_EQ(int(pat.notes[i].step), 10); CHECK_EQ(int(pat.notes[i].len), 1); }
+  }
+  CHECK_EQ(s.undoDepth(), undo + 2);               // one step back per note, not two
+  // held over the end of the groove: the note reaches the end, no further. And STOP ends a note that is still held.
+  s.engine().stop(); run(4800);
+  s.clearScene(0);
+  s.engine().play(0);
+  run(6000 * 30);
+  s.engine().noteOn(1, 0, 2);
+  run(6000 * 5);
+  s.engine().noteOff(1, 0);
+  run(6000);
+  CHECK_EQ(s.project().scenes[0].synth[1].count, 1);
+  CHECK_EQ(int(s.project().scenes[0].synth[1].notes[0].len), 2);
+  s.engine().noteOn(1, 4, 1);
+  run(6000 * 4);
+  s.engine().stop();
+  run(4800);
+  CHECK_EQ(s.project().scenes[0].synth[1].count, 2);
+  CHECK_EQ(int(s.project().scenes[0].synth[1].notes[1].len), 4);
 }
 
 static void testPedalCollection() {
@@ -2410,7 +2795,7 @@ static void testPedalCollection() {
   }
 }
 
-int main() {
+int main(int argc, char** argv) {                // an argument: only the tests with this in their name
   const struct { const char* name; void (*fn)(); } tests[] = {
     {"scales and chords stay in key", testMusic},
     {"lock-free queue keeps order across threads", testQueue},
@@ -2461,9 +2846,15 @@ int main() {
     {"a recorded bass line becomes notes", testRecordingToNotes},
     {"a synth track played by an instrument outside: MIDI out, sound in", testOutsideInstruments},
     {"a pedal board for sound from outside; amp, cab and tone control", testPedalChain},
+    {"real instruments: every recording, every control", testStudioInstruments},
+    {"real drums: takes in turn, hard and soft, ringing", testStudioDrums},
+    {"real sounds in a session: loading, undo, files, listening, export", testStudioInSession},
+    {"without the recordings, and with damaged ones", testStudioWithoutPacks},
+    {"a recorded note is as long as it was held", testRecordedNoteLength},
   };
   int failedTests = 0;
   for (const auto& t : tests) {
+    if (argc > 1 && !std::strstr(t.name, argv[1])) continue;
     const int before = g_fail;
     t.fn();
     const bool ok = g_fail == before;

@@ -13,6 +13,10 @@ namespace ld {
 struct Sample {
   std::vector<float> l, r;     // r is empty for mono
   double rate = 48000.0;
+  // Several recordings of the same drum, one after the other in l and r: they take turns, and an accent plays one of
+  // the hard ones (layer 1). Empty: the whole sample is one sound.
+  struct Take { uint32_t from = 0, to = 0; uint8_t layer = 0; };
+  std::vector<Take> takes;
   size_t frames() const { return l.size(); }
 };
 
@@ -45,6 +49,7 @@ class Sampler {
   double sr_ = 48000.0;
   float chokeMul_ = 0.9f;
   uint64_t clock_ = 0;
+  uint32_t turn_[kNumPads] = {};
 };
 
 class Synth {
@@ -56,6 +61,7 @@ class Synth {
   void noteOff(int tag);
   void allNotesOff();
   void process(float* out, int n, const SynthParams& p);   // adds into out (mono)
+  bool active() const { for (const auto& v : v_) if (v.stage != Off) return true; return false; }
  private:
   enum Stage : uint8_t { Off, Attack, Decay, Release };
   struct Voice {

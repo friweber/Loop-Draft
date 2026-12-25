@@ -12,6 +12,7 @@ void Sampler::init(double sr) {
   chokeMul_ = float(std::exp(std::log(1e-3) / (0.008 * sr)));   // choked voices fade out in 8 ms
   for (auto& v : v_) v = Voice{};
   clock_ = 0;
+  for (auto& t : turn_) t = 0;
 }
 
 void Sampler::trigger(int pad, const PadParams& p, const Sample* s, int vel) {
@@ -24,11 +25,24 @@ void Sampler::trigger(int pad, const PadParams& p, const Sample* s, int vel) {
   if (!t) { t = &v_[0]; for (auto& v : v_) if (v.age < t->age) t = &v; }   // steal the oldest
   const float g = p.vol * velGain(vel);
   const float a = (p.pan < -1 ? -1 : (p.pan > 1 ? 1 : p.pan)) * 0.25f * float(kPi) + 0.25f * float(kPi);
-  const double lastF = double(s->frames() - 1);
+  double first = 0.0, lastF = double(s->frames() - 1);
+  bool natural = false;
+  if (!s->takes.empty()) {                         // a real drum: the recordings of it take turns
+    const int layer = vel >= 2 ? 1 : 0;
+    int n = 0;
+    for (const auto& k : s->takes) if (k.layer == layer) ++n;
+    const bool any = n == 0;                       // only one layer was recorded
+    if (any) n = int(s->takes.size());
+    int want = int(turn_[pad & (kNumPads - 1)]++ % uint32_t(n));
+    for (const auto& k : s->takes)
+      if ((any || k.layer == layer) && want-- == 0) { first = double(k.from); lastF = double(k.to - k.from) - 1.0; break; }
+    if (lastF < 1.0) return;
+    natural = p.decay >= 1.99f;                    // DECAY at its end: as long as it really rang
+  }
   float s0 = p.sliceStart < 0.0f ? 0.0f : (p.sliceStart > 0.99f ? 0.99f : p.sliceStart);
   float s1 = p.sliceEnd <= s0 + 0.01f ? (s0 + 0.01f > 1.0f ? 1.0f : s0 + 0.01f) : (p.sliceEnd > 1.0f ? 1.0f : p.sliceEnd);
-  const double startPos = double(s0) * lastF;
-  const double endPos = double(s1) * lastF;
+  const double startPos = first + double(s0) * lastF;
+  const double endPos = first + double(s1) * lastF;
   const double speed = std::pow(2.0, double(p.pitch) / 12.0) * s->rate / sr_;
   t->s = s;
   t->reverse = p.reverse;
@@ -37,7 +51,7 @@ void Sampler::trigger(int pad, const PadParams& p, const Sample* s, int vel) {
   t->gl = g * 1.41421356f * std::cos(a); t->gr = g * 1.41421356f * std::sin(a);
   t->env = 1.0f;
   const double dec = p.decay < 0.01f ? 0.01 : double(p.decay);
-  t->envMul = float(std::exp(std::log(1e-3) / (dec * sr_)));
+  t->envMul = natural ? 1.0f : float(std::exp(std::log(1e-3) / (dec * sr_)));
   t->pad = pad; t->choke = p.choke; t->age = ++clock_; t->active = true;
 }
 

@@ -27,14 +27,23 @@ RenderResult renderOffline(const Project& project, const RenderOptions& opt) {
     for (int t = 0; t < kNumTracks; ++t) p.fx[t].mute = (t != opt.soloTrack);
 
   Engine e(opt.sampleRate);
-  std::unique_ptr<Sample> brk;
+  std::shared_ptr<const Sample> brk;
   if (p.drumEngine == DrumEngine::JungleSlicer) brk = makeJungleBreakSample(opt.sampleRate);   // same kit as the app plays
   for (int i = 0; i < kNumPads; ++i) {
+    std::shared_ptr<const Sample> hit;
+    if (!brk && !opt.samples[i] && p.pads[i].sound) hit = studioPadLoad(p.pads[i].sound, opt.sampleRate);   // waits until it is loaded
     if (opt.samples[i]) e.setPadSample(i, std::make_unique<Sample>(*opt.samples[i]));
+    else if (hit) e.setPadSample(i, hit);
     else if (!brk && p.customDrums[i].enabled) e.setPadSample(i, makeCustomDrumSample(p.customDrums[i], opt.sampleRate));
-    else if (brk) e.setPadSample(i, std::make_unique<Sample>(*brk));
+    else if (brk) e.setPadSample(i, brk);
     else if (p.drumEngine != DrumEngine::Classic808) e.setPadSample(i, makeDrumKitSample(p.drumEngine, i, opt.sampleRate));
   }
+  for (int i = 0; i < kNumSynths; ++i)
+    if (p.synths[i].mode == SynthMode::Studio) {
+      auto s = studioLoad(p.synths[i].studio);
+      const bool there = s != nullptr;
+      e.setStudio(i, std::move(s), there ? Engine::StudioState::Ready : Engine::StudioState::Missing);
+    }
   e.setProject(p);
   e.setSongMode(opt.songMode);
   e.play(opt.scene);

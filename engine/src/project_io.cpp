@@ -118,6 +118,7 @@ ld::Project upgrade(const v5raw::Project& o) {
   p.bpm = o.bpm; p.swing = o.swing; p.root = o.root; p.scale = o.scale; p.octave = o.octave; p.activeSynths = o.activeSynths;
   p.drumEngine = o.drumEngine; p.junglePitch = o.junglePitch; p.jungleTight = o.jungleTight; p.jungleCrunch = o.jungleCrunch;
   std::memcpy(static_cast<void*>(p.pads), o.pads, sizeof(p.pads));
+  for (auto& d : p.pads) d.sound = 0;              // these bytes were padding then
   for (int i = 0; i < 4; ++i) std::memcpy(static_cast<void*>(&p.synths[i]), &o.synths[i], sizeof(v5raw::SynthParams));   // newer fields keep their defaults
   for (int t = 0; t < 5; ++t) {
     ld::TrackFx& d = p.fx[t];
@@ -208,7 +209,7 @@ template <class V> void fields(V& v, Project& p) {
     std::snprintf(pre, sizeof(pre), "pad%d", i);
     PadParams& d = p.pads[i];
     LD_F(pre, d, vol); LD_F(pre, d, pan); LD_F(pre, d, pitch); LD_F(pre, d, decay); LD_F(pre, d, choke); LD_F(pre, d, gmNote);
-    LD_F(pre, d, sliceStart); LD_F(pre, d, sliceEnd); LD_F(pre, d, reverse);
+    LD_F(pre, d, sliceStart); LD_F(pre, d, sliceEnd); LD_F(pre, d, reverse); LD_F(pre, d, sound);
   }
   v.f("kitHardness", p.kitHardness);
   for (int i = 0; i < kNumPads; ++i) {
@@ -226,7 +227,7 @@ template <class V> void fields(V& v, Project& p) {
       std::snprintf(pre, sizeof(pre), "altpad%d", i);
       PadParams& d = p.altPads[i];
       LD_F(pre, d, vol); LD_F(pre, d, pan); LD_F(pre, d, pitch); LD_F(pre, d, decay); LD_F(pre, d, choke); LD_F(pre, d, gmNote);
-      LD_F(pre, d, sliceStart); LD_F(pre, d, sliceEnd); LD_F(pre, d, reverse);
+      LD_F(pre, d, sliceStart); LD_F(pre, d, sliceEnd); LD_F(pre, d, reverse); LD_F(pre, d, sound);
     }
     for (int i = 0; i < kNumScenes; ++i) {
       std::snprintf(k, sizeof(k), "alt.sc%d.drums", i);
@@ -245,6 +246,7 @@ template <class V> void fields(V& v, Project& p) {
     LD_F(pre, s, lfoTarget); LD_F(pre, s, octaveShift); LD_F(pre, s, chord); LD_F(pre, s, mode); LD_F(pre, s, fmRatio); LD_F(pre, s, fmIndex);
     LD_F(pre, s, fmModDecay); LD_F(pre, s, fmFeedback); LD_F(pre, s, instrument); LD_F(pre, s, feelWarmth); LD_F(pre, s, feelMotion);
     LD_F(pre, s, fold); LD_F(pre, s, slideTime); LD_F(pre, s, pluckBright); LD_F(pre, s, vecX); LD_F(pre, s, vecY);
+    LD_F(pre, s, studio);
   }
   for (int t = 0; t < kNumTracks; ++t) {
     std::snprintf(pre, sizeof(pre), "fx%d", t);

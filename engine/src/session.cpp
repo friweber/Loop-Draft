@@ -1,6 +1,7 @@
 #include "loopdraft/session.h"
 #include "files.h"
 #include "loopdraft/content.h"
+#include "loopdraft/studio.h"
 
 #include <memory>
 #include <algorithm>
@@ -52,6 +53,7 @@ void sanitize(Project& p) {
     d.choke = uint8_t(clampT<int>(d.choke, 0, 4)); d.gmNote = uint8_t(clampT<int>(d.gmNote, 0, 127));
     d.sliceStart = clampT(fin(d.sliceStart, 0.0f), 0.0f, 0.99f);
     d.sliceEnd = clampT(fin(d.sliceEnd, 1.0f), d.sliceStart + 0.01f > 1.0f ? 1.0f : d.sliceStart + 0.01f, 1.0f);
+    if (d.sound && !studioInfo(d.sound, true)) d.sound = 0;
   };
   for (auto& d : p.pads) fixPad(d);
   for (auto& d : p.altPads) fixPad(d);
@@ -78,6 +80,7 @@ void sanitize(Project& p) {
     if (uint8_t(s.instrument) > uint8_t(InstrumentPreset::PluckLead)) s.instrument = InstrumentPreset::Custom;
     s.feelWarmth = clampT(fin(s.feelWarmth, 0.5f), 0.0f, 1.0f);
     s.feelMotion = clampT(fin(s.feelMotion, 0.3f), 0.0f, 1.0f);
+    if (!studioInfo(s.studio, false)) s.studio = 1;
   }
   for (auto& f : p.fx) {
     f.level = clampT(fin(f.level, 0.8f), 0.0f, 1.0f); f.drive = clampT(fin(f.drive, 0), 0.0f, 1.0f);
@@ -123,53 +126,97 @@ void sanitize(Project& p) {
   }
 }
 
+namespace {
+// What a pad's drum synth is set to, as one number.
+uint32_t drumSynthKey(const DrumSynthParams& d) {
+  const float v[11] = {d.baseFreq, d.pitchDrop, d.pitchDecay, d.toneMix, d.noiseMix, d.noiseFreq, d.fmAmt, d.fmRatio, d.drive, d.click, d.length};
+  uint32_t h = 2166136261u;
+  const unsigned char* b = reinterpret_cast<const unsigned char*>(v);
+  for (size_t i = 0; i < sizeof(v); ++i) { h ^= b[i]; h *= 16777619u; }
+  return h;
+}
+// Where a pad gets its sound from, and from which one there.
+constexpr uint64_t kPadKit = 1ull << 40, kPadBreak = 2ull << 40, kPadSynth = 3ull << 40, kPadHit = 4ull << 40, kPadSource = 0xFFull << 40;
+}  // namespace
+
+void putPadSound(Project& p, int pad, int hit) {
+  PadParams& d = p.pads[pad];
+  if (hit != 0 && !studioInfo(hit, true)) return;
+  if (hit != 0) {
+    p.customDrums[pad].enabled = false;
+    if (d.sound == 0) d.decay = 2.0f;              // as long as it really rings; a decay set for another real hit stays
+  } else if (d.sound != 0) {
+    d.decay = std::make_unique<Project>(makeDemoProject())->pads[pad].decay;
+  }
+  d.sound = uint16_t(hit);
+}
+
+uint64_t Session::padKey(const Project& p, int pad) const {
+  if (p.drumEngine == DrumEngine::JungleSlicer) return kPadBreak | (findBreak(p.breakId) ? p.breakId : 0u);
+  if (p.pads[pad].sound && !studioPadFailed(p.pads[pad].sound, engine_.sampleRate())) return kPadHit | p.pads[pad].sound;
+  if (p.customDrums[pad].enabled) return kPadSynth | drumSynthKey(p.customDrums[pad]);
+  return kPadKit | uint64_t(p.drumEngine);
+}
+
 Session::Session(double sampleRate) : engine_(sampleRate), proj_(makeDemoProject()) {
+  for (auto& k : appliedPad_) k = kPadKit | uint64_t(DrumEngine::Classic808);   // what a new engine plays
   engine_.setProject(proj_);
 }
 
 void Session::commit() {
   previewing_ = false;                             // the engine gets the real project again
+  heard_.reset();
   sanitize(proj_);
-  syncKit();
+  syncSounds(proj_);
   engine_.setProject(proj_);
   dirty_ = true;
 }
 
-// What a pad's drum synth is set to, as one number. 0 means the pad plays the kit's own sound.
-static uint32_t drumSynthKey(const Project& p, int pad) {
-  const DrumSynthParams& d = p.customDrums[pad];
-  if (!d.enabled || p.drumEngine == DrumEngine::JungleSlicer) return 0;
-  const float v[11] = {d.baseFreq, d.pitchDrop, d.pitchDecay, d.toneMix, d.noiseMix, d.noiseFreq, d.fmAmt, d.fmRatio, d.drive, d.click, d.length};
-  uint32_t h = 2166136261u;
-  const unsigned char* b = reinterpret_cast<const unsigned char*>(v);
-  for (size_t i = 0; i < sizeof(v); ++i) { h ^= b[i]; h *= 16777619u; }
-  return h ? h : 1u;
-}
-
-// The drum sounds follow the project, so undo, redo, reset and loading all bring the right ones back.
-void Session::syncKit() {
-  const DrumEngine de = proj_.drumEngine;
-  const uint32_t bid = de == DrumEngine::JungleSlicer && findBreak(proj_.breakId) ? proj_.breakId : 0;
-  const bool kitChanged = appliedEngine_ != int(de) || appliedBreak_ != bid;
+// The sounds follow the project, so undo, redo, reset, loading and listening to something all bring the right ones.
+// What has to be loaded first is asked for here and handed over by a later poll(); until then the old sound stays.
+void Session::syncSounds(const Project& p) {
   const double sr = engine_.sampleRate();
+  waiting_ = false;
   std::shared_ptr<const Sample> brk;
-  if (kitChanged && de == DrumEngine::JungleSlicer) {
-    brk = findBreak(bid);
-    if (!brk) brk = makeJungleBreakSample(sr);
-  }
   for (int i = 0; i < kNumPads; ++i) {
-    const uint32_t key = drumSynthKey(proj_, i);
-    if (!kitChanged && key == appliedPad_[i]) continue;
-    if (key != 0) engine_.setPadSample(i, makeCustomDrumSample(proj_.customDrums[i], sr));
-    else if (de == DrumEngine::JungleSlicer) {
-      if (!brk) { brk = findBreak(bid); if (!brk) brk = makeJungleBreakSample(sr); }
-      engine_.setPadSample(i, std::make_unique<Sample>(*brk));
+    uint64_t key = padKey(p, i);
+    if (key == appliedPad_[i]) continue;
+    std::shared_ptr<const Sample> s;
+    const uint64_t from = key & kPadSource;
+    if (from == kPadHit) {
+      s = studioPadPeek(p.pads[i].sound, sr);
+      if (!s) {
+        studioPadRequest(p.pads[i].sound, sr);
+        if (!studioPadFailed(p.pads[i].sound, sr)) { waiting_ = true; continue; }
+        key = padKey(p, i);                        // no such recording here: what the pad would play without it
+        if (key == appliedPad_[i]) continue;
+      }
     }
-    else engine_.setPadSample(i, de == DrumEngine::Classic808 ? nullptr : makeDrumKitSample(de, i, sr));
+    if (!s) switch (key & kPadSource) {
+      case kPadBreak:
+        if (!brk) brk = findBreak(p.breakId);
+        if (!brk) brk = makeJungleBreakSample(sr);
+        s = brk;                                   // all eight pads share it
+        break;
+      case kPadSynth: s = makeCustomDrumSample(p.customDrums[i], sr); break;
+      default: if (p.drumEngine != DrumEngine::Classic808) s = makeDrumKitSample(p.drumEngine, i, sr); break;   // the 808 is built into the engine
+    }
+    engine_.setPadSample(i, std::move(s));
     appliedPad_[i] = key;
   }
-  appliedEngine_ = int(de);
-  appliedBreak_ = bid;
+  for (int i = 0; i < kNumSynths; ++i) {
+    const int want = p.synths[i].mode == SynthMode::Studio ? int(p.synths[i].studio) : 0;
+    if (want == appliedStudio_[i]) continue;
+    std::shared_ptr<const StudioSound> s = want ? studioPeek(want) : nullptr;
+    auto state = Engine::StudioState::Waiting;
+    if (want && !s) {
+      studioRequest(want);
+      if (!studioFailed(want)) { waiting_ = true; continue; }
+      state = Engine::StudioState::Missing;
+    }
+    engine_.setStudio(i, std::move(s), state);
+    appliedStudio_[i] = want;
+  }
 }
 
 void Session::beginBatch() { if (batch_ == 0) beginEdit(); ++batch_; }
@@ -198,7 +245,7 @@ bool Session::redo() {
 
 // One place that maps a parameter id to its field. Used for reading and writing.
 static float* field(Project& p, int id, int index, bool& isInt, int& kind) {
-  // kind: 0 float, 1 int32, 2 uint8/enum, 3 int8, 4 bool
+  // kind: 0 float, 1 int32, 2 uint8/enum, 3 int8, 4 bool, 5 uint16
   static float scratch;
   isInt = false; kind = 0;
   const auto pad = [&]() -> PadParams& { return p.pads[clampT(index, 0, kNumPads - 1)]; };
@@ -238,6 +285,8 @@ static float* field(Project& p, int id, int index, bool& isInt, int& kind) {
     case P_PAD_SLICE_START: return &pad().sliceStart;
     case P_PAD_SLICE_END: return &pad().sliceEnd;
     case P_PAD_REVERSE: kind = 4; return reinterpret_cast<float*>(&pad().reverse);
+    case P_PAD_SOUND: kind = 5; return reinterpret_cast<float*>(&pad().sound);
+    case P_SYN_STUDIO: kind = 5; return reinterpret_cast<float*>(&syn().studio);
     case P_SYN_WAVE1: kind = 2; return reinterpret_cast<float*>(&syn().wave1);
     case P_SYN_WAVE2: kind = 2; return reinterpret_cast<float*>(&syn().wave2);
     case P_SYN_DETUNE: return &syn().detune;
@@ -290,6 +339,7 @@ float Session::defaultParam(int id, int index) {
     case 2: return float(*static_cast<const uint8_t*>(f));
     case 3: return float(*static_cast<const int8_t*>(f));
     case 4: return *static_cast<const bool*>(f) ? 1.0f : 0.0f;
+    case 5: return float(*static_cast<const uint16_t*>(f));
     default: return *static_cast<const float*>(f);
   }
 }
@@ -303,6 +353,7 @@ float Session::getParam(int id, int index) const {
     case 2: return float(*static_cast<const uint8_t*>(f));
     case 3: return float(*static_cast<const int8_t*>(f));
     case 4: return *static_cast<const bool*>(f) ? 1.0f : 0.0f;
+    case 5: return float(*static_cast<const uint16_t*>(f));
     default: return *static_cast<const float*>(f);
   }
 }
@@ -315,7 +366,9 @@ void Session::setParam(int id, int index, float value) {
     commit();
     return;
   }
-  if (id >= P_DSYN_FREQ && id <= P_DSYN_LEN && index >= 0 && index < kNumPads) proj_.customDrums[index].enabled = true;
+  if (id == P_SYN_STUDIO && index >= 0 && index < kNumSynths) proj_.synths[index].mode = SynthMode::Studio;
+  if (id == P_PAD_SOUND) { if (index >= 0 && index < kNumPads) { putPadSound(proj_, index, int(value + 0.5f)); commit(); } return; }
+  if (id >= P_DSYN_FREQ && id <= P_DSYN_LEN && index >= 0 && index < kNumPads) { proj_.customDrums[index].enabled = true; proj_.pads[index].sound = 0; }
   if (id == P_JUNGLE_PITCH || id == P_JUNGLE_TIGHT || id == P_JUNGLE_CRUNCH) {
     applyJungleTuning(id == P_JUNGLE_PITCH ? value : proj_.junglePitch, id == P_JUNGLE_TIGHT ? value : proj_.jungleTight,
                       id == P_JUNGLE_CRUNCH ? value : proj_.jungleCrunch, false);
@@ -329,6 +382,7 @@ void Session::setParam(int id, int index, float value) {
     case 2: *static_cast<uint8_t*>(f) = uint8_t(clampT(iv, 0, 255)); break;
     case 3: *static_cast<int8_t*>(f) = int8_t(clampT(iv, -128, 127)); break;
     case 4: *static_cast<bool*>(f) = value > 0.5f; break;
+    case 5: *static_cast<uint16_t*>(f) = uint16_t(clampT(iv, 0, 65535)); break;
     default: *static_cast<float*>(f) = value;
   }
   commit();
@@ -603,7 +657,7 @@ bool Session::importContentSounds(const std::string& json, std::string& error, b
 }
 // part: -1 the whole groove, 0 its drums, 1 .. its synths. The project itself stays as it is; only what sounds changes.
 void Session::preview(const Scene* sc, int part, const Project* soundOf, int soundPart) {
-  if (!sc) { if (previewing_) { previewing_ = false; engine_.setProject(proj_); } return; }
+  if (!sc) { if (previewing_) { previewing_ = false; heard_.reset(); syncSounds(proj_); engine_.setProject(proj_); } return; }
   auto tmp = std::make_unique<Project>(proj_);
   if (soundOf && part >= 0 && part <= kNumSynths) takePartSound(*soundOf, soundPart, part, *tmp);   // heard with its own sound
   for (auto& dst : tmp->scenes) {
@@ -616,7 +670,9 @@ void Session::preview(const Scene* sc, int part, const Project* soundOf, int sou
     }
   }
   sanitize(*tmp);
+  syncSounds(*tmp);                                // also the kit and the instruments it is heard with
   engine_.setProject(*tmp);
+  heard_ = std::move(tmp);
   previewing_ = true;
 }
 
@@ -815,7 +871,7 @@ void sliceAcrossPads(Project& p) {
 void Session::loadJungleKit() { setDrumEngine(int(DrumEngine::JungleSlicer)); }
 void Session::loadStandardKit() { setDrumEngine(int(DrumEngine::Classic808)); }
 
-// Only project fields change here. commit() -> syncKit() then loads the matching sounds, and does the
+// Only project fields change here. commit() -> syncSounds() then loads the matching sounds, and does the
 // same after undo, redo and loading a file.
 void switchDrumMode(Project& p, bool toJungle) {
   const bool isJungle = p.drumEngine == DrumEngine::JungleSlicer;
@@ -857,6 +913,29 @@ void setDrumEngine(Project& p, int engine) {
 }
 void Session::switchDrumMode(bool toJungle) { ld::switchDrumMode(proj_, toJungle); }
 void Session::setDrumEngine(int engine) { beginEdit(); ld::setDrumEngine(proj_, engine); commit(); }
+void chooseKit(Project& p, int engine) {
+  setDrumEngine(p, engine);
+  if (p.drumEngine == DrumEngine::JungleSlicer) return;
+  bool own = false;
+  for (int i = 0; i < kNumPads; ++i) own = own || p.customDrums[i].enabled || p.pads[i].sound != 0;
+  if (!own) return;
+  const auto def = std::make_unique<Project>(makeDemoProject());
+  for (int i = 0; i < kNumPads; ++i) { p.pads[i] = def->pads[i]; p.customDrums[i] = DrumSynthParams{}; }
+}
+void Session::chooseKit(int engine) { beginEdit(); ld::chooseKit(proj_, engine); commit(); }
+void Session::setPadSound(int pad, int hit, bool audition) {
+  if (pad < 0 || pad >= kNumPads || (hit != 0 && !studioInfo(hit, true))) return;
+  beginEdit();
+  putPadSound(proj_, pad, hit);
+  commit();
+  if (audition) { auditionPad_ = pad; if (!waiting_) { engine_.triggerPad(pad, 2); auditionPad_ = -1; } }
+}
+void Session::setStudioInstrument(int synth, int id) {
+  if (synth < 0 || synth >= kNumSynths || !studioInfo(id, false)) return;
+  beginEdit();
+  ld::setStudioInstrument(proj_.synths[synth], id);
+  commit();
+}
 void Session::applyJungleTuning(float pitch, float tight, float crunch, bool undoStep) {
   if (undoStep) beginEdit();
   proj_.junglePitch = clampT(fin(pitch, 0.0f), -12.0f, 12.0f);
@@ -960,11 +1039,12 @@ void Session::setKitHardness(float hardness) {
   commit();
 }
 
-// These only change the project. commit() -> syncKit() builds the sound, also after undo, redo and loading.
+// These only change the project. commit() -> syncSounds() builds the sound, also after undo, redo and loading.
 void Session::synthesizeCustomPad(int pad, bool audition) {
   if (pad < 0 || pad >= kNumPads) return;
   beginEdit();
   proj_.customDrums[pad].enabled = true;
+  proj_.pads[pad].sound = 0;
   commit();
   if (audition) engine_.triggerPad(pad, 2);
 }
@@ -972,6 +1052,7 @@ void Session::clearCustomPad(int pad) {
   if (pad < 0 || pad >= kNumPads) return;
   beginEdit();
   proj_.customDrums[pad].enabled = false;
+  putPadSound(proj_, pad, 0);
   commit();
 }
 void Session::applyDrumSynthTemplate(int pad, int tmpl) {
@@ -986,6 +1067,7 @@ void Session::applyDrumSynthTemplate(int pad, int tmpl) {
     case 4: d = DrumSynthParams{95.0f, 580.0f, 0.030f, 0.95f, 0.0f, 4000.0f, 1.2f, 2.0f, 0.25f, 0.20f, 0.32f, true}; break;     // electro zap
     default: d = DrumSynthParams{260.0f, 40.0f, 0.020f, 0.85f, 0.20f, 6000.0f, 6.8f, 2.71f, 0.55f, 0.30f, 0.50f, true}; break;  // industrial clang
   }
+  proj_.pads[pad].sound = 0;
   commit();
   engine_.triggerPad(pad, 2);
 }
@@ -1013,33 +1095,30 @@ void Session::loadStartPreset() { beginEdit(); proj_ = makeStartProject(); commi
 
 int Session::padWaveform(int pad, float* out, int n) {
   if (pad < 0 || pad >= kNumPads || !out || n <= 0) return 0;
-  const DrumEngine de = proj_.drumEngine;
-  const std::shared_ptr<const Sample> brk = activeBreak();
-  const uint32_t bid = brk ? proj_.breakId : 0;
-  const uint32_t key = drumSynthKey(proj_, pad);
-  if (waveEngine_ != int(de) || waveBreak_ != bid) {
-    const double sr = engine_.sampleRate();
-    if (de == DrumEngine::JungleSlicer) {
-      const std::shared_ptr<const Sample> one = brk ? brk : std::shared_ptr<const Sample>(makeJungleBreakSample(sr));
-      for (auto& w : wave_) w = one;
-    } else {
-      for (int i = 0; i < kNumPads; ++i) wave_[i] = makeDrumKitSample(de, i, sr);
+  const double sr = engine_.sampleRate();
+  const uint64_t key = padKey(proj_, pad);
+  if (!wave_[pad] || wavePad_[pad] != key) {
+    std::shared_ptr<const Sample> s;
+    switch (key & kPadSource) {
+      case kPadBreak:
+        for (int i = 0; i < kNumPads && !s; ++i) if (wave_[i] && wavePad_[i] == key) s = wave_[i];   // all pads show the same break
+        if (!s) s = findBreak(proj_.breakId);
+        if (!s) s = makeJungleBreakSample(sr);
+        break;
+      case kPadHit: s = studioPadPeek(proj_.pads[pad].sound, sr); break;      // not there yet: an empty picture until it is
+      case kPadSynth: s = makeCustomDrumSample(proj_.customDrums[pad], sr); break;
+      default: s = makeDrumKitSample(proj_.drumEngine, pad, sr); break;
     }
-    for (auto& k : wavePad_) k = 0;
-    waveEngine_ = int(de);
-    waveBreak_ = bid;
-  }
-  if (wavePad_[pad] != key) {
-    if (key != 0) wave_[pad] = makeCustomDrumSample(proj_.customDrums[pad], engine_.sampleRate());
-    else if (de != DrumEngine::JungleSlicer) wave_[pad] = makeDrumKitSample(de, pad, engine_.sampleRate());
+    wave_[pad] = std::move(s);
     wavePad_[pad] = key;
   }
+  if (!wave_[pad]) { for (int b = 0; b < n; ++b) out[b] = 0.0f; return n; }
   const Sample& s = *wave_[pad];
-  const size_t frames = s.frames();
+  const size_t first = s.takes.empty() ? 0 : s.takes.back().from, frames = s.takes.empty() ? s.frames() : s.takes.back().to - s.takes.back().from;
   for (int b = 0; b < n; ++b) {
     const size_t a = frames * size_t(b) / size_t(n), e = std::max(a + 1, frames * size_t(b + 1) / size_t(n));
     float pk = 0;
-    for (size_t i = a; i < e && i < frames; ++i) pk = std::max(pk, std::fabs(s.l[i]));
+    for (size_t i = a; i < e && i < frames; ++i) pk = std::max(pk, std::fabs(s.l[first + i]));
     out[b] = pk > 1.0f ? 1.0f : pk;
   }
   return n;
@@ -1047,8 +1126,10 @@ int Session::padWaveform(int pad, float* out, int n) {
 
 bool Session::poll() {
   engine_.collectGarbage();
+  if (waiting_) syncSounds(heard_ ? *heard_ : proj_);           // a sound that was being loaded may be there now
+  if (!waiting_ && auditionPad_ >= 0) { engine_.triggerPad(auditionPad_, 2); auditionPad_ = -1; }
   RecordedHit h;
-  bool changed = false;
+  bool changed = false, longer = false;
   while (engine_.pollRecorded(h)) {
     if (!sceneOk(h.scene) || h.step < 0 || h.step >= kMaxSteps) continue;
     Scene& sc = proj_.scenes[h.scene];
@@ -1058,6 +1139,12 @@ bool Session::poll() {
       sc.drums.steps[h.row][h.step] = uint8_t(h.vel == 2 ? 2 : 1); changed = true;
     } else if (h.track - 1 < kNumSynths) {
       SynthPattern& pat = sc.synth[h.track - 1];
+      if (h.len > 0) {                             // the note was let go: now its length is known (part of the same undo step)
+        const int room = sceneSteps(sc) - h.step;
+        for (int i = 0; i < pat.count; ++i)
+          if (pat.notes[i].step == h.step && pat.notes[i].degree == h.row) { pat.notes[i].len = uint8_t(clampT(h.len, 1, clampT(room, 1, 255))); longer = true; }
+        continue;
+      }
       bool exists = false;
       for (int i = 0; i < pat.count; ++i) if (pat.notes[i].step == h.step && pat.notes[i].degree == h.row) exists = true;
       if (exists) continue;
@@ -1065,8 +1152,8 @@ bool Session::poll() {
       changed = addNote(pat, h.step, h.row, 1, h.vel) || changed;
     }
   }
-  if (changed) commit();
-  return changed;
+  if (changed || longer) commit();
+  return changed || longer;
 }
 
 // A user break is audio, not settings, so it lives in its own file next to the project.
@@ -1105,8 +1192,6 @@ bool Session::openProject(const char* path) {
   beginEdit();
   proj_ = p;
   if (brk) useBreak(std::move(brk));               // gets a fresh id, so it cannot be mixed up with a break of this session
-  appliedEngine_ = -1;
-  waveEngine_ = -1;
   commit();
   return true;
 }
@@ -1137,9 +1222,10 @@ bool Session::load(const char* path) {
       proj_.breakId = 0;                           // the audio is gone: fall back to the built-in break
     }
   }
-  appliedEngine_ = -1;                             // the same id may now mean different audio
-  waveEngine_ = -1;
-  syncKit();
+  for (auto& k : appliedPad_) k = 0;               // the same id may now mean different audio
+  for (auto& w : wave_) w.reset();
+  previewing_ = false; heard_.reset();
+  syncSounds(proj_);
   engine_.setProject(proj_);
   dirty_ = converted;                            // a converted project gets written back in the current format
   return true;

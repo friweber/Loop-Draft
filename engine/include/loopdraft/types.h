@@ -32,8 +32,11 @@ enum class LfoTarget : uint8_t { Off, Cutoff, Pitch, Amp };
 //   Organ        drawbar harmonics (vecX = dark .. bright, vecY = hollow, fmIndex = percussion, fmModDecay = its length)
 //   Phase        phase distortion (osc1 = shape, fmIndex = how far it is bent, fmModDecay = how fast that fades,
 //                fmFeedback = how much of it stays, fmRatio = the resonant shape's sweep)
-enum class SynthMode : uint8_t { Subtractive, Fm, Pluck, Vector, Unison, Organ, Phase };
-constexpr int kNumSynthModes = 7;
+//   Studio       a real instrument, played from recordings (studio.h): `studio` says which one, vecX = TOUCH (how hard it is
+//                played), vecY = WIDTH, attack .. release, cutoff, res and warmth shape it, the LFO target Pitch is a vibrato
+enum class SynthMode : uint8_t { Subtractive, Fm, Pluck, Vector, Unison, Organ, Phase, Studio };
+constexpr int kNumSynthModes = 8;
+constexpr int kNumSynthFaces = 7;                       // the ones that are computed: all but Studio
 enum class FxType     : uint8_t {
   Off, Overdrive, Bitcrush, Chorus, Phaser, Filter, Compressor,          // the standard pedals
   // the stompbox collection (pedals.h)
@@ -64,6 +67,8 @@ enum Param : int {
   P_SYN_INSTRUMENT = 50, P_SYN_WARMTH = 51, P_SYN_MOTION = 52,
   P_SYN_FOLD = 57, P_SYN_SLIDE_TIME = 58, P_SYN_PLUCK_BRIGHT = 59, P_SYN_VEC_X = 60, P_SYN_VEC_Y = 61,
   P_KIT_HARDNESS = 62,   // also sets the drum track's drive
+  P_SYN_STUDIO = 63,     // which real instrument the Studio synth plays (studio.h). Setting it turns the Studio synth on.
+  P_PAD_SOUND = 18,      // a real drum hit on this pad instead of the kit's sound (studio.h), 0 = the kit's sound
   // the drum synth of one pad (index = pad). Changing one makes that pad a synthesized drum.
   P_DSYN_FREQ = 70, P_DSYN_DROP, P_DSYN_PDEC, P_DSYN_TONE, P_DSYN_NOISE, P_DSYN_NFREQ,
   P_DSYN_FM, P_DSYN_FMRATIO, P_DSYN_DRIVE, P_DSYN_CLICK, P_DSYN_LEN,
@@ -106,6 +111,7 @@ struct PadParams {
   float sliceStart = 0.0f; // 0 .. 1 (Jungle breakbeat slicer start)
   float sliceEnd = 1.0f;   // 0 .. 1 (Jungle breakbeat slicer end)
   bool reverse = false;    // play sample/slice backwards
+  uint16_t sound = 0;      // a real drum hit (studio.h) instead of the kit's own sound; 0 = the kit's
 };
 
 struct SynthParams {
@@ -137,6 +143,7 @@ struct SynthParams {
   float pluckBright = 0.6f;  // Pluck: 0 (soft, felt) .. 1 (bright, metallic)
   float vecX = 0.5f;         // Vector: position between the four sources. x: Osc 1 / FM  ->  Osc 2 / Sub
   float vecY = 0.5f;         //         y: Osc 1 / Osc 2 (0)  ->  FM / Sub (1)
+  uint16_t studio = 1;       // Studio: which instrument (an id from studio.h)
 };
 
 struct FxSlot {
@@ -275,7 +282,11 @@ struct Project {
 // Building blocks that work on plain project data (no undo, no audio): shared by the session and the content importer.
 void setDrumEngine(Project& p, int engine);            // 0..9; entering or leaving the break slicer swaps pads and patterns
 void switchDrumMode(Project& p, bool toJungle);
+// A kit picked by its name: if pads were synthesized or play real hits (a kit from the library), all of them start over
+// with the kit's own sounds. Otherwise the pads keep the levels and decays they were given.
+void chooseKit(Project& p, int engine);
 void setInstrumentPreset(SynthParams& sp, int preset); // one of the built-in instruments, see InstrumentPreset
+void putPadSound(Project& p, int pad, int hit);        // a real drum hit (studio.h) on a pad, 0: the kit's own sound again
 Project makeDemoProject();
 // The "Warehouse 303" preset built into the app: what a fresh install opens with.
 Project makeStartProject();
@@ -310,7 +321,7 @@ inline int fxSlotParamId(int slot, int knob) {
   return knob < 2 ? P_FX_SLOT1_AMOUNT + slot * 2 + knob : P_FX_SLOT1_P3 + slot * 2 + (knob - 2);
 }
 // Is `index` of this parameter a synth (true) or a track / nothing (false)?
-inline bool isSynthParam(int id) { return (id >= P_SYN_WAVE1 && id < P_FX_LEVEL) || id == P_SYN_INSTRUMENT || id == P_SYN_WARMTH || id == P_SYN_MOTION || (id >= P_SYN_FOLD && id <= P_SYN_VEC_Y); }
+inline bool isSynthParam(int id) { return (id >= P_SYN_WAVE1 && id < P_FX_LEVEL) || id == P_SYN_INSTRUMENT || id == P_SYN_STUDIO || id == P_SYN_WARMTH || id == P_SYN_MOTION || (id >= P_SYN_FOLD && id <= P_SYN_VEC_Y); }
 inline float& fxSlotKnob(FxSlot& s, int knob) { return knob == 0 ? s.amount : (knob == 1 ? s.rate : (knob == 2 ? s.p3 : (knob == 3 ? s.p4 : s.mix))); }
 // Can this pedal's speed or time follow the tempo when asked to? (The slicer and the dub delay always do.)
 inline bool fxCanSync(FxType t, int voice) {

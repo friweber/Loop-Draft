@@ -16,6 +16,7 @@ Engine::Engine(double sampleRate) : sr_(sampleRate) {
   for (int i = 0; i < kNumPads; ++i) builtin_[i] = makeBuiltinSample(i, sr_);
   sampler_.init(sr_);
   for (auto& s : synth_) s.init(sr_);
+  for (auto& s : studio_) s.player.init(sr_);
   delay_.init(sr_); reverb_.init(sr_); limiter_.init(sr_);
   subK_ = 1.0f - std::exp(-6.2831853f * 120.0f / float(sr_));
   perf_.init(sr_);
@@ -36,31 +37,37 @@ Engine::Engine(double sampleRate) : sr_(sampleRate) {
 
 Engine::~Engine() {
   Cmd c;
-  while (cmds_.pop(c)) {
-    if (c.type == Cmd::SetProject) delete static_cast<Project*>(c.ptr);
-    else if (c.type == Cmd::SetSample) delete static_cast<Sample*>(c.ptr);
-  }
+  while (cmds_.pop(c)) discard(c.project, c.held);
   collectGarbage();
   delete proj_;
   for (auto* s : user_) delete s;
+  for (auto& st : studio_) { delete st.now; delete st.old; }
 }
 
 // ------------------------------------------------------------------ control thread
 
 void Engine::send(const Cmd& c) {
   if (cmds_.push(c)) return;
-  if (c.type == Cmd::SetProject) delete static_cast<Project*>(c.ptr);       // queue full: drop, never block
-  else if (c.type == Cmd::SetSample) delete static_cast<Sample*>(c.ptr);
+  discard(c.project, c.held);                    // queue full: drop, never block
 }
 
 void Engine::setProject(const Project& p) {
   collectGarbage();   // keeps the hand-back queue from ever filling up
-  Cmd c{Cmd::SetProject}; c.ptr = new Project(p); send(c);
+  Cmd c{Cmd::SetProject}; c.project = new Project(p); send(c);
 }
-void Engine::setPadSample(int pad, std::unique_ptr<Sample> s) {
+void Engine::setPadSample(int pad, std::shared_ptr<const Sample> s) {
   if (pad < 0 || pad >= kNumPads) return;
   collectGarbage();
-  Cmd c{Cmd::SetSample}; c.a = pad; c.ptr = s.release(); send(c);
+  Cmd c{Cmd::SetSample}; c.a = pad;
+  if (s) { auto* h = new HeldSample; h->s = std::move(s); c.held = h; }
+  send(c);
+}
+void Engine::setStudio(int synth, std::shared_ptr<const StudioSound> s, StudioState state) {
+  if (synth < 0 || synth >= kNumSynths) return;
+  collectGarbage();
+  Cmd c{Cmd::SetStudio}; c.a = synth; c.b = int(s ? StudioState::Ready : (state == StudioState::Ready ? StudioState::Waiting : state));
+  if (s) { auto* h = new HeldStudio; h->s = std::move(s); c.held = h; }
+  send(c);
 }
 void Engine::play(int scene)       { Cmd c{Cmd::Play}; c.a = clampScene(scene); send(c); }
 void Engine::stop()                { send(Cmd{Cmd::Stop}); }
@@ -82,10 +89,7 @@ void Engine::noteOff(int synth, int degree) {
 bool Engine::pollRecorded(RecordedHit& out) { return recorded_.pop(out); }
 void Engine::collectGarbage() {
   Trash t;
-  while (trash_.pop(t)) {
-    if (t.isProject) delete static_cast<Project*>(t.ptr);
-    else delete static_cast<Sample*>(t.ptr);
-  }
+  while (trash_.pop(t)) discard(t.project, t.held);
 }
 
 // ------------------------------------------------------------------ audio thread
@@ -126,15 +130,25 @@ void Engine::processCommands() {
   while (cmds_.pop(c)) {
     switch (c.type) {
       case Cmd::SetProject:
-        trash_.push(Trash{true, proj_});
-        proj_ = static_cast<Project*>(c.ptr);
+        trash_.push(Trash{proj_, nullptr});
+        proj_ = c.project;
         applyProject();
         break;
       case Cmd::SetSample:
         sampler_.stopPad(c.a);                      // no voice may keep pointing at the old sample
-        if (user_[c.a]) trash_.push(Trash{false, const_cast<Sample*>(user_[c.a])});
-        user_[c.a] = static_cast<Sample*>(c.ptr);
+        if (user_[c.a]) trash_.push(Trash{nullptr, user_[c.a]});
+        user_[c.a] = static_cast<HeldSample*>(c.held);
         break;
+      case Cmd::SetStudio: {
+        StudioTrack& st = studio_[c.a];
+        if (st.old) { st.player.drop(st.old->s.get()); trash_.push(Trash{nullptr, st.old}); }   // two changes in a row: the older one goes at once
+        st.old = st.now;                            // its notes fade out within a few milliseconds
+        st.now = static_cast<HeldStudio*>(c.held);
+        st.state = StudioState(c.b);
+        if (st.old && st.now && st.old->s == st.now->s) { trash_.push(Trash{nullptr, st.old}); st.old = nullptr; }   // the same recordings again
+        st.player.setSound(st.now ? st.now->s.get() : nullptr);
+        break;
+      }
       case Cmd::Play:
         if (hostSync_ && hostPlaying_) break;       // the host decides while it plays; while it stands still, our own PLAY works
         ownPlay_ = hostSync_;
@@ -142,6 +156,7 @@ void Engine::processCommands() {
         stepBase_ = double(frame_); nextFire_ = frame_;
         lastFire_ = std::numeric_limits<int64_t>::min() / 2;
         for (auto& s : sup_) s.on = false;
+        for (auto& h : heldNotes_) h.on = false;
         for (auto& r : ratchets_) r.active = false;
         if (songMode_) { chainPos_ = 0; scene_ = proj_->chain[0]; } else scene_ = c.a;
         autoPos_ = chainPos_; autoScene_ = scene_; autoStart_ = frame_;
@@ -164,11 +179,11 @@ void Engine::processCommands() {
       case Cmd::NoteOn: {
         int m[3];
         const int n = chordMidis(*proj_, proj_->synths[c.a], c.b, m);
-        for (int i = 0; i < n; ++i) synth_[c.a].noteOn(m[i], c.c, -1, n, c.b);
+        for (int i = 0; i < n; ++i) startNote(c.a, m[i], c.c, -1, n, c.b, false);
         recordHit(1 + c.a, c.b, c.c);
         break;
       }
-      case Cmd::NoteOff: synth_[c.a].noteOff(c.b); break;
+      case Cmd::NoteOff: endNote(c.a, c.b); recordOff(1 + c.a, c.b); break;
     }
   }
   aPlaying_.store(playing_, std::memory_order_relaxed);
@@ -178,8 +193,10 @@ void Engine::processCommands() {
 
 // A live hit is snapped to whichever step is closer: the one that just played or the one coming up.
 void Engine::stopNow() {
+  for (const auto& h : heldNotes_) if (h.on) recordOff(h.track, h.row);
   playing_ = false; pending_ = -1;
   for (auto& s : synth_) s.allNotesOff();
+  for (auto& s : studio_) s.player.allNotesOff();
   for (auto& s : sup_) s.on = false;
   for (auto& r : ratchets_) r.active = false;
   aStep_.store(-1, std::memory_order_relaxed);
@@ -314,13 +331,23 @@ void Engine::rtTriggerPad(int pad, int vel) {
 }
 void Engine::rtNoteOn(int synth, int midiNote, int vel) {
   if (synth < 0 || synth >= kNumSynths || midiNote < 0 || midiNote > 127) return;
-  synth_[synth].noteOn(midiNote, vel >= 2 ? 2 : 1, -1, 1, 1000 + midiNote);
+  startNote(synth, midiNote, vel >= 2 ? 2 : 1, -1, 1, 1000 + midiNote, false);
 }
 void Engine::rtNoteOff(int synth, int midiNote) {
   if (synth < 0 || synth >= kNumSynths) return;
-  synth_[synth].noteOff(1000 + midiNote);
+  endNote(synth, 1000 + midiNote);
 }
-void Engine::rtAllNotesOff() { for (auto& s : synth_) s.allNotesOff(); }
+void Engine::rtAllNotesOff() { for (auto& s : synth_) s.allNotesOff(); for (auto& s : studio_) s.player.allNotesOff(); }
+
+// A note goes to whatever the track plays with: a computed synth, or a real instrument.
+void Engine::startNote(int s, int midi, int vel, int64_t gate, int voicesInChord, int tag, bool slide) {
+  if (proj_->synths[s].mode == SynthMode::Studio && studio_[s].state != StudioState::Missing)
+    studio_[s].player.noteOn(midi, vel, gate, voicesInChord, tag, slide, proj_->synths[s]);
+  else
+    synth_[s].noteOn(midi, vel, gate, voicesInChord, tag, slide);
+}
+void Engine::endNote(int s, int tag) { synth_[s].noteOff(tag); studio_[s].player.noteOff(tag); }
+
 void Engine::rtQueueScene(int scene) {
   scene = clampScene(scene);
   if (!playing_) scene_ = scene;
@@ -346,7 +373,8 @@ void Engine::setTrackOutputs(float* const* l, float* const* r) {
 void Engine::recordHit(int track, int row, int vel) {
   if (!playing_ || !recording_) return;
   RecordedHit h; h.track = track; h.row = row; h.vel = vel;
-  if (frame_ - lastFire_ <= nextFire_ - frame_) { h.scene = lastScene_; h.step = lastStep_; }
+  const bool late = frame_ - lastFire_ <= nextFire_ - frame_;
+  if (late) { h.scene = lastScene_; h.step = lastStep_; }
   else {
     const bool switching = !songMode_ && pending_ >= 0 && step_ % kStepsPerBar == 0;
     h.scene = switching ? pending_ : scene_; h.step = switching ? 0 : step_;
@@ -354,6 +382,29 @@ void Engine::recordHit(int track, int row, int vel) {
       if (!s.on) { s.on = true; s.scene = h.scene; s.track = track; s.row = row; s.step = h.step; break; }
   }
   recorded_.push(h);
+  if (track > 0)                                 // a note: how long it is turns out when it is let go
+    for (auto& k : heldNotes_)
+      if (!k.on || (k.track == track && k.row == row)) {
+        k.on = true; k.track = track; k.row = row; k.scene = h.scene; k.step = h.step;
+        k.at = late ? fired_ - 1 : fired_;
+        break;
+      }
+}
+
+// The key was let go: the note that was recorded gets the length it was held for, to the nearest sixteenth.
+void Engine::recordOff(int track, int row) {
+  for (auto& k : heldNotes_) {
+    if (!k.on || k.track != track || k.row != row) continue;
+    k.on = false;
+    if (frame_ < lastFire_ || double(frame_ - lastFire_) > 8.0 * stepLen()) return;
+    const double now = double(fired_ - 1) + double(frame_ - lastFire_) / stepLen();
+    const int len = int(std::lround(now - double(k.at)));
+    if (len < 2) return;
+    RecordedHit h;
+    h.track = track; h.row = row; h.scene = k.scene; h.step = k.step; h.len = len > 255 ? 255 : len;
+    recorded_.push(h);
+    return;
+  }
 }
 
 bool Engine::suppressed(int track, int row) {
@@ -406,11 +457,12 @@ void Engine::fireStep() {
       if (midiOut_[s])
         for (int i = 0; i < n && outCount_ < 512; ++i) out_[outCount_++] = OutEvent{renderDone_, int16_t(s), int16_t(m[i]), int16_t(nt.vel), int16_t((nt.flags & kNoteSlide) ? 1 : 0), int32_t(gate)};
       if (midiOut_[s] || ext_[s]) continue;                    // the instrument outside plays it
-      for (int i = 0; i < n; ++i) synth_[s].noteOn(m[i], nt.vel, gate, n, nt.degree, (nt.flags & kNoteSlide) != 0);
+      for (int i = 0; i < n; ++i) startNote(s, m[i], nt.vel, gate, n, nt.degree, (nt.flags & kNoteSlide) != 0);
     }
   }
 
   lastFire_ = nextFire_; lastStep_ = step_; lastScene_ = scene_;
+  ++fired_;
   if (hostNext_ >= 0) ++hostNext_;
   aStep_.store(step_, std::memory_order_relaxed);
   aScene_.store(scene_, std::memory_order_relaxed);
@@ -622,10 +674,22 @@ void Engine::renderAudio(float* l, float* r, int n) {
   sampler_.process(tb[0][0], tb[0][1], n);
   for (int s = 0; s < kNumSynths; ++s) {
     std::memset(mono, 0, sizeof(float) * size_t(n));
+    StudioTrack& st = studio_[s];
+    const bool studio = effSynth[s].mode == SynthMode::Studio && st.state != StudioState::Missing;
     if (ext_[s]) std::memcpy(mono, ext_[s] + extOff_, sizeof(float) * size_t(n));       // the sound comes from outside
-    else synth_[s].process(mono, n, effSynth[s]);
+    else if (!studio) {
+      if (effSynth[s].mode == SynthMode::Studio) effSynth[s] = studioFallback(effSynth[s]);   // no recordings here
+      synth_[s].process(mono, n, effSynth[s]);
+      synthTail_[s] = effSynth[s];
+    } else if (synth_[s].active()) {               // the track just became a real instrument: the synth's last notes end
+      synth_[s].allNotesOff();
+      synthTail_[s].release = 0.01f;
+      synth_[s].process(mono, n, synthTail_[s]);
+    }
     std::memcpy(tb[1 + s][0], mono, sizeof(float) * size_t(n));
     std::memcpy(tb[1 + s][1], mono, sizeof(float) * size_t(n));
+    if (!ext_[s]) st.player.process(tb[1 + s][0], tb[1 + s][1], n, effSynth[s]);
+    if (st.old && !st.player.busyWith(st.old->s.get())) { trash_.push(Trash{nullptr, st.old}); st.old = nullptr; }
   }
   // A track that has had nothing to play for a while costs nothing: its channel strip and effects are skipped.
   // (None of them rings longer than this; delay and reverb are shared and keep running.)

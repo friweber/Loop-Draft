@@ -1,7 +1,7 @@
 // Loop Draft engine - the real-time core.
 //
 // Threading model
-//   control thread (UI): setProject, setPadSample, play, stop, queueScene, triggerPad, noteOn/off,
+//   control thread (UI): setProject, setPadSample, setStudio, play, stop, queueScene, triggerPad, noteOn/off,
 //                        pollRecorded, collectGarbage. One thread only.
 //   audio thread:        render / renderInterleaved. Never allocates, locks, or does IO.
 //   any thread:          the status getters (currentStep, peak, ...). They read atomics.
@@ -17,6 +17,7 @@
 #include "loopdraft/dsp.h"
 #include "loopdraft/pedals.h"
 #include "loopdraft/spsc_queue.h"
+#include "loopdraft/studio.h"
 #include "loopdraft/types.h"
 #include "loopdraft/voices.h"
 
@@ -28,6 +29,7 @@ struct RecordedHit {
   int scene = 0;
   int step = 0;
   int vel = 1;
+  int len = 0;     // 0: a hit or note that begins. Otherwise: the note that began there was held for this many steps
 };
 
 class Engine {
@@ -39,7 +41,11 @@ class Engine {
 
   // ---- control thread ----
   void setProject(const Project& p);
-  void setPadSample(int pad, std::unique_ptr<Sample> s);   // nullptr restores the built-in sound
+  void setPadSample(int pad, std::shared_ptr<const Sample> s);   // nullptr restores the built-in sound
+  // What the Studio synth of a track plays. Waiting: nothing yet (it is silent); Ready: `s`; Missing: there are no
+  // recordings in this program, a built-in synth stands in.
+  enum class StudioState : uint8_t { Waiting, Ready, Missing };
+  void setStudio(int synth, std::shared_ptr<const StudioSound> s, StudioState state);
   void play(int scene);            // starts from the top; in song mode the chain decides the scene
   void stop();
   void queueScene(int scene);      // while playing: switches at the next bar line; stopped: immediately
@@ -116,12 +122,24 @@ class Engine {
   double sampleRate() const { return sr_; }
 
  private:
-  struct Cmd {
-    enum Type : uint8_t { SetProject, SetSample, Play, Stop, QueueScene, SongMode, Record, TrigPad, NoteOn, NoteOff } type;
-    int a = 0, b = 0, c = 0;
-    void* ptr = nullptr;
+  // Sounds that are handed to the audio thread. It hands them back when it is done, and the control thread deletes them.
+  struct Held { virtual ~Held() = default; };
+  struct HeldSample : Held { std::shared_ptr<const Sample> s; };
+  struct HeldStudio : Held { std::shared_ptr<const StudioSound> s; };
+  struct StudioTrack {
+    StudioPlayer player;
+    HeldStudio* now = nullptr;       // what new notes play
+    HeldStudio* old = nullptr;       // what the last notes before a change still play while they fade out
+    StudioState state = StudioState::Waiting;
   };
-  struct Trash { bool isProject; void* ptr; };
+  struct Cmd {
+    enum Type : uint8_t { SetProject, SetSample, SetStudio, Play, Stop, QueueScene, SongMode, Record, TrigPad, NoteOn, NoteOff } type;
+    int a = 0, b = 0, c = 0;
+    Project* project = nullptr;
+    Held* held = nullptr;
+  };
+  struct Trash { Project* project = nullptr; Held* held = nullptr; };
+  static void discard(Project* p, Held* h) { delete p; delete h; }
   struct FxSlotState { Drive drive; Bitcrusher crush; Chorus chorus; Phaser phaser; Svf flt[2]; TrackComp comp; Pedal pedal; float sub[2][2] = {}; };
   struct TrackState { int64_t idle = 0; Smooth level, dSend, rSend; Drive drive; Shelf lo[2], hi[2]; FxSlotState fxSlots[kFxSlots]; float cLow = 1e9f, cHigh = 1e9f, cDrive = -1; };
   struct Suppress { bool on = false; int scene = 0, track = 0, row = 0, step = 0; };
@@ -133,8 +151,11 @@ class Engine {
   void fireStep();
   void renderAudio(float* l, float* r, int n);
   void recordHit(int track, int row, int vel);
+  void recordOff(int track, int row);
+  void startNote(int synth, int midi, int vel, int64_t gate, int voicesInChord, int tag, bool slide);
+  void endNote(int synth, int tag);
   bool suppressed(int track, int row);
-  const Sample* padSample(int pad) const { return user_[pad] ? user_[pad] : builtin_[pad].get(); }
+  const Sample* padSample(int pad) const { return user_[pad] ? user_[pad]->s.get() : builtin_[pad].get(); }
   double tempo() const { const double b = hostBpm_ > 0.0 ? hostBpm_ : double(proj_->bpm); return b < 20.0 ? 20.0 : b; }
   double stepLen() const { return sr_ * 60.0 / tempo() / 4.0; }
   void stopNow();
@@ -150,10 +171,12 @@ class Engine {
 
   // owned by the audio thread after construction
   Project* proj_ = nullptr;
-  const Sample* user_[kNumPads] = {};
+  HeldSample* user_[kNumPads] = {};
   std::unique_ptr<Sample> builtin_[kNumPads];
   Sampler sampler_;
   Synth synth_[kNumSynths];
+  SynthParams synthTail_[kNumSynths];   // what each synth last sounded with, for notes that end after the track became a Studio track
+  StudioTrack studio_[kNumSynths];
   TrackState tr_[kNumTracks];
   Delay delay_;
   Reverb reverb_;
@@ -169,6 +192,9 @@ class Engine {
   int lastStep_ = 0, lastScene_ = 0;
   double stepBase_ = 0;
   Suppress sup_[8];
+  struct HeldNote { bool on = false; int track = 0, row = 0, scene = 0, step = 0; int64_t at = 0; };
+  HeldNote heldNotes_[12];           // notes being recorded that are still held
+  int64_t fired_ = 0;                // steps since the start, to tell how long a note was held
   Ratchet ratchets_[kNumPads];
   float peakL_ = 0, peakR_ = 0;
 

@@ -1,5 +1,6 @@
 // Presets and grooves as JSON text. See content.h and docs/CONTENT_FORMAT.md.
 #include "loopdraft/content.h"
+#include "loopdraft/studio.h"
 
 #include <cmath>
 #include <cstdio>
@@ -228,7 +229,7 @@ bool choice(Rd& r, const JV& o, const std::string& path, const char* key, std::i
 
 const std::initializer_list<Choice> kWaves = {{"saw", 0}, {"square", 1}, {"triangle", 2}, {"sine", 3}, {"sqr", 1}, {"tri", 2}, {"sin", 3}};
 const std::initializer_list<Choice> kEngines = {{"subtractive", 0}, {"fm", 1}, {"pluck", 2}, {"vector", 3}, {"sub", 0},
-                                                {"unison", 4}, {"organ", 5}, {"phase", 6}};
+                                                {"unison", 4}, {"organ", 5}, {"phase", 6}, {"studio", 7}};
 const std::initializer_list<Choice> kLfoTargets = {{"off", 0}, {"cutoff", 1}, {"pitch", 2}, {"volume", 3}, {"amp", 3}};
 const std::initializer_list<Choice> kFxTypes = {{"off", 0}, {"overdrive", 1}, {"bitcrush", 2}, {"chorus", 3}, {"phaser", 4}, {"filter", 5}, {"compressor", 6}, {"distortion", 7}, {"fuzz", 8}, {"booster", 9}, {"tremolo", 10}, {"vibrato", 11}, {"flanger", 12}, {"rotary", 13}, {"wah", 14}, {"autowah", 15}, {"octaver", 16}, {"ringmod", 17}, {"delay", 18}, {"tapeecho", 19}, {"reverb", 20}, {"gate", 21},
     {"punch", 22}, {"crusher", 23}, {"slicer", 24}, {"gatedverb", 25}, {"boom", 26}, {"cloud", 27}, {"lofi", 28}, {"dubdelay", 29}, {"freqshift", 30}, {"resonator", 31}, {"shimmer", 32},
@@ -248,7 +249,8 @@ const std::initializer_list<Choice> kPads = {{"kick", 0}, {"snare", 1}, {"clap",
                                              {"pad1", 0}, {"pad2", 1}, {"pad3", 2}, {"pad4", 3}, {"pad5", 4}, {"pad6", 5}, {"pad7", 6}, {"pad8", 7}};
 const std::initializer_list<Choice> kTracks = {{"bass", 0}, {"lead", 1}, {"syn3", 2}, {"syn4", 3}, {"synth1", 0}, {"synth2", 1}, {"synth3", 2}, {"synth4", 3}};
 const char* const kWaveNames[] = {"saw", "square", "triangle", "sine"};
-const char* const kEngineNames[] = {"subtractive", "fm", "pluck", "vector", "unison", "organ", "phase"};
+const char* const kEngineNames[] = {"subtractive", "fm", "pluck", "vector", "unison", "organ", "phase", "studio"};
+static_assert(sizeof(kEngineNames) / sizeof(kEngineNames[0]) == size_t(kNumSynthModes), "a name for every synth");
 const char* const kLfoNames[] = {"off", "cutoff", "pitch", "volume"};
 const char* const kFxNames[] = {"off", "overdrive", "bitcrush", "chorus", "phaser", "filter", "compressor", "distortion", "fuzz", "booster", "tremolo", "vibrato", "flanger", "rotary", "wah", "autowah", "octaver", "ringmod", "delay", "tapeecho", "reverb", "gate",
                                "punch", "crusher", "slicer", "gatedverb", "boom", "cloud", "lofi", "dubdelay", "freqshift", "resonator", "shimmer", "amp", "cab", "eq", "amp2", "pitch"};
@@ -303,18 +305,34 @@ bool readTrack(Rd& r, const JV& o, const std::string& path, TrackFx& fx) {
   return true;
 }
 
+// The name of a real instrument or drum hit (studio.h). id stays 0 if the key is not there.
+bool recording(Rd& r, const JV& o, const std::string& path, const char* key, bool drum, int& id) {
+  const JV* v = o.get(key);
+  if (!v) return true;
+  if (v->t != JV::Str) return r.fail(sub(path, key), "must be a name in quotes");
+  std::string names;
+  for (const StudioInfo& i : drum ? studioHits() : studioInstruments()) {
+    if (norm(i.name) == norm(v->s)) { id = i.id; return true; }
+    names += (names.empty() ? "" : ", ") + std::string(i.name);
+  }
+  return r.fail(sub(path, key), "\"" + v->s + "\" is not one of: " + names);
+}
+
 // The sound of one synth. Starts from a neutral sound (or a built-in preset), so a file says everything that matters.
 bool readInstrument(Rd& r, const JV& o, const std::string& path, SynthParams& sp, TrackFx* fx) {
   if (o.t != JV::Obj) return r.fail(path, "must be an object { ... }");
   unknownKeys(r, o, path, {"kind", "name", "style", "author", "comment", "format", "preset", "engine", "osc1", "osc2", "detune", "cutoff", "res",
                            "attack", "decay", "sustain", "release", "level", "lfo", "fm", "pluckBright", "vector", "fold", "slideTime",
-                           "warmth", "motion", "octave", "chord", "track"});
+                           "warmth", "motion", "octave", "chord", "track", "studio"});
   SynthParams s;
   int v = 0;
   bool has = false;
   if (!choice(r, o, path, "preset", kPresets, v, &has)) return false;
   if (has) setInstrumentPreset(s, v);
   v = int(s.mode);   if (!choice(r, o, path, "engine", kEngines, v)) return false;  s.mode = SynthMode(v);
+  int real = 0;
+  if (!recording(r, o, path, "studio", false, real)) return false;
+  if (real || s.mode == SynthMode::Studio) setStudioInstrument(s, real ? real : 1);   // what follows changes it from there
   v = int(s.wave1);  if (!choice(r, o, path, "osc1", kWaves, v)) return false;      s.wave1 = Wave(v);
   v = int(s.wave2);  if (!choice(r, o, path, "osc2", kWaves, v)) return false;      s.wave2 = Wave(v);
   if (!num(r, o, path, "detune", -50, 50, s.detune) || !num(r, o, path, "cutoff", 60, 12000, s.cutoff) || !num(r, o, path, "res", 0.5, 15, s.res) ||
@@ -398,8 +416,13 @@ bool readDrumkit(Rd& r, const JV& o, const std::string& path, Project& p) {
       if (pad < 0) return r.fail(dp, "is not a pad. Pads are: kick, snare, clap, ch, oh, rim, tom, perc");
       const JV& d = kv.second;
       if (d.t != JV::Obj) return r.fail(dp, "must be an object { ... }");
-      unknownKeys(r, d, dp, {"vol", "pan", "pitch", "decay", "choke", "reverse", "sliceStart", "sliceEnd", "synth"});
+      unknownKeys(r, d, dp, {"vol", "pan", "pitch", "decay", "choke", "reverse", "sliceStart", "sliceEnd", "synth", "sound"});
       PadParams& pd = p.pads[pad];
+      int hit = 0;
+      if (!recording(r, d, dp, "sound", true, hit)) return false;
+      if (hit && jungle) return r.fail(sub(dp, "sound"), "the break slicer plays slices, not single drums");
+      if (hit && d.get("synth")) return r.fail(dp, "give either \"sound\" (a real drum) or \"synth\" (a computed one), not both");
+      if (hit) putPadSound(p, pad, hit);             // rings as long as it was recorded, unless "decay" says otherwise
       int choke = pd.choke;
       if (!num(r, d, dp, "vol", 0, 1, pd.vol) || !num(r, d, dp, "pan", -1, 1, pd.pan) || !num(r, d, dp, "pitch", -24, 24, pd.pitch) ||
           !num(r, d, dp, "decay", 0.02, 2, pd.decay) || !integer(r, d, dp, "choke", 0, 2, choke) || !boolean(r, d, dp, "reverse", pd.reverse) ||
@@ -419,6 +442,7 @@ bool readDrumkit(Rd& r, const JV& o, const std::string& path, Project& p) {
             !num(r, *sy, yp, "fmRatio", 0.5, 8, ds.fmRatio) || !num(r, *sy, yp, "drive", 0, 1, ds.drive) || !num(r, *sy, yp, "click", 0, 1, ds.click)) return false;
         ds.enabled = true;
         p.customDrums[pad] = ds;
+        pd.sound = 0;
       }
     }
   }
@@ -464,7 +488,8 @@ bool readGroove(Rd& r, const JV& o, const std::string& path, Project& p, const C
     if (d->get("kit")) {
       int kit = 0;
       if (!choice(r, *d, dp, "kit", kKits, kit)) return false;
-      if (kit != int(p.drumEngine)) setDrumEngine(p, kit);   // only the kit changes: pads keep what the user set
+      // Only the kit changes: pads keep the levels and decays the user set. The slicer that is already on keeps its break.
+      if (kit != int(p.drumEngine) || p.drumEngine != DrumEngine::JungleSlicer) chooseKit(p, kit);
     }
     if (const JV* dk = d->get("drumkit")) if (!readDrumkit(r, *dk, sub(dp, "drumkit"), p)) return false;
     if (const JV* st = d->get("steps")) {
@@ -633,6 +658,7 @@ void writeTrack(W& w, const TrackFx& f) {
 }
 void writeInstrumentBody(W& w, const SynthParams& s, const TrackFx* fx) {
   w.str("engine", kEngineNames[int(s.mode) < kNumSynthModes ? int(s.mode) : 0]);
+  if (s.mode == SynthMode::Studio) if (const StudioInfo* i = studioInfo(s.studio, false)) w.str("studio", i->name);
   w.str("osc1", kWaveNames[int(s.wave1) & 3]); w.str("osc2", kWaveNames[int(s.wave2) & 3]);
   w.num("detune", s.detune); w.num("cutoff", s.cutoff); w.num("res", s.res);
   w.num("attack", s.attack); w.num("decay", s.decay); w.num("sustain", s.sustain); w.num("release", s.release);
@@ -659,7 +685,9 @@ void writeDrumkitBody(W& w, const Project& p) {
     w.num("vol", d.vol); w.num("pan", d.pan); w.num("pitch", d.pitch); w.num("decay", d.decay); w.num("choke", d.choke > 2 ? 0 : d.choke);
     if (jungle) { w.num("sliceStart", d.sliceStart); w.num("sliceEnd", d.sliceEnd); w.boolean("reverse", d.reverse); }
     const DrumSynthParams& ds = p.customDrums[i];
-    if (!jungle && ds.enabled) {
+    const StudioInfo* hit = !jungle && d.sound ? studioInfo(d.sound, true) : nullptr;
+    if (hit) w.str("sound", hit->name);
+    else if (!jungle && ds.enabled) {
       w.open("synth");
       w.num("pitch", ds.baseFreq); w.num("drop", ds.pitchDrop); w.num("dropTime", ds.pitchDecay); w.num("length", ds.length);
       w.num("tone", ds.toneMix); w.num("noise", ds.noiseMix); w.num("noiseFreq", ds.noiseFreq); w.num("fm", ds.fmAmt);
