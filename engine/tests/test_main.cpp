@@ -1,4 +1,5 @@
 // Desktop tests for the Loop Draft engine. No external test framework: build and run ld_tests.
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -2631,7 +2632,7 @@ static void testKeyboardPlaying() {
     big.endBatch();
     if (round == 0) { big.finishLoading(); CHECK(!big.loadingSounds()); }
     else {
-      std::this_thread::sleep_for(std::chrono::milliseconds(1500));                             // the screen comes for them late
+      for (int k = 0; k < 4000 && !studioPeek(ids[3]); ++k) std::this_thread::sleep_for(std::chrono::milliseconds(5));      // the screen comes for them late: when the last one is there
       big.poll();
       CHECK(!big.loadingSounds());
     }
