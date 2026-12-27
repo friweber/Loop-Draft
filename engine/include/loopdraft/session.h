@@ -65,6 +65,7 @@ class Session {
   void setPadSound(int pad, int hit, bool audition = true);   // a real drum hit on one pad; 0: the kit's own sound again
   void setStudioInstrument(int synth, int id);                // the track becomes this instrument; its pedals stay
   bool loadingSounds() const { return waiting_; }             // some of them are still being loaded
+  void finishLoading();                                       // waits for them (before something is rendered faster than it is heard)
   // Lets a sound be heard that was just chosen, as soon as it is loaded. Not while the music plays: there it is heard anyway.
   void audition(int synth);
   void auditionPad(int pad);

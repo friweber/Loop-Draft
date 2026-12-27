@@ -60,6 +60,7 @@ class Synth {
   void noteOn(int midi, int vel, int64_t gateFrames, int voicesInChord, int tag, bool slide = false);
   void noteOff(int tag);
   void allNotesOff();
+  void setBend(float semitones);               // the pitch wheel: moves everything that sounds
   void process(float* out, int n, const SynthParams& p);   // adds into out (mono)
   bool active() const { for (const auto& v : v_) if (v.stage != Off) return true; return false; }
  private:
@@ -82,6 +83,7 @@ class Synth {
   static constexpr int kStringLen = 4096;  // one delay line per voice for the Pluck engine, allocated in init()
   std::vector<float> strings_;
   double sr_ = 48000.0;
+  float bend_ = 1.0f;                      // the pitch wheel, as a factor
   uint64_t clock_ = 0;
 };
 

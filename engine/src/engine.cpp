@@ -331,17 +331,37 @@ void Engine::hostTransportOff() {
 
 void Engine::rtTriggerPad(int pad, int vel) {
   if (pad < 0 || pad >= kNumPads) return;
-  sampler_.trigger(pad, proj_->pads[pad], padSample(pad), vel >= 2 ? 2 : 1);
+  sampler_.trigger(pad, proj_->pads[pad], padSample(pad), cleanVel(vel));
 }
 void Engine::rtNoteOn(int synth, int midiNote, int vel) {
   if (synth < 0 || synth >= kNumSynths || midiNote < 0 || midiNote > 127) return;
-  startNote(synth, midiNote, vel >= 2 ? 2 : 1, -1, 1, 1000 + midiNote, false);
+  uint64_t& left = keys_[synth].left[midiNote >> 6];
+  const uint64_t bit = uint64_t(1) << (midiNote & 63);
+  if (left & bit) { left &= ~bit; endNote(synth, 1000 + midiNote); }          // struck again under the pedal: the old one makes room
+  startNote(synth, midiNote, cleanVel(vel), -1, 1, 1000 + midiNote, false);
 }
 void Engine::rtNoteOff(int synth, int midiNote) {
-  if (synth < 0 || synth >= kNumSynths) return;
-  endNote(synth, 1000 + midiNote);
+  if (synth < 0 || synth >= kNumSynths || midiNote < 0 || midiNote > 127) return;
+  if (keys_[synth].pedal) keys_[synth].left[midiNote >> 6] |= uint64_t(1) << (midiNote & 63);
+  else endNote(synth, 1000 + midiNote);
 }
-void Engine::rtAllNotesOff() { for (auto& s : synth_) s.allNotesOff(); for (auto& s : studio_) s.player.allNotesOff(); }
+void Engine::rtSustain(int synth, bool down) {
+  if (synth < 0 || synth >= kNumSynths) return;
+  Keys& k = keys_[synth];
+  if (k.pedal && !down)
+    for (int n = 0; n < 128; ++n) if ((k.left[n >> 6] >> (n & 63)) & 1u) endNote(synth, 1000 + n);
+  if (!down) k = Keys{};
+  k.pedal = down;
+}
+void Engine::rtBend(int synth, float semitones) {
+  if (synth < 0 || synth >= kNumSynths) return;
+  synth_[synth].setBend(semitones); studio_[synth].player.setBend(semitones);
+}
+void Engine::rtAllNotesOff() {
+  for (auto& k : keys_) k = Keys{};
+  for (auto& s : synth_) s.allNotesOff();
+  for (auto& s : studio_) s.player.allNotesOff();
+}
 
 // A note goes to whatever the track plays with: a computed synth, or a real instrument.
 void Engine::startNote(int s, int midi, int vel, int64_t gate, int voicesInChord, int tag, bool slide) {
@@ -358,6 +378,7 @@ void Engine::rtQueueScene(int scene) {
   else if (!songMode_) pending_ = (scene == scene_) ? -1 : scene;
 }
 int Engine::rtPadForMidiNote(int midiNote) const {
+  for (int i = 0; i < kNumPads; ++i) if (drumMidiNote(*proj_, i) == midiNote) return i;     // a pad with that real drum on it
   for (int i = 0; i < kNumPads; ++i) if (proj_->pads[i].gmNote == midiNote) return i;
   return midiNote >= 60 && midiNote < 60 + kNumPads ? midiNote - 60 : -1;
 }

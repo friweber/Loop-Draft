@@ -187,10 +187,13 @@ struct Loaded {
 
 class Library {
  public:
-  ~Library() {
-    { std::lock_guard<std::mutex> g(m_); stop_ = true; }
+  ~Library() { rest(); }
+  void rest() {
+    { std::lock_guard<std::mutex> g(m_); stop_ = true; queue_.clear(); }
     cv_.notify_all();
     if (th_.joinable()) th_.join();
+    std::lock_guard<std::mutex> g(m_);
+    stop_ = false;
   }
   void reader(StudioReader r) {
     std::lock_guard<std::mutex> g(m_);
@@ -340,6 +343,7 @@ std::shared_ptr<const Sample> studioPadPeek(int id, double rate) { return librar
 void studioPadRequest(int id, double rate) { library().request(padKey(id, rate)); }
 bool studioPadFailed(int id, double rate) { return library().failed(padKey(id, rate)); }
 void studioForget() { library().forget(); }
+void studioRest() { library().rest(); }
 
 std::unique_ptr<Sample> makeStudioPad(const StudioSound& s, double sampleRate) {
   auto out = std::make_unique<Sample>();
@@ -470,7 +474,7 @@ void StudioPlayer::noteOn(int midi, int vel, int64_t gateFrames, int voicesInCho
     }
   }
   const float touch = unit(p.vecX);
-  const float hard = touch + (vel >= 2 ? 0.35f : 0.0f);
+  const float hard = touch + 0.35f * velAccent(vel);
   const int layer = snd_->layers && hard >= 0.7f ? 1 : 0;
   const auto rnd = [this] { rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5; return float(rng_) / 4294967296.0f * 2.0f - 1.0f; };
   const float human = unit(p.feelMotion);
@@ -544,7 +548,7 @@ bool StudioPlayer::process(float* l, float* r, int n, const SynthParams& p) {
               if (v.age > uint64_t(0.18f * sr) && v.vib < 1.0f) v.vib = std::min(1.0f, v.vib + 16.0f / (0.45f * sr));
             }
           }
-          const float bend = vibrato ? depth * v.vib * std::sin(2.0f * float(kPi) * v.lfoPh) : 0.0f;
+          const float bend = bend_ + (vibrato ? depth * v.vib * std::sin(2.0f * float(kPi) * v.lfoPh) : 0.0f);
           inc = speed * std::pow(2.0, double(v.semis + bend - v.root) / 12.0);
         }
         ++v.age;

@@ -2,6 +2,7 @@
 // Everything here is plain data (trivially copyable), so a whole Project can be
 // handed to the audio thread as one snapshot without locks.
 #pragma once
+#include <cmath>
 #include <cstdint>
 
 namespace ld {
@@ -299,7 +300,20 @@ inline int sceneSteps(const Scene& s) {
   return b * kStepsPerBar;
 }
 // Drum step values: 0 off, 1 normal, 2 accent, 3/4/5 = roll of 2/3/4 hits inside the step (always accented).
-inline float velGain(int v) { return v >= 2 ? 1.0f : 0.72f; }
+// A key or pad of a MIDI keyboard knows 127 levels: keyVel() packs one of them into the same number.
+constexpr int kKeyVel = 128;
+inline int keyVel(int velocity) { return kKeyVel + (velocity < 1 ? 1 : (velocity > 127 ? 127 : velocity)); }
+inline int cleanVel(int v) { return v > kKeyVel ? keyVel(v - kKeyVel) : (v >= 2 ? 2 : 1); }
+// How loud: velocity 100 is an ordinary note, 127 an accent, 40 is about 11 dB softer than an ordinary note.
+inline float velGain(int v) {
+  if (v > kKeyVel) return std::pow(float(v - kKeyVel) / 127.0f, 1.374f);
+  return v >= 2 ? 1.0f : 0.72f;
+}
+// How much of an accent it is, 0 .. 1: opens a filter, chooses the recording that was played hard.
+inline float velAccent(int v) {
+  if (v > kKeyVel) { const float a = float(v - kKeyVel - 80) / 47.0f; return a < 0.0f ? 0.0f : a; }
+  return v >= 2 ? 1.0f : 0.0f;
+}
 inline int   velMidi(int v) { return v >= 2 ? 127 : 96; }
 inline int   rollHits(int v) { return v >= 3 && v <= 5 ? v - 1 : 1; }
 inline float swingOffset(float swing, int step) { return (step & 1) ? swing : 0.0f; }

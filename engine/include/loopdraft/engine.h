@@ -68,10 +68,12 @@ class Engine {
   // The sequencer then follows the host: start, stop, jumps, loops and tempo. Play/Stop from the control thread are ignored.
   void hostTransport(bool playing, double quarterNotes, double bpm);
   void hostTransportOff();                 // back to the engine's own transport and the project's tempo
-  void rtTriggerPad(int pad, int vel = 1);
+  void rtTriggerPad(int pad, int vel = 1);                 // vel: 1, 2 (an accent), or keyVel(1 .. 127)
   void rtNoteOn(int synth, int midiNote, int vel = 1);     // chromatic, not bound to the project's scale
   void rtNoteOff(int synth, int midiNote);
-  void rtAllNotesOff();
+  void rtSustain(int synth, bool down);                    // the pedal: notes that are let go ring on until it comes up
+  void rtBend(int synth, float semitones);                 // the pitch wheel
+  void rtAllNotesOff();                                    // also lifts the pedals
   void rtQueueScene(int scene);
   int  rtPadForMidiNote(int midiNote) const;               // the pad a drum note plays (its General MIDI note, or 60..67), else -1
   // A value that replaces the project's own until cleared: host automation. Levels, sends and drive take a track
@@ -193,6 +195,8 @@ class Engine {
   int lastStep_ = 0, lastScene_ = 0;
   double stepBase_ = 0;
   Suppress sup_[8];
+  struct Keys { bool pedal = false; uint64_t left[2] = {}; };   // keys that were let go while the pedal was down
+  Keys keys_[kNumSynths];
   struct HeldNote { bool on = false; int track = 0, row = 0, scene = 0, step = 0; int64_t at = 0; };
   HeldNote heldNotes_[12];           // notes being recorded that are still held
   int64_t fired_ = 0;                // steps since the start, to tell how long a note was held

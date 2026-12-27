@@ -28,7 +28,7 @@ void Sampler::trigger(int pad, const PadParams& p, const Sample* s, int vel) {
   double first = 0.0, lastF = double(s->frames() - 1);
   bool natural = false;
   if (!s->takes.empty()) {                         // a real drum: the recordings of it take turns
-    const int layer = vel >= 2 ? 1 : 0;
+    const int layer = velAccent(vel) >= 0.5f ? 1 : 0;
     int n = 0;
     for (const auto& k : s->takes) if (k.layer == layer) ++n;
     const bool any = n == 0;                       // only one layer was recorded
@@ -113,7 +113,7 @@ void Synth::noteOn(int midi, int vel, int64_t gateFrames, int voicesInChord, int
     if (t) {
       t->target = freq; t->tag = tag; t->gate = gateFrames;
       if (t->stage == Release) t->stage = Decay;
-      if (vel >= 2) t->acc = 1.0f;
+      if (velAccent(vel) > t->acc) t->acc = velAccent(vel);
       return;
     }
   }
@@ -125,7 +125,7 @@ void Synth::noteOn(int midi, int vel, int64_t gateFrames, int voicesInChord, int
   *t = Voice{};
   t->stage = Attack; t->tag = tag;
   t->freq = t->target = freq;
-  t->acc = vel >= 2 ? 1.0f : 0.0f;
+  t->acc = velAccent(vel);
   t->gain = 0.6f * velGain(vel) / std::sqrt(float(voicesInChord < 1 ? 1 : voicesInChord));
   t->gate = gateFrames; t->cut = -1.0f; t->born = ++clock_;
 }
@@ -137,6 +137,8 @@ void Synth::noteOff(int tag) {
 void Synth::allNotesOff() {
   for (auto& v : v_) if (v.stage != Off) v.stage = Release;
 }
+
+void Synth::setBend(float semitones) { bend_ = semitones == 0.0f ? 1.0f : std::pow(2.0f, semitones / 12.0f); }
 
 void Synth::process(float* out, int n, const SynthParams& p) {
   const float sr = float(sr_);
@@ -213,12 +215,12 @@ void Synth::process(float* out, int n, const SynthParams& p) {
       // (not to the audio block) keeps the output identical for any block size.
       if ((v.age & 15u) == 0) {
         // feelWarmth gently darkens high-end harshness and adds subtle analog warmth
-        float cutoff = p.cutoff * std::pow(2.0f, (0.5f - p.feelWarmth) * 1.1f), pitchMul = 1.0f, ampT = 1.0f;
+        float cutoff = p.cutoff * std::pow(2.0f, (0.5f - p.feelWarmth) * 1.1f), pitchMul = bend_, ampT = 1.0f;
         if (lfoOn) {
           const float lfo = std::sin(2.0f * float(kPi) * v.lfoPh);
           v.lfoPh += lfoInc; if (v.lfoPh >= 1.0f) v.lfoPh -= std::floor(v.lfoPh);
           if (p.lfoTarget == LfoTarget::Cutoff) cutoff *= std::pow(2.0f, lfo * effLfoDepth * 1.5f);
-          else if (p.lfoTarget == LfoTarget::Pitch) pitchMul = std::pow(2.0f, lfo * effLfoDepth * 100.0f / 1200.0f);
+          else if (p.lfoTarget == LfoTarget::Pitch) pitchMul *= std::pow(2.0f, lfo * effLfoDepth * 100.0f / 1200.0f);
           else ampT = 1.0f + 0.5f * effLfoDepth * lfo;
         }
         if (v.acc > 0.001f) { cutoff *= std::pow(2.0f, 1.1f * v.acc); v.acc *= accMul; }

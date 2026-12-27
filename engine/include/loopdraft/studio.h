@@ -93,6 +93,9 @@ std::shared_ptr<const Sample> studioPadPeek(int id, double sampleRate);
 void studioPadRequest(int id, double sampleRate);
 bool studioPadFailed(int id, double sampleRate);
 void studioForget();                                                   // drops what nobody uses (tests, low memory)
+// Ends the thread that loads in the background; the next request starts it again. A plugin calls this when its last
+// instance goes: Windows cannot unload a library that still has a thread of its own running.
+void studioRest();
 
 std::unique_ptr<Sample> makeStudioPad(const StudioSound& s, double sampleRate);
 
@@ -109,6 +112,7 @@ class StudioPlayer {
   void noteOn(int midi, int vel, int64_t gateFrames, int voicesInChord, int tag, bool slide, const SynthParams& p);
   void noteOff(int tag);
   void allNotesOff();
+  void setBend(float semitones) { bend_ = semitones; }                 // the pitch wheel: moves everything that sounds
   bool process(float* l, float* r, int n, const SynthParams& p);       // adds into l and r; false: nothing sounds
  private:
   enum Stage : uint8_t { Off, Attack, Decay, Release, Cut };
@@ -134,7 +138,7 @@ class StudioPlayer {
   uint64_t clock_ = 0;
   uint32_t turn_[2] = {}, rng_ = 0x2F6E2B1u;
   Svf flt_[2];
-  float tilt_[2] = {}, cut_ = -1.0f, amp_ = 1.0f, lfoPh_ = 0.0f;
+  float tilt_[2] = {}, cut_ = -1.0f, amp_ = 1.0f, lfoPh_ = 0.0f, bend_ = 0.0f;
 };
 
 }  // namespace ld

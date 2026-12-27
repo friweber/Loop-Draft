@@ -224,6 +224,14 @@ bool Session::syncSounds(const Project& p) {
   return given;
 }
 
+void Session::finishLoading() {
+  if (!waiting_) return;
+  const Project& p = heard_ ? *heard_ : proj_;
+  for (const auto& pad : p.pads) if (pad.sound) studioPadLoad(pad.sound, engine_.sampleRate());
+  for (const auto& sp : p.synths) if (sp.mode == SynthMode::Studio && sp.studio) studioLoad(int(sp.studio));
+  syncSounds(p);
+}
+
 void Session::beginBatch() { if (batch_ == 0) beginEdit(); ++batch_; }
 void Session::endBatch() { if (batch_ > 0 && --batch_ == 0) commit(); }
 

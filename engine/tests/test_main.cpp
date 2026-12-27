@@ -2440,6 +2440,96 @@ static std::vector<float> hear(Session& s, double seconds) {
   for (size_t at = 0; at < l.size(); at += 256) s.engine().render(l.data() + at, r.data() + at, int(std::min<size_t>(256, l.size() - at)));
   return l;
 }
+// Playing from a MIDI keyboard, as the plugin does: touch, the sustain pedal, the pitch wheel, and drum pads.
+static void testKeyboardPlaying() {
+  const double sr = 48000.0;
+  CHECK(std::fabs(velGain(keyVel(100)) - velGain(1)) < 0.01f && velGain(keyVel(127)) == velGain(2));   // the same scale as the patterns
+  CHECK(velAccent(keyVel(127)) == velAccent(2) && velAccent(keyVel(64)) == 0.0f && velAccent(1) == 0.0f);
+  CHECK(cleanVel(0) == 1 && cleanVel(7) == 2 && cleanVel(keyVel(500)) == keyVel(127) && keyVel(0) == keyVel(1));
+  setStudioFolder(LD_STUDIO);
+  for (int kind = 0; kind < 2; ++kind) {           // a computed synth, a real piano
+    Session s(sr);
+    s.resetToDemo();
+    if (kind) s.setStudioInstrument(1, 1); else s.applyInstrument(1, 1);
+    s.finishLoading();
+    CHECK(!s.loadingSounds());
+    s.setParam(P_SYN_MOTION, 1, 0.3f);             // no drift: takes can be compared
+    s.setParam(P_SYN_LFO_DEPTH, 1, 0.0f);
+    for (int t = 0; t < kNumTracks; ++t) { s.setParam(P_FX_REVERB, t, 0.0f); s.setParam(P_FX_DELAY, t, 0.0f); for (int f = 0; f < kFxSlots; ++f) s.setFxSlot(t, f, 0, 0.5f, 0.5f, false); }
+    Engine& e = s.engine();
+    const auto quiet = [&] { e.rtAllNotesOff(); hear(s, 6.0); };
+    double last = 0.0;
+    for (int v : {20, 50, 80, 100, 127}) {         // the harder, the louder
+      e.rtNoteOn(1, 57, keyVel(v));
+      const double now = rmsOf(hear(s, 0.4), 0.0, 0.4, sr);
+      CHECK(now > last * 1.15);
+      last = now;
+      quiet();
+    }
+    // the pedal: a key that is let go rings on until the pedal comes up; a key that is still held rings on after that
+    e.rtNoteOn(1, 57, keyVel(100)); hear(s, 0.3); e.rtNoteOff(1, 57); hear(s, 2.0);
+    const double let = rmsOf(hear(s, 0.2), 0.0, 0.2, sr);
+    quiet();
+    e.rtSustain(1, true);
+    e.rtNoteOn(1, 57, keyVel(100)); hear(s, 0.3); e.rtNoteOff(1, 57); hear(s, 0.7);
+    const double held = rmsOf(hear(s, 0.2), 0.0, 0.2, sr);
+    CHECK(held > 0.003 && held > 8.0 * let);
+    e.rtNoteOn(1, 57, keyVel(100)); hear(s, 0.2);   // the same key again, and this time it stays down
+    e.rtSustain(1, false); hear(s, 0.7);
+    CHECK(rmsOf(hear(s, 0.2), 0.0, 0.2, sr) > 8.0 * let);
+    e.rtNoteOff(1, 57); hear(s, 2.0);
+    CHECK(rmsOf(hear(s, 0.2), 0.0, 0.2, sr) < held * 0.05);
+    e.rtSustain(1, true); e.rtNoteOn(1, 57, 1); e.rtNoteOff(1, 57); e.rtAllNotesOff(); hear(s, 6.0);   // "all notes off" also lifts the pedal
+    e.rtNoteOn(1, 57, 1); hear(s, 0.2); e.rtNoteOff(1, 57); hear(s, 2.0);
+    CHECK(rmsOf(hear(s, 0.2), 0.0, 0.2, sr) < held * 0.05);
+    // the wheel: two semitones up sounds like the key two semitones up
+    quiet();
+    const auto pitch = [&](int key, float bend) {
+      quiet();
+      e.rtBend(1, bend); e.rtNoteOn(1, key, keyVel(100)); hear(s, 0.15);
+      const auto x = hear(s, 0.25);
+      e.rtNoteOff(1, key);
+      std::vector<double> like;                    // how much the sound is like itself, so many samples later
+      for (int lag = int(sr / 700.0); lag < int(sr / 90.0); ++lag) {
+        double c = 0.0, a = 0.0, b = 0.0;
+        for (size_t i = 0; i + size_t(lag) < 8000; ++i) { c += double(x[i]) * x[i + size_t(lag)]; a += double(x[i]) * x[i]; b += double(x[i + size_t(lag)]) * x[i + size_t(lag)]; }
+        like.push_back(c / std::sqrt(a * b + 1e-12));
+      }
+      const double top = *std::max_element(like.begin(), like.end());
+      double at = 1.0;
+      for (size_t k = 1; k + 1 < like.size(); ++k)   // the first peak that is about as high as the highest, not an octave below it
+        if (like[k] > 0.93 * top && like[k] >= like[k - 1] && like[k] > like[k + 1]) {
+          at = double(int(sr / 700.0)) + double(k) + 0.5 * (like[k - 1] - like[k + 1]) / (like[k - 1] - 2.0 * like[k] + like[k + 1]);
+          break;
+        }
+      return sr / at;
+    };
+    const double plain = pitch(57, 0.0f), up = pitch(57, 2.0f), key = pitch(59, 0.0f);
+    if (std::fabs(up / key - 1.0) > 0.012) std::printf("    kind %d: %.1f Hz, bent %.1f, the key %.1f\n", kind, plain, up, key);
+    CHECK(std::fabs(up / key - 1.0) < 0.012 && up > plain * 1.08);
+    CHECK(std::fabs(pitch(57, 0.0f) / plain - 1.0) < 0.003);
+  }
+  // pads: the General MIDI note of the real drum that is on a pad, then the pad's own note
+  Session s(sr);
+  s.resetToDemo();
+  s.setPadSound(4, 61, false);                     // Conga High (63)
+  s.finishLoading();
+  hear(s, 0.1);
+  CHECK_EQ(s.engine().rtPadForMidiNote(63), 4);
+  CHECK_EQ(s.engine().rtPadForMidiNote(36), 0); CHECK_EQ(s.engine().rtPadForMidiNote(38), 1);
+  s.engine().rtTriggerPad(4, keyVel(30)); const double soft = rmsOf(hear(s, 1.5), 0.0, 0.2, sr);
+  s.engine().rtTriggerPad(4, keyVel(120)); const double hard = rmsOf(hear(s, 1.5), 0.0, 0.2, sr);
+  CHECK(soft > 1e-4 && hard > 3.0 * soft);
+  // the loader's thread can be ended at any time, and starts again with the next sound that is asked for
+  studioRest();
+  studioForget();
+  s.setStudioInstrument(0, 12);
+  CHECK(s.loadingSounds() && waitForSounds(s));
+  s.setStudioInstrument(1, 20); studioRest(); s.finishLoading();
+  CHECK(!s.loadingSounds());
+  studioRest(); studioRest();
+}
+
 static void testStudioInSession() {
   const double sr = 48000.0;
   setStudioFolder(LD_STUDIO);
@@ -2930,6 +3020,7 @@ int main(int argc, char** argv) {                // an argument: only the tests 
     {"real drums: takes in turn, hard and soft, ringing", testStudioDrums},
     {"real drums: their own notes in the MIDI export", testStudioDrumNotes},
     {"real sounds in a session: loading, undo, files, listening, export", testStudioInSession},
+    {"played from a MIDI keyboard: touch, pedal, pitch wheel, pads", testKeyboardPlaying},
     {"without the recordings, and with damaged ones", testStudioWithoutPacks},
     {"a recorded note is as long as it was held", testRecordedNoteLength},
   };
