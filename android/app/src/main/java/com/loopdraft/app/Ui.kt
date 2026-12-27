@@ -283,6 +283,47 @@ class AppState {
     var onLoadBreak: () -> Unit = {}
     private var frames = 0
 
+    /** LOOP: only the bar that is open goes round. Opening another bar takes the loop there. A song waits until LOOP is off. */
+    var loopOn by mutableStateOf(false)
+    private var loopSent = -1
+    private var songWaits = false
+
+    /** Opens a bar: drums and synths always show the same one. */
+    fun openBar(bar: Int) { drumBar = bar; if (rollPage / 2 != bar) rollPage = bar * 2 }
+    fun openPage(page: Int) { rollPage = page; drumBar = page / 2 }
+
+    private fun sendLoop() {
+        val bar = if (loopOn && heardKey.isEmpty()) drumBar.coerceIn(0, Native.sceneBars(scene) - 1) else -1
+        if (bar != loopSent) { loopSent = bar; Native.setLoopBar(bar) }
+    }
+
+    /** One tap: the bar goes round, and starts if nothing plays. The next tap: the groove (or the song) goes on. */
+    fun toggleLoop() {
+        loopOn = !loopOn
+        if (loopOn) {
+            stopListening()
+            // the bar on the screen is meant; where no bar can be seen, the one that sounds right now
+            val seen = tab == TAB_NOTES && !groovePicker && (track == 0 || rollMode)
+            if (!seen && playing && step >= 0) openBar(step / 16)
+            songWaits = songMode
+            if (songMode) { songMode = false; Native.setSongMode(false) }
+            sendLoop()
+            if (!playing) Native.play(scene)
+        } else {
+            sendLoop()
+            if (songWaits) { songMode = true; Native.setSongMode(true) }
+            songWaits = false
+        }
+    }
+
+    /** SONG on or off. A song that is switched on is heard: no bar is held any more. */
+    fun switchSong(on: Boolean) {
+        if (on) { loopOn = false; sendLoop() }
+        songWaits = false
+        songMode = on
+        Native.setSongMode(on)
+    }
+
     /** Runs once per screen frame. */
     fun frame() {
         if (Native.poll()) rev++
@@ -301,6 +342,8 @@ class AppState {
             if ((!playing && heardFrames > 45) || tab != TAB_NOTES || !groovePicker || track != heardTrack) stopListening()
         }
         frames++
+        if (frames % 60 == 0) loopSent = -2      // said again now and then: the sound engine may have been started anew
+        sendLoop()
         if (frames % 180 == 0) Native.saveIfDirty()
         if (frames % 120 == 0) info = Native.info()
     }
@@ -659,6 +702,7 @@ fun TopBar(s: AppState) {
             HwButton("REC", on = s.rec, ledColor = skin.danger, showLed = true, height = 38.dp, pad = 8.dp) {
                 s.rec = !s.rec; Native.setRecording(s.rec)
             }
+            HwButton("LOOP", on = s.loopOn, ledColor = skin.secondary, height = 38.dp, pad = 9.dp) { s.toggleLoop() }
             HwButton("-", height = 38.dp, pad = 10.dp) { setBpm(bpm - 1) }
             SevenSegmentBpm(bpm)
             HwButton("+", height = 38.dp, pad = 10.dp) { setBpm(bpm + 1) }
@@ -761,6 +805,7 @@ fun SideRail(s: AppState) {
             HwButton("REC", on = s.rec, ledColor = skin.danger, showLed = true, height = 38.dp, pad = 8.dp) {
                 s.rec = !s.rec; Native.setRecording(s.rec)
             }
+            HwButton("LOOP", on = s.loopOn, ledColor = skin.secondary, height = 38.dp, pad = 9.dp) { s.toggleLoop() }
         }
         Row(horizontalArrangement = gap, verticalAlignment = Alignment.CenterVertically) {
             HwButton("-", Modifier.weight(1f), height = 36.dp) { setBpm(bpm - 1) }
@@ -834,8 +879,9 @@ fun DrumPad(s: AppState, i: Int, label: String, modifier: Modifier) {
     }
 }
 
+/** The bars of a groove. While LOOP is on, the open bar has the colour of the LOOP button: that one goes round. */
 @Composable
-fun BarPicker(bars: Int, current: Int, playingBar: Int, onPick: (Int) -> Unit) {
+fun BarPicker(bars: Int, current: Int, playingBar: Int, loop: Boolean, onPick: (Int) -> Unit) {
     val skin = LocalSkin.current
     if (bars <= 1) return
     for (first in 0 until bars step 8) {
@@ -846,7 +892,7 @@ fun BarPicker(bars: Int, current: Int, playingBar: Int, onPick: (Int) -> Unit) {
                         text = if (bars > 8) "${b + 1}" else "B${b + 1}",
                         modifier = Modifier.weight(1f),
                         on = b == current || b == playingBar,
-                        ledColor = if (b == playingBar) skin.positive else skin.primary,
+                        ledColor = if (loop && b == current) skin.secondary else if (b == playingBar) skin.positive else skin.primary,
                         height = 28.dp,
                         pad = 1.dp
                     ) { onPick(b) }
@@ -874,7 +920,7 @@ fun DrumGridAssembler(
     val skin = LocalSkin.current
     val rollLabel = when (s.drumRollMode) { 3 -> "2X"; 4 -> "3X"; 5 -> "4X"; else -> "ROLL" }
     ModulePanel(
-        title = "Drum Grid 8x16 • Bar ${bar + 1}/$bars",
+        title = if (s.loopOn) "Bar ${bar + 1} of $bars goes round" else "Drum Grid 8x16 • Bar ${bar + 1}/$bars",
         accent = accent,
         trailing = {
             HwButton(rollLabel, on = s.drumRollMode > 0, ledColor = skin.secondary, height = 26.dp, pad = 6.dp) {
@@ -883,7 +929,7 @@ fun DrumGridAssembler(
             HwButton("ACC", on = s.accent, ledColor = skin.tertiary, height = 26.dp, pad = 6.dp) { s.accent = !s.accent }
         }
     ) {
-        BarPicker(bars, bar, if (s.playing) s.step / 16 else -1) { s.drumBar = it }
+        BarPicker(bars, bar, if (s.playing) s.step / 16 else -1, s.loopOn) { s.openBar(it) }
 
         // Beat ruler header (1..16)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -1075,7 +1121,7 @@ fun DrumsTab(s: AppState, sound: Boolean) {
             }
         ) {
             padPicker(false)
-            BarPicker(bars, bar, if (s.playing) s.step / 16 else -1) { s.drumBar = it }
+            BarPicker(bars, bar, if (s.playing) s.step / 16 else -1, s.loopOn) { s.openBar(it) }
             for (row in 0 until 2) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (col in 0 until 8) {
                     val stInBar = row * 8 + col
@@ -1387,10 +1433,10 @@ fun GhostPianoRoll(
             HwButton(
                 "${pg / 2 + 1}" + (if (pg % 2 == 0) "a" else "b"),
                 on = pg == page,
-                ledColor = if (playingHere) skin.positive else skin.secondary,
+                ledColor = if (s.loopOn) skin.secondary else if (playingHere) skin.positive else skin.primary,
                 height = 27.dp,
                 pad = 7.dp
-            ) { s.rollPage = pg }
+            ) { s.openPage(pg) }
         }
     }
 
@@ -1763,8 +1809,7 @@ fun SongTab(s: AppState) {
             accent = skin.positive,
             trailing = {
                 HwButton(if (s.songMode) "SONG ON" else "SONG OFF", on = s.songMode, ledColor = skin.positive, showLed = true, height = 28.dp) {
-                    s.songMode = !s.songMode
-                    Native.setSongMode(s.songMode)
+                    s.switchSong(!s.songMode)
                     if (s.playing) Native.play(s.scene)
                 }
             }

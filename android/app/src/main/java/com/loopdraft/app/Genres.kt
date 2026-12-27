@@ -138,8 +138,7 @@ fun AppState.setUpGenre(g: Int, song: Boolean) {
     }
     Native.endBatch()
     if (song) {
-        songMode = true
-        Native.setSongMode(true)
+        switchSong(true)
         scene = 0; drumBar = 0; rollPage = 0; selChainPos = 0
     }
     genreMsg = genre.name + (if (song) ": a whole song is in grooves A to F (intro, groove, break, peak, build, outro) and on the SONG screen. SONG is on, so PLAY runs it from the start. "
@@ -170,8 +169,7 @@ fun AppState.loadStarterSong(n: Int) {
     val order = so.chain.map { it - 'A' }.filter { it in 0 until count }
     if (order.isNotEmpty()) Native.setChain(order.toIntArray())
     Native.endBatch()
-    songMode = true
-    Native.setSongMode(true)
+    switchSong(true)
     scene = 0; drumBar = 0; rollPage = 0; selChainPos = 0
     styleMsg = ""
     starterMsg = "${so.title} is in grooves A to ${SCENE_NAMES[(count - 1).coerceIn(0, NUM_SCENES - 1)]} and on the SONG screen. SONG is on, so PLAY runs it. UNDO takes it back."

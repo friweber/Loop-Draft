@@ -149,6 +149,11 @@ adb shell cmd window user-rotation lock 0; sleep 1
 land --ei tab 0 --ei track 2 --ez grooves true --es gstyle trap; shot 68_land_grooves
 land --ei tab 0 --ei track 1 --ez roll true; shot 69_land_piano_roll
 adb shell cmd window user-rotation lock 0; sleep 1
+# 0.19: LOOP. The test tells which bars were heard; then the pictures: a bar that goes round, on the drums and in the piano roll
+go --ei tab 0 --ei track 0 --es kit loop; sleep 21; shot 85_loop_drums
+go --ei tab 0 --ei track 1 --ez roll true --ez loop true; shot 86_loop_roll
+land --ei tab 0 --ei track 0 --ez loop true; shot 87_land_loop
+adb shell cmd window user-rotation lock 0; sleep 1
 adb shell pidof com.loopdraft.app || { echo "FAIL: app died while switching screens"; fail=1; }
 
 adb logcat -d > "$OUT/logcat.txt"
@@ -194,5 +199,6 @@ grep -Eq "real first=\[[A-Z][A-Za-z ]+\] off=true now=\[Grand Piano\] pads=8 bel
 grep -q "studio all=76 bad=0" "$OUT/selftest.txt" || { echo "FAIL: not every recording could be loaded"; fail=1; }
 grep -Eq "style Jazz Swing entries=37 .*sound\[bpm=80 kit=2 notesKept=true undo=true\] tune\[bpm=80 chain=8 " "$OUT/selftest.txt" || { echo "FAIL: a style played by a band did not come out right"; fail=1; }
 grep -q "allstyles entries=37 bad=0" "$OUT/selftest.txt" || { echo "FAIL: not every style on the STYLES page builds its tune"; fail=1; }
+grep -Eq "loop held=2 moved=0 open=0,1 free=0?123.* groove=5 song=false/true on=false" "$OUT/selftest.txt" || { echo "FAIL: LOOP did not hold the bar that is open, or the song did not come back"; fail=1; }
 [ "$fail" = 0 ] && echo "SMOKE TEST PASSED"
 exit "$fail"

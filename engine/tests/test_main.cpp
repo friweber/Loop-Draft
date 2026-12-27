@@ -2064,6 +2064,25 @@ static void testGroovesLanesLoopAndPreview() {
     for (int b = 0; b < 3; ++b) { e.hostTransport(true, qn, 120.0); e.render(l.data(), r.data(), block); qn += double(block) * 120.0 / (60.0 * sr); }
     CHECK_EQ(e.currentStep(), int(std::floor(qn * 4.0 - 1e-9)) % 64);
   }
+  {  // a bar is taken into a loop, moved and let go while the groove plays: the beat goes on; a song goes on from there
+    Project p = base;
+    p.scenes[0].bars = 4; p.scenes[1].bars = 1;
+    const int order[4] = {1, 1, 0, 1};
+    p.chainLen = 4; for (int k = 0; k < 4; ++k) p.chain[k] = order[k];
+    Engine e(sr);
+    e.setProject(p);
+    e.play(0);
+    std::vector<int> heard;                                 // every step, once
+    const auto run = [&](int n) { while (n > 0) { e.render(l.data(), r.data(), 64); const int st = e.currentStep(); if (heard.empty() || heard.back() != st) { heard.push_back(st); --n; } } };
+    run(22);                                                // bar two, the sixth step
+    CHECK_EQ(heard.back(), 21);
+    e.setLoopBar(3); run(12);
+    CHECK_EQ(heard[22], 48 + 6); CHECK_EQ(heard[31], 63); CHECK_EQ(heard[32], 48);
+    e.setLoopBar(0); run(1); CHECK_EQ(heard.back(), 2);
+    e.setLoopBar(-1); run(20); CHECK_EQ(heard.back(), 22);
+    e.setSongMode(true);                                    // the song has this groove at its third place
+    run(50); CHECK_EQ(e.chainPos(), 3); CHECK_EQ(e.currentScene(), 1);
+  }
   {  // a knob that moves inside the groove: the drums fade over two bars, the same at every block size
     Project p = base;
     p.scenes[0].bars = 2;

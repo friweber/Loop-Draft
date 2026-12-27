@@ -19,6 +19,7 @@ object Native {
     external fun stopTransport()
     external fun queueScene(scene: Int)
     external fun setSongMode(on: Boolean)
+    external fun setLoopBar(bar: Int)          // only this bar of the groove goes round; -1: the whole groove
     external fun setRecording(on: Boolean)
     external fun triggerPad(pad: Int, vel: Int)
     external fun noteOn(synth: Int, degree: Int, vel: Int)

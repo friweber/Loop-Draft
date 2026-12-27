@@ -174,7 +174,15 @@ void Engine::processCommands() {
         if (!playing_) scene_ = c.a;
         else if (!songMode_) pending_ = (c.a == scene_) ? -1 : c.a;
         break;
-      case Cmd::SongMode: songMode_ = c.a != 0; break;
+      case Cmd::SongMode:
+        songMode_ = c.a != 0;
+        if (songMode_ && playing_ && !hostSync_) {   // the song goes on from the groove that is playing, if it has it
+          const Project& p = *proj_;
+          if (chainPos_ < 0 || chainPos_ >= p.chainLen || p.chain[chainPos_] != scene_)
+            for (int k = 0; k < p.chainLen; ++k) if (p.chain[k] == scene_) { chainPos_ = k; break; }
+          if (chainPos_ < 0 || chainPos_ >= p.chainLen) chainPos_ = 0;
+        }
+        break;
       case Cmd::Record:   recording_ = c.a != 0; break;
       case Cmd::TrigPad:
         sampler_.trigger(c.a, proj_->pads[c.a], padSample(c.a), c.b);
@@ -448,7 +456,7 @@ void Engine::fireStep() {
   const int steps = sceneSteps(sc);
   if (step_ >= steps) step_ = 0;
   const int ls = loopStart(steps);
-  if (ls >= 0 && (step_ < ls || step_ >= ls + kStepsPerBar)) step_ = ls;
+  if (ls >= 0 && (step_ < ls || step_ >= ls + kStepsPerBar)) step_ = ls + step_ % kStepsPerBar;      // into the bar that goes round, without missing a beat
   const double sl = stepLen();
   if (step_ == 0 && songMode_) { autoPos_ = chainPos_; autoScene_ = scene_; autoStart_ = nextFire_; }   // a song slot starts sounding
 

@@ -256,6 +256,7 @@ JNI(void, play)(JNIEnv*, jobject, jint scene) { if (S()) S()->engine().play(scen
 JNI(void, stopTransport)(JNIEnv*, jobject) { if (S()) S()->engine().stop(); }
 JNI(void, queueScene)(JNIEnv*, jobject, jint scene) { if (S()) S()->engine().queueScene(scene); }
 JNI(void, setSongMode)(JNIEnv*, jobject, jboolean on) { if (S()) S()->engine().setSongMode(on == JNI_TRUE); }
+JNI(void, setLoopBar)(JNIEnv*, jobject, jint bar) { if (S()) S()->engine().setLoopBar(bar); }
 JNI(void, setRecording)(JNIEnv*, jobject, jboolean on) { if (S()) S()->engine().setRecording(on == JNI_TRUE); }
 JNI(void, triggerPad)(JNIEnv*, jobject, jint pad, jint vel) { if (S()) S()->engine().triggerPad(pad, vel); }
 JNI(void, noteOn)(JNIEnv*, jobject, jint synth, jint degree, jint vel) { if (S()) S()->engine().noteOn(synth, degree, vel); }

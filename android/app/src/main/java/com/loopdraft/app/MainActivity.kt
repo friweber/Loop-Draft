@@ -307,6 +307,7 @@ class MainActivity : ComponentActivity() {
         Native.setSongMode(state.songMode)
         Native.setRecording(state.rec)
         state.rev++
+        if (intent?.getBooleanExtra("loop", false) == true && !state.loopOn) { state.scene = 5; state.openBar(2); state.toggleLoop() }     // test option: LOOP is on
         Log.i("LoopDraft", "boot audio=${state.audioOk} bpm=${Native.getParam(P.BPM, 0).toInt()} ${state.info}")
         Log.i("LoopDraft", "kit engine=${Native.getParam(P.DRUM_ENGINE, 0).toInt()} ownBreak=${Native.hasOwnBreak()}")
         when (intent?.getStringExtra("kit")) {     // test options: bounce the loop into the slicer, leave the slicer, come back
@@ -386,6 +387,28 @@ class MainActivity : ComponentActivity() {
                 Log.i("LoopDraft", "lfo a=${a[0].toInt()},${a[2].toInt()} b=${b[0].toInt()},${b[1].toInt()} c=${c[0].toInt()} can=${Native.lfoCanMove(P.SYN_CUTOFF)},${Native.lfoCanMove(P.SYN_ATTACK)} name=[${controlName(b[0].toInt(), b[1].toInt())}]")
                 state.pickTrack(1); state.selLfo = 1; state.mixPage = 1
                 if (intent?.getBooleanExtra("picking", false) == true) { state.pickLfo = 2; state.tab = TAB_SOUND }
+            }
+            "loop" -> {
+                // test option: LOOP. One tap holds the open bar, opening another one takes the loop there, the next tap lets the
+                // whole groove go on. A song waits in the meantime and comes back.
+                Native.copyScene(0, 5); Native.growScene(5, 4)
+                state.switchSong(true); state.scene = 5; state.openBar(2)
+                Thread {
+                    fun ui(f: () -> Unit) { val done = java.util.concurrent.CountDownLatch(1); runOnUiThread { f(); done.countDown() }; done.await() }
+                    fun bars(ms: Long): String {
+                        val seen = java.util.TreeSet<Int>(); val end = System.currentTimeMillis() + ms
+                        while (System.currentTimeMillis() < end) { val st = Native.currentStep(); if (Native.isPlaying() && st >= 0) seen.add(st / 16); Thread.sleep(12) }
+                        return seen.joinToString("")
+                    }
+                    ui { state.toggleLoop() }
+                    Thread.sleep(500); val one = bars(4500); val song = state.songMode; val sc = Native.currentScene()
+                    ui { state.openPage(1) }
+                    Thread.sleep(500); val two = bars(4500); val both = "${state.drumBar},${state.rollPage}"
+                    ui { state.toggleLoop() }
+                    val all = bars(8000)
+                    Log.i("LoopDraft", "loop held=$one moved=$two open=$both free=$all groove=$sc song=$song/${state.songMode} on=${state.loopOn}")
+                    ui { state.toggleLoop() }
+                }.start()
             }
             "long" -> {
                 // test option: groove H, sixteen bars long, filled by repeating groove A
@@ -473,7 +496,7 @@ class MainActivity : ComponentActivity() {
                 var bad = 0
                 fun step(i: Int) {
                     if (i >= entries.size) {
-                        state.songMode = false; Native.setSongMode(false)
+                        state.switchSong(false)
                         state.styleMsg = ""; state.styleSel = -1
                         Log.i("LoopDraft", "allstyles entries=${entries.size} bad=$bad")
                         state.rev++

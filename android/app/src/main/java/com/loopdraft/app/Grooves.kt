@@ -463,8 +463,7 @@ fun AppState.applyStyle(e: StyleEntry, tune: Boolean) {
         return
     }
     if (tune) {
-        songMode = true
-        Native.setSongMode(true)
+        switchSong(true)
         scene = 0; drumBar = 0; rollPage = 0; selChainPos = 0
     }
     styleMsg = if (tune) "${e.name}: the example \"${ex.example}\" is in grooves A to ${SCENE_NAMES[count - 1]} (main part, variation, break, fill) and on the SONG screen. " +
