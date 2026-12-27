@@ -10,13 +10,8 @@
 
 #include <juce_audio_utils/juce_audio_utils.h>
 
+#include "Content.h"
 #include "loopdraft/session.h"
-
-struct LibraryEntry {
-  juce::String kind, name, style;
-  const char* data = nullptr;
-  int size = 0;
-};
 
 // Loop Live is Loop Master with the instruments on the table wired in: built from the same sources with LOOP_LIVE=1.
 #ifndef LOOP_LIVE
@@ -30,6 +25,7 @@ class LoopMasterProcessor : public juce::AudioProcessor, private juce::Timer {
 
   void prepareToPlay(double sampleRate, int samplesPerBlock) override;
   void releaseResources() override {}
+  void setNonRealtime(bool offline) noexcept override;   // a render waits for the recordings
   bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
   void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
   using juce::AudioProcessor::processBlock;
@@ -52,10 +48,22 @@ class LoopMasterProcessor : public juce::AudioProcessor, private juce::Timer {
   // ---- for the editor (hold lock() around every use of session()) ----
   juce::CriticalSection& lock() { return sessionLock_; }
   ld::Session& session() { return *session_; }
-  const std::vector<LibraryEntry>& library() const { return library_; }
+  const std::vector<LibraryEntry>& library() const { return content_->library; }
+  const std::vector<StyleEntry>& styles() const { return content_->styles; }
+  int findEntry(const char* kind, const juce::String& name) const { return content_->find(kind, name); }   // its place in the library, or -1
   bool openProjectFile(const juce::File& f);          // undoable
   bool saveProjectFile(const juce::File& f);
   juce::String importLibrary(const LibraryEntry& e, int scene, int synth, bool tempoAndKey);   // "" or what went wrong
+  // A style: tempo, key, drum kit, four sounds and their pedals. With `tune` also its example in the grooves and the
+  // order of the song. One undo step. Returns what to tell the user.
+  juce::String applyStyle(int style, bool tune);
+  // Listening, without changing the project: the main groove of a style, or a whole groove of the library, with its own
+  // sounds, key and tempo; or one part of a groove on a track, with its own sound or with the track's. "" or what went wrong.
+  juce::String listenStyle(int style);
+  juce::String listenGroove(const LibraryEntry& e);
+  juce::String listenPart(const LibraryEntry& e, int from, int to, bool withSound);
+  void listenScene(const ld::Scene& sc, int part);                                              // a pattern that is no library file
+  int putPart(const LibraryEntry& e, int scene, int from, int to, bool withSound);              // its length in bars, 0: nothing there
   // The techno database. genre 0..9: tempo, key, kit, four sounds and pedals for it; with song, also its patterns
   // stacked into grooves A..F and a song. One undo step. Returns what to tell the user.
   juce::String technoGenre(int genre, bool song);
@@ -125,8 +133,9 @@ class LoopMasterProcessor : public juce::AudioProcessor, private juce::Timer {
   bool projectFromMemory(const void* project, size_t projectSize, const void* breakWav, size_t breakSize);
   void renderSpan(juce::AudioBuffer<float>& buffer, int start, int count);
   void handleMidi(const juce::MidiMessage& m);
-  void buildLibrary();
   void adoptProjectValues();
+  void followProject();                                // host parameters whose value changed in the project take it over
+  bool buildGenre(ld::Project& w, int genre, bool song, juce::StringArray& missing);
   void applyLive(int target, int value, bool isNote, bool down);
   void rebuildNoteMap();
   struct LiveMap { int kind = 0, ch = 0, num = 0; };  // kind: 0 none, 1 controller, 2 note
@@ -140,8 +149,11 @@ class LoopMasterProcessor : public juce::AudioProcessor, private juce::Timer {
   bool soloWas_[ld::kNumTracks] = {};
   float djFilter_ = 0.0f;                           // after a load: host parameters take the project's values
 
+  juce::SharedResourcePointer<SharedContent> content_;  // before the session: it has to outlive it
   juce::CriticalSection sessionLock_;
   std::unique_ptr<ld::Session> session_;
+  std::atomic<bool> foreignSound_{false};              // something is heard with sounds of its own: the host's knobs keep out of it
+  std::atomic<bool> pedalTaken_[16];                   // the sustain pedal of this channel is tied to something live
   juce::SpinLock swapLock_;                            // the audio thread against a session being replaced
   double rate_ = 48000.0;
 
@@ -168,7 +180,6 @@ class LoopMasterProcessor : public juce::AudioProcessor, private juce::Timer {
   ld::Engine::OutEvent evs_[512];
   std::vector<float> scratch_;                         // for track outputs the host did not connect
   static constexpr int kScratchFrames = 2048;
-  std::vector<LibraryEntry> library_;
 
   JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(LoopMasterProcessor)
 };

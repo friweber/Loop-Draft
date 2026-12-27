@@ -2598,6 +2598,26 @@ static void testKeyboardPlaying() {
   s.setStudioInstrument(1, 20); studioRest(); s.finishLoading();
   CHECK(!s.loadingSounds());
   studioRest(); studioRest();
+  // a project whose recordings are bigger than what is kept in memory: all of them arrive, whatever was loaded before
+  for (int round = 0; round < 2; ++round) {
+    studioForget();
+    std::vector<std::shared_ptr<const StudioSound>> busy;       // somebody else in the program plays these
+    size_t bytes = 0;
+    for (const StudioInfo& i : studioInstruments()) if (bytes < (100u << 20)) { busy.push_back(studioLoad(i.id)); bytes += busy.back()->bytes(); }
+    Session big(sr);
+    big.resetToDemo();
+    big.beginBatch();
+    const int ids[4] = {63, 62, 60, 54};
+    for (int y = 0; y < 4; ++y) big.setStudioInstrument(y, ids[y]);
+    big.endBatch();
+    if (round == 0) { big.finishLoading(); CHECK(!big.loadingSounds()); }
+    else {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1500));                             // the screen comes for them late
+      big.poll();
+      CHECK(!big.loadingSounds());
+    }
+  }
+  studioForget();
 }
 
 static void testStudioInSession() {

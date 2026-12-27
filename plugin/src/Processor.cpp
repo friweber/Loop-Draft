@@ -1,6 +1,5 @@
 #include "Processor.h"
 
-#include "BinaryData.h"
 #include "Editor.h"
 #include "Techno.h"
 
@@ -83,34 +82,13 @@ LoopMasterProcessor::LoopMasterProcessor()
   midiTrackRaw_ = params.getRawParameterValue("miditrack");
   session_->engine().setSongLoop(false);          // in a host the song ends where it ends
   for (auto& ch : noteTaken_) for (auto& n : ch) n.store(false);
+  for (auto& c : pedalTaken_) c.store(false);
 
-  buildLibrary();
   adoptProjectValues();
   startTimerHz(30);
 }
 
 LoopMasterProcessor::~LoopMasterProcessor() { stopTimer(); }
-
-void LoopMasterProcessor::buildLibrary() {
-  for (int i = 0; i < LibraryData::namedResourceListSize; ++i) {
-    int size = 0;
-    const char* data = LibraryData::getNamedResource(LibraryData::namedResourceList[i], size);
-    if (!data || size <= 0) continue;
-    std::string err;
-    ld::ContentInfo info;
-    if (!ld::checkContent(std::string(data, size_t(size)), err, &info)) continue;
-    LibraryEntry e;
-    e.kind = juce::String(info.kind);
-    e.name = juce::String::fromUTF8(info.name.c_str());
-    e.style = juce::String::fromUTF8(info.style.c_str());
-    e.data = data;
-    e.size = size;
-    library_.push_back(e);
-  }
-  std::sort(library_.begin(), library_.end(), [](const LibraryEntry& a, const LibraryEntry& b) {
-    return a.name.compareIgnoreCase(b.name) < 0;
-  });
-}
 
 juce::RangedAudioParameter* LoopMasterProcessor::hostParam(int paramId, int index) const {
   for (size_t i = 0; i < maps_.size(); ++i)
@@ -150,8 +128,14 @@ void LoopMasterProcessor::timerCallback() {
     for (int i = 0; i < scope.blockSize1; ++i) handle(liveEvents_[scope.startIndex1 + i]);
     for (int i = 0; i < scope.blockSize2; ++i) handle(liveEvents_[scope.startIndex2 + i]);
   }
-  // A host parameter that moved (automation, a control in the editor) goes into the project.
-  // A project value that moved (undo, a preset from the library) goes to the host parameter.
+  if (!session_->previewing()) foreignSound_.store(false);
+  followProject();
+  if (!hostLeads_.load()) shownBpm_.store(double(session_->getParam(ld::P_BPM, 0)));
+}
+
+// A host parameter that moved (automation, a control in the editor) goes into the project.
+// A project value that moved (undo, a preset from the library) goes to the host parameter.
+void LoopMasterProcessor::followProject() {
   for (size_t i = 0; i < maps_.size(); ++i) {
     const float pv = raw_[i]->load();
     const float sv = session_->getParam(maps_[i].pid, maps_[i].index);
@@ -167,13 +151,22 @@ void LoopMasterProcessor::timerCallback() {
       lastSess_[i] = sv;
     }
   }
-  if (!hostLeads_.load()) shownBpm_.store(double(session_->getParam(ld::P_BPM, 0)));
+}
+
+void LoopMasterProcessor::setNonRealtime(bool offline) noexcept {
+  juce::AudioProcessor::setNonRealtime(offline);
+  if (!offline) return;
+  const juce::ScopedLock sl(sessionLock_);                      // a render does not wait for anybody: every sound has to be there
+  session_->finishLoading();
 }
 
 void LoopMasterProcessor::prepareToPlay(double sampleRate, int) {
-  if (sampleRate <= 0.0 || std::abs(sampleRate - rate_) < 0.5) return;
-  // The engine is built for one sample rate: a new session takes over the project.
   const juce::ScopedLock sl(sessionLock_);
+  if (sampleRate <= 0.0 || std::abs(sampleRate - rate_) < 0.5) {
+    if (isNonRealtime()) session_->finishLoading();
+    return;
+  }
+  // The engine is built for one sample rate: a new session takes over the project.
   juce::MemoryBlock project, breakWav;
   const bool have = projectToMemory(project, breakWav);
   auto fresh = std::make_unique<ld::Session>(sampleRate);
@@ -187,6 +180,7 @@ void LoopMasterProcessor::prepareToPlay(double sampleRate, int) {
   session_->engine().setSongMode(songMode_.load());
   session_->engine().setSongLoop(songLoop_.load());
   session_->engine().setDjFilter(djFilter_);
+  if (isNonRealtime()) session_->finishLoading();
   lastScene_ = -1;
 }
 
@@ -215,6 +209,11 @@ void LoopMasterProcessor::handleMidi(const juce::MidiMessage& m) {
   // Loop Master Live: controllers, and the notes that are tied to something, go to the message thread
   const int chan = juce::jlimit(1, 16, m.getChannel());
   const bool learning = learn_.load(std::memory_order_relaxed) >= 0;
+  if (track > 0 && m.isPitchWheel()) { e.rtBend(track - 1, float(m.getPitchWheelValue() - 8192) / 8192.0f * 2.0f); return; }   // two semitones either way
+  if (track > 0 && m.isSustainPedalOn() + m.isSustainPedalOff() > 0 && !learning && !pedalTaken_[chan - 1].load(std::memory_order_relaxed)) {
+    e.rtSustain(track - 1, m.isSustainPedalOn());
+    return;
+  }
   if (m.isController() || ((m.isNoteOn() || m.isNoteOff()) && (learning || noteTaken_[chan - 1][m.getNoteNumber()].load(std::memory_order_relaxed)))) {
     if (m.isController() && (m.getControllerNumber() >= 120)) { if (m.isAllNotesOff() || m.isAllSoundOff()) e.rtAllNotesOff(); return; }
     const auto scope = liveFifo_.write(1);
@@ -225,7 +224,7 @@ void LoopMasterProcessor::handleMidi(const juce::MidiMessage& m) {
     return;
   }
   if (m.isNoteOn()) {
-    const int vel = m.getVelocity() >= 100 ? 2 : 1;
+    const int vel = ld::keyVel(m.getVelocity());
     if (track == 0) {
       const int pad = e.rtPadForMidiNote(m.getNoteNumber());
       if (pad >= 0) e.rtTriggerPad(pad, vel);
@@ -305,7 +304,8 @@ void LoopMasterProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
   hostPlays_.store(plays);
 
   // host automation
-  for (size_t i = 0; i < maps_.size(); ++i) e.rtSetOverride(maps_[i].pid, maps_[i].index, raw_[i]->load());
+  if (foreignSound_.load(std::memory_order_relaxed)) e.rtClearOverrides();   // the levels and filters belong to the sounds that are heard
+  else for (size_t i = 0; i < maps_.size(); ++i) e.rtSetOverride(maps_[i].pid, maps_[i].index, raw_[i]->load());
   const int scene = juce::jlimit(0, ld::kNumScenes - 1, int(sceneRaw_->load() + 0.5f));
   if (scene != lastScene_) { e.rtQueueScene(scene); lastScene_ = scene; }
 
@@ -546,8 +546,94 @@ juce::String LoopMasterProcessor::importLibrary(const LibraryEntry& entry, int s
   target.synth = synth;
   target.tempoAndKey = tempoAndKey;
   std::string err;
-  if (session_->importContent(std::string(entry.data, size_t(entry.size)), target, err)) return {};
-  return juce::String(err.empty() ? "could not be loaded" : err);
+  if (!session_->importContent(entry.text(), target, err)) return juce::String(err.empty() ? "could not be loaded" : err);
+  followProject();                                              // so the new sound is not heard with the old one's filter and level
+  return {};
+}
+
+// ---- styles, and listening before taking ----
+
+juce::String LoopMasterProcessor::applyStyle(int index, bool tune) {
+  if (index < 0 || index >= int(styles().size())) return "That style is not here.";
+  const StyleEntry& st = styles()[size_t(index)];
+  const juce::ScopedLock sl(sessionLock_);
+  juce::String msg;
+  if (st.genre >= 0) {
+    msg = technoGenre(st.genre, tune);
+  } else {
+    ld::Session& s = *session_;
+    const int count = juce::jmin(int(ld::kNumScenes), int(st.grooves.size()));
+    std::string err;
+    s.beginBatch();
+    if (!tune) {
+      s.importContentSounds(library()[size_t(st.grooves[0])].text(), err, true);
+    } else {
+      for (int i = 0; i < count && err.empty(); ++i) {
+        s.clearScene(i);
+        s.setSceneBars(i, 1);                                   // the groove decides how long it is
+        ld::ContentTarget t;
+        t.scene = i; t.tempoAndKey = i == 0;
+        s.importContent(library()[size_t(st.grooves[size_t(i)])].text(), t, err);
+      }
+      int chain[ld::kMaxChain], len = 0;
+      for (int i = 0; i < st.chain.length() && len < ld::kMaxChain; ++i) {
+        const int sc = int(st.chain[i]) - int('A');
+        if (sc >= 0 && sc < count) chain[len++] = sc;
+      }
+      if (err.empty() && len > 0) s.setChain(chain, len);
+    }
+    s.endBatch();
+    if (!err.empty()) { s.undo(); return st.name + " could not be set up: " + juce::String(err); }
+    msg = tune ? st.name + ": \"" + st.example + "\" is in grooves A to " + juce::String::charToString(juce::juce_wchar('A' + count - 1)) + " and on the SONG page. Light SONG to hear it through. UNDO takes it back."
+               : st.name + ": tempo, key, drum kit, four sounds and their pedals are set. Your grooves keep their notes. UNDO takes it back.";
+  }
+  followProject();
+  if (hostLeads_.load() && std::abs(shownBpm_.load() - double(st.bpm)) > 0.5)
+    msg = "Your DAW runs at " + juce::String(shownBpm_.load(), 0) + " BPM, this style is made for " + juce::String(st.bpm, 0) + ": change it there.  " + msg;
+  return msg;
+}
+
+juce::String LoopMasterProcessor::listenStyle(int index) {
+  if (index < 0 || index >= int(styles().size())) return "That style is not here.";
+  const StyleEntry& st = styles()[size_t(index)];
+  if (st.genre < 0) return listenGroove(library()[size_t(st.grooves[0])]);
+  const juce::ScopedLock sl(sessionLock_);
+  auto w = std::make_unique<ld::Project>(session_->project());
+  juce::StringArray missing;
+  if (!buildGenre(*w, st.genre, true, missing)) return "That genre is not in the database.";
+  foreignSound_.store(true);
+  session_->previewProject(std::move(w), 3);                    // its fullest groove
+  return {};
+}
+
+juce::String LoopMasterProcessor::listenGroove(const LibraryEntry& e) {
+  const juce::ScopedLock sl(sessionLock_);
+  std::string err;
+  if (!session_->previewContent(e.text(), err)) return juce::String(err);
+  foreignSound_.store(true);
+  return {};
+}
+
+juce::String LoopMasterProcessor::listenPart(const LibraryEntry& e, int from, int to, bool withSound) {
+  const juce::ScopedLock sl(sessionLock_);
+  std::string err;
+  if (!session_->previewContentPart(e.text(), from, to, err, withSound)) return juce::String(err);
+  foreignSound_.store(withSound);
+  return {};
+}
+
+void LoopMasterProcessor::listenScene(const ld::Scene& sc, int part) {
+  const juce::ScopedLock sl(sessionLock_);
+  foreignSound_.store(false);
+  session_->preview(&sc, part);
+}
+
+int LoopMasterProcessor::putPart(const LibraryEntry& e, int scene, int from, int to, bool withSound) {
+  const juce::ScopedLock sl(sessionLock_);
+  std::string err;
+  const int bars = session_->putContentPart(e.text(), scene, from, to, err, withSound);
+  if (bars > 0 && withSound) followProject();
+  return bars;
 }
 
 // ---- the techno database ----
@@ -586,15 +672,13 @@ void setChain(ld::Project& w, const int* scenes, int n) {
 }
 }  // namespace
 
-juce::String LoopMasterProcessor::technoGenre(int genre, bool song) {
+// A genre in a project: tempo, key and sounds; with song also grooves A to F and their order.
+bool LoopMasterProcessor::buildGenre(ld::Project& w, int genre, bool song, juce::StringArray& missing) {
   const techno::Pack& pk = techno::pack();
-  if (genre < 0 || genre >= int(pk.genres.size()) || genre >= 10) return "That genre is not in the database.";
+  if (genre < 0 || genre >= int(pk.genres.size()) || genre >= 10) return false;
   const techno::Genre& g = pk.genres[size_t(genre)];
-  const juce::ScopedLock sl(sessionLock_);
-  auto w = std::make_unique<ld::Project>(session_->project());
-  w->bpm = g.bpm; w->root = g.root; w->scale = static_cast<ld::Scale>(juce::jlimit(0, 3, g.scale));
-  juce::StringArray missing;
-  technoSounds(*w, genre, library_, missing);
+  w.bpm = g.bpm; w.root = g.root; w.scale = static_cast<ld::Scale>(juce::jlimit(0, 3, g.scale));
+  technoSounds(w, genre, library(), missing);
   if (song) {
     auto tmp = std::make_unique<ld::Scene>();
     for (int i = 0; i < 6; ++i) {
@@ -602,11 +686,11 @@ juce::String LoopMasterProcessor::technoGenre(int genre, bool song) {
       auto sc = std::make_unique<ld::Scene>();
       int bars[5] = {0, 0, 0, 0, 0};
       if (const techno::Pattern* d = techno::findPattern(genre, true, part.drums, 0))
-        if (techno::blockToScene(d->off, d->size, *w, 0, *tmp)) { sc->drums = tmp->drums; bars[0] = tmp->bars; }
+        if (techno::blockToScene(d->off, d->size, w, 0, *tmp)) { sc->drums = tmp->drums; bars[0] = tmp->bars; }
       for (int y = 0; y < 4; ++y) {
         if (part.role[y] < 0) continue;
         if (const techno::Pattern* q = techno::findPattern(genre, false, part.role[y], part.which[y]))
-          if (techno::blockToScene(q->off, q->size, *w, y + 1, *tmp)) { sc->synth[y] = tmp->synth[y]; bars[1 + y] = tmp->bars; }
+          if (techno::blockToScene(q->off, q->size, w, y + 1, *tmp)) { sc->synth[y] = tmp->synth[y]; bars[1 + y] = tmp->bars; }
       }
       int total = 1;
       for (int b : bars) total = juce::jmax(total, b);
@@ -614,12 +698,21 @@ juce::String LoopMasterProcessor::technoGenre(int genre, bool song) {
       if (bars[0] > 0 && bars[0] < total) techno::tileDrums(sc->drums, bars[0], total);
       for (int y = 0; y < 4; ++y) if (bars[1 + y] > 0 && bars[1 + y] < total) techno::tileSynth(sc->synth[y], bars[1 + y], total);
       sc->bars = total;
-      w->scenes[i] = *sc;
+      w.scenes[i] = *sc;
     }
-    setChain(*w, techno::kSongChain, 12);
+    setChain(w, techno::kSongChain, 12);
   }
+  return true;
+}
+
+juce::String LoopMasterProcessor::technoGenre(int genre, bool song) {
+  const juce::ScopedLock sl(sessionLock_);
+  auto w = std::make_unique<ld::Project>(session_->project());
+  juce::StringArray missing;
+  if (!buildGenre(*w, genre, song, missing)) return "That genre is not in the database.";
   session_->replaceProject(*w);
-  juce::String msg = g.name + (song ? ": a whole song is in grooves A to F (intro, groove, break, peak, build, outro) and on the SONG page. "
+  followProject();
+  juce::String msg = techno::pack().genres[size_t(genre)].name + (song ? ": a whole song is in grooves A to F (intro, groove, break, peak, build, outro) and on the SONG page. "
                                     : ": tempo, key, drum kit, four sounds and pedals are set. ");
   msg << techno::kSetups[genre].why << " UNDO takes it all back.";
   if (!missing.isEmpty()) msg << " Not found in the library: " << missing.joinIntoString(", ") << ".";
@@ -643,7 +736,7 @@ juce::String LoopMasterProcessor::technoStarter(int song) {
   auto w = std::make_unique<ld::Project>(session_->project());
   w->bpm = so.bpm; w->root = so.root; w->scale = static_cast<ld::Scale>(juce::jlimit(0, 3, so.scale));
   juce::StringArray missing;
-  technoSounds(*w, so.genre, library_, missing);
+  technoSounds(*w, so.genre, library(), missing);
   auto tmp = std::make_unique<ld::Scene>();
   const int n = juce::jmin(ld::kNumScenes, int(so.scenes.size()));
   for (int i = 0; i < n; ++i) {
@@ -740,7 +833,12 @@ void LoopMasterProcessor::applyLive(int target, int value, bool isNote, bool dow
 
 void LoopMasterProcessor::rebuildNoteMap() {
   for (auto& ch : noteTaken_) for (auto& n : ch) n.store(false);
-  for (const auto& lm : liveMap_) if (lm.kind == 2 && lm.ch >= 1 && lm.ch <= 16) noteTaken_[lm.ch - 1][lm.num].store(true);
+  for (auto& c : pedalTaken_) c.store(false);
+  for (const auto& lm : liveMap_) {
+    if (lm.ch < 1 || lm.ch > 16) continue;
+    if (lm.kind == 2) noteTaken_[lm.ch - 1][lm.num].store(true);
+    if (lm.kind == 1 && lm.num == 64) pedalTaken_[lm.ch - 1].store(true);
+  }
 }
 
 void LoopMasterProcessor::liveForget(int target) {

@@ -180,6 +180,7 @@ struct Loaded {
   std::shared_ptr<const StudioSound> snd;
   std::shared_ptr<const Sample> pad;
   uint64_t used = 0;
+  bool collected = false;                          // somebody has come for it since it was loaded
   explicit operator bool() const { return snd || pad; }
   bool idle() const { return snd ? snd.use_count() == 1 : pad.use_count() == 1; }
   size_t bytes() const { return snd ? snd->bytes() : (pad->l.size() + pad->r.size()) * sizeof(float); }
@@ -204,6 +205,7 @@ class Library {
     const auto it = have_.find(key);
     if (it == have_.end()) return {};
     it->second.used = ++clock_;
+    it->second.collected = true;
     return it->second;
   }
   bool failed(Key key) { std::lock_guard<std::mutex> g(m_); return failed_.count(key) != 0; }
@@ -260,13 +262,16 @@ class Library {
       if (it != queue_.end()) queue_.erase(it);
     }
   }
+  // May it go? Not the one that was used last, and not one that was asked for a moment ago and still waits to be
+  // collected: a project with many instruments would otherwise push out its own sounds while it loads them.
+  bool ripe(const Loaded& l) const { return l.used != clock_ && (l.collected || clock_ - l.used > 400); }
   void trim(size_t keep) {
     size_t total = 0;
     for (const auto& e : have_) total += e.second.bytes();
     while (total > keep) {
       auto old = have_.end();
       for (auto it = have_.begin(); it != have_.end(); ++it)
-        if (it->second.idle() && (it->second.used != clock_ || keep == 0) && (old == have_.end() || it->second.used < old->second.used)) old = it;
+        if (it->second.idle() && (keep == 0 || ripe(it->second)) && (old == have_.end() || it->second.used < old->second.used)) old = it;
       if (old == have_.end()) break;
       total -= old->second.bytes();
       have_.erase(old);

@@ -1,8 +1,9 @@
 // Part of Editor.cpp (inside its unnamed namespace): the sound editors of the DRUMS and SYNTH pages.
 //
 // SYNTH: every engine is a synth of its own with its own front panel: only the controls that synth has, under its
-// own name and colour. The row on top is the shelf; a click takes another synth out and puts it on the table.
-// DRUMS: the pad that is selected (its sound, or a drum synthesized from scratch) and the break machine.
+// own name and colour. The row on top is the shelf; a click takes another synth out and puts it on the table. The first
+// one, Studio, plays recordings of real instruments: where the others show their wave, it lists who can play.
+// DRUMS: the pad that is selected (its sound, a real drum instead, or one synthesized from scratch) and the break machine.
 
 // A skin is everything about the look of the synths that is not the synth itself: the colours of each front panel,
 // where its three displays and its groups of controls sit, the colours of the displays. There is one skin so far,
@@ -16,12 +17,12 @@ struct SynthFace {
   juce::uint32 trace;                   // the colour of what the displays draw
   int order[3];                         // which column comes first: 0 the synth's own part, 1 the filter, 2 the envelope
   bool displaysOnTop;                   // the displays above their knobs, or below them like a console
-  int era;                              // 0: analog (wooden cheeks, screws, round knobs, tube scopes). 1: digital (flat, grooves, rings of lights, LCDs)
+  int era;                              // 0: analog (wooden cheeks, screws, round knobs, tube scopes). 1: digital (flat, grooves, rings of lights, LCDs). 2: recorded
   const char* year;                     // the year its kind of synth is from
 };
 struct Skin {
   const char* name;
-  SynthFace faces[ld::kNumSynthFaces];
+  SynthFace faces[ld::kNumSynthModes];
   juce::uint32 displayBack, displayGrid;
   float corner;                         // how round the panels are
 };
@@ -33,15 +34,28 @@ const Skin kSkins[] = {
     {"LM-V", "Vector", "Four sound sources in the corners; X and Y blend between them. Moving, morphing sounds.", 0xff24406e, 0xff142645, 0xffffca28, true, 0xffffd84a, {1, 0, 2}, true, 1, "1986"},
     {"LM-U", "Unison", "Seven detuned saws and a sub. Supersaw leads, hoovers, reese basses, big pads.", 0xff6b2a5e, 0xff401638, 0xfff7d6ef, true, 0xffff8fe6, {2, 0, 1}, true, 1, "1996"},
     {"LM-D", "Drawbar", "An organ built from harmonics, with a percussive click. House organs, stabs, soft pads.", 0xffe6dcc3, 0xffbdb08f, 0xff5a2d1a, false, 0xffffb35c, {0, 2, 1}, false, 0, "1955"},
-    {"LM-P", "Phase", "A sine wave bent out of shape, more at the start of each note. Digital basses, brass, resonant sweeps.", 0xffc3c9d1, 0xff8d95a0, 0xff1e4fa3, false, 0xff5cc8ff, {1, 2, 0}, true, 1, "1984"}},
+    {"LM-P", "Phase", "A sine wave bent out of shape, more at the start of each note. Digital basses, brass, resonant sweeps.", 0xffc3c9d1, 0xff8d95a0, 0xff1e4fa3, false, 0xff5cc8ff, {1, 2, 0}, true, 1, "1984"},
+    {"LM-R", "Studio", "Real instruments, recorded note by note.", 0xfff3ede0, 0xffd2c7b2, 0xff8c1d18, false, 0xffffc069, {0, 1, 2}, true, 2, ""}},
    0xff0b0d0e, 0x24ffffff, 10.0f},
 };
 constexpr int kNumSkins = int(sizeof(kSkins) / sizeof(kSkins[0]));
+constexpr int kStudioFace = int(ld::SynthMode::Studio);
+const int kShelf[ld::kNumSynthModes] = {kStudioFace, 0, 1, 2, 3, 4, 5, 6};       // the real instruments first
+// The real drums, by kind; the engine's names for the kinds, and the kind that suits each pad.
+const char* const kHitGroups[6][2] = {{"kick", "KICKS"}, {"snare", "SNARES"}, {"hats", "HATS"}, {"cymbals", "CYMBALS"}, {"toms", "TOMS"}, {"hands", "HANDS"}};
+const int kUsualHits[ld::kNumPads] = {0, 1, 5, 2, 2, 1, 4, 5};
+
+juce::String fmtRing(float v) { return v >= 1.99f ? juce::String("rings") : fmtSecs(v); }
+juce::String fmtTouch(float v) { return (v < 0.34f ? "soft " : (v > 0.69f ? "hard " : "")) + fmtPct(v); }
+juce::String fmtWidth(float v) { return v < 0.02f ? juce::String("mono") : (std::abs(v - 0.5f) < 0.015f ? juce::String("as it is") : fmtPct(v)); }
+juce::String fmtTone(float v) { return v < 0.485f ? "bright " + juce::String(juce::roundToInt((0.5f - v) * 200.0f)) : (v > 0.515f ? "warm " + juce::String(juce::roundToInt((v - 0.5f) * 200.0f)) : juce::String("as it is")); }
 
 class SoundPanel : public juce::Component {
  public:
   std::function<int()> sceneNow;                               // the groove that is open
   std::function<void(const juce::String&)> say;                // a line for the bottom of the window
+  std::function<void()> onStudio;                              // the real instruments were taken from the shelf
+  std::function<void(int)> onPreset;                           // a sound of the library was picked for the open synth
 
   const Skin& skin() const { return kSkins[juce::jlimit(0, kNumSkins - 1, p.skin)]; }
 
@@ -102,6 +116,21 @@ class SoundPanel : public juce::Component {
       const bool ok = p.session().resampleSceneToJungle(sceneNow ? sceneNow() : 0);
       if (say) say(ok ? "This groove's drums were recorded and are now the break, cut into eight slices." : "There are no drums in this groove to record.");
     }, "Records the drums of this groove as they sound now and makes that the break: your own pattern, chopped.");
+    // real drums for one pad, and real instruments for the synth
+    for (int i = 0; i < 6; ++i) {
+      groupBtn[i].setButtonText(kHitGroups[i][1]);
+      add(groupBtn[i], [this, i] { groupSel = i; fillLists(); }, "Which kind of real drum the list below shows.");
+    }
+    for (int i = 0; i < kMaxHits; ++i)
+      add(hitBtn[i], [this, i] { if (i < int(hits.size())) { const juce::ScopedLock sl(p.lock()); p.session().setPadSound(pad, hits[size_t(i)]->id); } },
+          "Puts this real drum on the selected pad and plays it. The rest of the kit stays.");
+    for (int i = 0; i < kNumRealFamilies; ++i) {
+      famBtn[i].setButtonText(juce::String(kFamilies[i].label).toUpperCase());
+      add(famBtn[i], [this, i] { familySel = i; fillLists(); }, "Shows the real instruments of this family.");
+    }
+    for (int i = 0; i < kMaxPresets; ++i)
+      add(presetBtn[i], [this, i] { if (onPreset && i < int(presets.size())) onPreset(presets[size_t(i)]); },
+          "Puts this instrument on the track, with the pedals that make it sound finished, and plays a note. Your notes stay.");
   }
 
   // call with the lock held
@@ -109,10 +138,47 @@ class SoundPanel : public juce::Component {
     const int mode = synthFaceOf(p.session(), synthNow);
     const bool jungle = int(p.session().getParam(ld::P_DRUM_ENGINE, 0) + 0.5f) == int(ld::DrumEngine::JungleSlicer);
     if (drumsNow == drums && padNow == pad && synthNow == synth && mode == face && jungle == breakOn && built) return;
+    if (padNow != pad) groupSel = -1;                           // the lists follow what is selected again
+    if (synthNow != synth || mode != face) familySel = -1;
     drums = drumsNow; pad = padNow; synth = synthNow; face = mode; breakOn = jungle; built = true;
     build();
+    fillLists();
     resized();
     repaint();
+  }
+
+  // What the two lists offer: the real drums of a kind, the real instruments of a family. Until somebody asks for
+  // another one, that is the kind of what is there now, or what suits the pad or track.
+  void fillLists() {
+    const juce::ScopedLock sl(p.lock());
+    const ld::Project& pr = p.session().project();
+    if (drums) {
+      const ld::StudioInfo* now = ld::studioInfo(pr.pads[pad].sound, true);
+      int want = groupSel >= 0 ? groupSel : kUsualHits[pad % ld::kNumPads];
+      if (groupSel < 0 && now) for (int i = 0; i < 6; ++i) if (juce::String(now->group) == kHitGroups[i][0]) want = i;
+      groupNow = want;
+      hits.clear();
+      for (const ld::StudioInfo& h : ld::studioHits()) if (juce::String(h.group) == kHitGroups[want][0]) hits.push_back(&h);
+      const bool show = !breakOn;
+      for (int i = 0; i < 6; ++i) { groupBtn[i].setVisible(show); groupBtn[i].setToggleState(i == want, juce::dontSendNotification); }
+      for (int i = 0; i < kMaxHits; ++i) {
+        hitBtn[i].setVisible(show && i < int(hits.size()));
+        if (i < int(hits.size())) hitBtn[i].setButtonText(hits[size_t(i)]->name);
+      }
+    } else if (face == kStudioFace) {
+      static const int usual[ld::kNumSynths] = {0, 1, 1, 3};
+      const ld::StudioInfo* now = ld::studioInfo(pr.synths[synth].studio, false);
+      int want = familySel >= 0 ? familySel : usual[synth % ld::kNumSynths];
+      if (familySel < 0 && now) for (int i = 0; i < kNumRealFamilies; ++i) if (juce::String(now->group) == kFamilies[i].group) want = i;
+      familyNow = want;
+      presets = familySounds(p.library(), want, true);
+      for (int i = 0; i < kNumRealFamilies; ++i) famBtn[i].setToggleState(i == want, juce::dontSendNotification);
+      for (int i = 0; i < kMaxPresets; ++i) {
+        presetBtn[i].setVisible(i < int(presets.size()));
+        if (i < int(presets.size())) presetBtn[i].setButtonText(p.library()[size_t(presets[size_t(i)])].name);
+      }
+    }
+    layoutLists();
   }
 
   // call with the lock held
@@ -127,8 +193,16 @@ class SoundPanel : public juce::Component {
       const int c = int(s.getParam(ld::P_PAD_CHOKE, pad) + 0.5f);
       chokeBtn.setButtonText(c == 0 ? "CHOKE: OFF" : "CHOKE: GROUP " + juce::String(c));
       const bool custom = s.project().customDrums[pad].enabled;
-      kitSoundBtn.setEnabled(custom);
-      if (custom != wasCustom) { wasCustom = custom; repaint(); }
+      const int hit = breakOn ? 0 : int(s.project().pads[pad].sound);
+      kitSoundBtn.setEnabled(custom || hit != 0);
+      if (custom != wasCustom || hit != hitWas) { wasCustom = custom; hitWas = hit; fillLists(); repaint(); }
+      {
+        const ld::StudioInfo* real = ld::studioInfo(hit, true);
+        const juce::String t = padName(s, pad).toUpperCase() + "  -  " + (breakOn ? juce::String("A SLICE OF THE BREAK") : real ? juce::String(real->name).toUpperCase() + ", A REAL DRUM"
+                                                                          : juce::String(custom ? "BUILT FROM SCRATCH" : "FROM THE KIT"));
+        if (t != padTitle) { padTitle = t; if (!sections.empty()) sections[0].title = "THIS PAD: " + padName(s, pad).toUpperCase(); repaint(); }
+      }
+      for (int i = 0; i < int(hits.size()) && i < kMaxHits; ++i) hitBtn[i].setToggleState(hits[size_t(i)]->id == hit, juce::dontSendNotification);
       useBreakBtn.setToggleState(breakOn, juce::dontSendNotification);
       writeBreakBtn.setEnabled(breakOn);
       if ((++frame % 8) == 1) {                                 // the picture of the pad's sound
@@ -148,17 +222,23 @@ class SoundPanel : public juce::Component {
       lfoBtn.setButtonText(targets[juce::jlimit(0, 3, int(s.getParam(ld::P_SYN_LFO_TARGET, synth) + 0.5f))]);
       const int o = int(std::floor(s.getParam(ld::P_SYN_OCTAVE, synth) + 0.5f));
       octBtn.setButtonText("OCTAVE " + juce::String(o > 0 ? "+" : "") + juce::String(o));
+      if (face == kStudioFace) {
+        const juce::String now = juce::String::fromUTF8(ld::soundName(sp));
+        if (now != soundWas) { soundWas = now; if (familySel < 0) fillLists(); }
+        for (int i = 0; i < int(presets.size()) && i < kMaxPresets; ++i)
+          presetBtn[i].setToggleState(p.library()[size_t(presets[size_t(i)])].name == now, juce::dontSendNotification);
+      }
     }
   }
 
   // The sentence for a painted part under the mouse.
   juce::String helpAt(juce::Point<int> at) const {
     if (!drums)
-      for (int i = 0; i < ld::kNumSynthFaces; ++i)
-        if (shelf[i].contains(at)) return juce::String(skin().faces[i].name) + ": " + skin().faces[i].about + " A click puts it on the table.";
+      for (int i = 0; i < ld::kNumSynthModes; ++i)
+        if (shelf[i].contains(at)) return juce::String(skin().faces[kShelf[i]].name) + ": " + skin().faces[kShelf[i]].about + " A click puts it on the table.";
     if (drums && waveArea.contains(at)) return "The sound of the selected pad, from its start to its end.";
     if (!drums) {
-      if (disp[0].contains(at)) return face == 3 ? juce::String("The four sources in the corners. Drag the dot: where it is, is what you hear.")
+      if (disp[0].contains(at)) return face == kStudioFace ? juce::String("Who plays: pick a family, then an instrument.") : face == 3 ? juce::String("The four sources in the corners. Drag the dot: where it is, is what you hear.")
                                                  : juce::String("What this synth's wave looks like right now. Turn its knobs and watch it change.");
       if (disp[1].contains(at)) return "The filter: everything to the right of the slope is taken away. The peak is the resonance.";
       if (disp[2].contains(at)) return "The shape of each note in time: how it comes in, falls, holds and fades.";
@@ -180,12 +260,14 @@ class SoundPanel : public juce::Component {
   void mouseDown(const juce::MouseEvent& ev) override {
     if (drums) return;
     if (face == 3 && disp[0].contains(ev.getPosition())) { dragXY = true; dragVector(ev, true); return; }
-    for (int i = 0; i < ld::kNumSynthFaces; ++i)
-      if (shelf[i].contains(ev.getPosition()) && i != face) {
+    for (int i = 0; i < ld::kNumSynthModes; ++i)
+      if (shelf[i].contains(ev.getPosition()) && kShelf[i] != face) {
+        const int want = kShelf[i];
+        if (want == kStudioFace) { if (onStudio) onStudio(); return; }
         const juce::ScopedLock sl(p.lock());
         p.session().beginEdit();
-        p.session().setParam(ld::P_SYN_MODE, synth, float(i));
-        if (say) say(juce::String(skin().faces[i].name) + " is on the table. " + skin().faces[i].about);
+        p.session().setParam(ld::P_SYN_MODE, synth, float(want));
+        if (say) say(juce::String(skin().faces[want].name) + " is on the table. " + skin().faces[want].about);
         return;
       }
   }
@@ -198,8 +280,8 @@ class SoundPanel : public juce::Component {
       r.removeFromTop(6);
     } else {
       auto top = r.removeFromTop(40);
-      const int sw = (top.getWidth() - 6 * (ld::kNumSynthFaces - 1)) / ld::kNumSynthFaces;
-      for (int i = 0; i < ld::kNumSynthFaces; ++i) { shelf[i] = top.removeFromLeft(sw); top.removeFromLeft(6); }
+      const int sw = (top.getWidth() - 6 * (ld::kNumSynthModes - 1)) / ld::kNumSynthModes;
+      for (int i = 0; i < ld::kNumSynthModes; ++i) { shelf[i] = top.removeFromLeft(sw); top.removeFromLeft(6); }
       r.removeFromTop(8);
       tableArea = r;
       r = r.reduced(12, 8);
@@ -246,6 +328,7 @@ class SoundPanel : public juce::Component {
           if (i + 1 < sec.buttons.size()) sec.buttons[i + 1]->setBounds(both.removeFromTop(bh));
         }
       }
+      layoutLists();
       return;
     }
     // drums: the sections flow from left to right and wrap
@@ -260,6 +343,7 @@ class SoundPanel : public juce::Component {
       const int w = 16 + int(sec.knobs.size()) * kws + btnCols * bw;
       if ((x + w > r.getRight() && x > r.getX()) || sec.newRow) { x = r.getX(); y += rowH + 8; }
       sec.box = juce::Rectangle<int>(x, y, juce::jmin(w, r.getWidth()), rowH);
+      if (sec.list) { sec.box = sec.box.withRight(r.getRight()); listArea = sec.box; x = r.getRight() + 8; continue; }     // the real drums take what is left of the row
       auto in = sec.box.reduced(8, 4).withTrimmedTop(16);
       for (size_t i = 0; i < sec.knobs.size(); ++i) {
         if (pool < kPool) knobs[pool]->setBounds(in.removeFromLeft(kws).withSizeKeepingCentre(kws - 4, juce::jmin(in.getHeight(), kws + 18)));
@@ -275,6 +359,38 @@ class SoundPanel : public juce::Component {
       }
       x += w + 8;
     }
+    layoutLists();
+  }
+
+  // The buttons of the two lists, inside the room they were given.
+  void layoutLists() {
+    if (!built) return;
+    if (drums) {
+      if (breakOn) return;
+      auto in = listArea.reduced(8, 4).withTrimmedTop(17);
+      auto top = in.removeFromTop(juce::jlimit(18, 24, in.getHeight() / 4));
+      kitSoundBtn.setBounds(top.removeFromRight(86)); top.removeFromRight(8);
+      const int gw = (top.getWidth() - 5 * 3) / 6;
+      for (auto& b : groupBtn) { b.setBounds(top.removeFromLeft(gw)); top.removeFromLeft(3); }
+      in.removeFromTop(5);
+      const int n = juce::jmin(kMaxHits, int(hits.size())), cols = n > 12 ? 5 : 4, rows = juce::jmax(2, (n + cols - 1) / cols);
+      const int h = juce::jmin(26, (in.getHeight() - 3 * (rows - 1)) / rows), w = (in.getWidth() - 3 * (cols - 1)) / cols;
+      for (int i = 0; i < n; ++i) hitBtn[i].setBounds(in.getX() + (i % cols) * (w + 3), in.getY() + (i / cols) * (h + 3), w, h);
+      return;
+    }
+    if (face != kStudioFace) return;
+    auto in = disp[0].reduced(8, 6);
+    const int n = juce::jmin(kMaxPresets, int(presets.size())), cols = n > 8 ? 3 : 2, rows = juce::jmax(3, (n + cols - 1) / cols);
+    const int fh = juce::jlimit(18, 24, in.getHeight() / 7);
+    for (int row = 0; row < 2; ++row) {                         // four families, then three
+      auto line = in.removeFromTop(fh);
+      const int perRow = row == 0 ? 4 : 3, fw = (line.getWidth() - 3 * (perRow - 1)) / perRow;
+      for (int i = row * 4; i < juce::jmin(kNumRealFamilies, row * 4 + perRow); ++i) { famBtn[i].setBounds(line.removeFromLeft(fw)); line.removeFromLeft(3); }
+      in.removeFromTop(3);
+    }
+    in.removeFromTop(4);
+    const int h = juce::jmin(28, (in.getHeight() - 3 * (rows - 1)) / rows), w = (in.getWidth() - 3 * (cols - 1)) / cols;
+    for (int i = 0; i < n; ++i) presetBtn[i].setBounds(in.getX() + (i % cols) * (w + 3), in.getY() + (i / cols) * (h + 3), w, h);
   }
 
   void paint(juce::Graphics& g) override {
@@ -293,17 +409,17 @@ class SoundPanel : public juce::Component {
       }
       g.setColour(col::muted);
       g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
-      g.drawText(juce::String(kPadNames[pad]).toUpperCase() + (wasCustom ? "  -  SYNTHESIZED" : (breakOn ? "  -  A SLICE OF THE BREAK" : "  -  FROM THE KIT")), waveArea.reduced(10, 4),
-                 juce::Justification::topLeft, false);
+      g.drawText(padTitle, waveArea.reduced(10, 4), juce::Justification::topLeft, false);
     } else {
       // the shelf
-      for (int i = 0; i < ld::kNumSynthFaces; ++i) {
-        const SynthFace& sf = skin().faces[i];
+      for (int i = 0; i < ld::kNumSynthModes; ++i) {
+        const SynthFace& sf = skin().faces[kShelf[i]];
         const auto b = shelf[i].toFloat();
         g.setGradientFill(juce::ColourGradient(juce::Colour(sf.top), b.getX(), b.getY(), juce::Colour(sf.bottom), b.getX(), b.getBottom(), false));
         g.fillRoundedRectangle(b, 5.0f);
-        g.setColour(i == face ? juce::Colours::white : juce::Colours::black.withAlpha(0.5f));
-        g.drawRoundedRectangle(b.reduced(1.0f), 5.0f, i == face ? 2.5f : 1.0f);
+        const bool out = kShelf[i] == face;                     // on the table
+        g.setColour(out ? (sf.lightInk ? juce::Colours::white : col::orange) : juce::Colours::black.withAlpha(0.5f));
+        g.drawRoundedRectangle(b.reduced(1.0f), 5.0f, out ? 2.5f : 1.0f);
         g.setColour(sf.lightInk ? juce::Colour(0xfff4f1e8) : juce::Colour(0xff1a1408));
         g.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
         g.drawText(juce::String(sf.name).toUpperCase(), shelf[i].reduced(8, 3), juce::Justification::centredLeft, true);
@@ -317,7 +433,7 @@ class SoundPanel : public juce::Component {
       g.fillRoundedRectangle(t, skin().corner);
       g.setColour(juce::Colours::black.withAlpha(0.5f));
       g.drawRoundedRectangle(t.reduced(1.0f), skin().corner, 2.0f);
-      if (f.era == 0) {                                         // analog: wooden cheeks left and right, screws, a fine line round the panel
+      if (f.era != 1) {                                         // analog, and the recorded one: wooden cheeks left and right, screws, a fine line round the panel
         for (int side = 0; side < 2; ++side) {
           const juce::Rectangle<float> cheek(side ? t.getRight() - 11.0f : t.getX(), t.getY() + 3.0f, 11.0f, t.getHeight() - 6.0f);
           g.setGradientFill(juce::ColourGradient(juce::Colour(0xff7b4a22), cheek.getX(), cheek.getY(), juce::Colour(0xff43260f), cheek.getRight(), cheek.getBottom(), false));
@@ -350,12 +466,13 @@ class SoundPanel : public juce::Component {
       boxLine = ink.withAlpha(0.25f);
       g.setColour(ink);
       g.setFont(juce::Font(juce::FontOptions(22.0f, juce::Font::bold)));
-      g.drawText(juce::String(f.name).toUpperCase(), tableArea.getX() + 16, tableArea.getY() + 8, 220, 28, juce::Justification::centredLeft, false);
+      const int nameX = tableArea.getX() + (f.era == 1 ? 16 : 34);   // clear of the screw
+      g.drawText(juce::String(f.name).toUpperCase(), nameX, tableArea.getY() + 8, 220, 28, juce::Justification::centredLeft, false);
       g.setColour(juce::Colour(f.cap));
-      g.fillRect(tableArea.getX() + 16, tableArea.getY() + 37, 60, 3);
+      g.fillRect(nameX, tableArea.getY() + 37, 60, 3);
       g.setColour(dim);
       g.setFont(juce::Font(juce::FontOptions(12.0f)));
-      g.drawText(juce::String(f.code) + "  " + (f.era ? "DIGITAL " : "ANALOG ") + f.year + "   " + f.about, tableArea.getX() + 190, tableArea.getY() + 10, tableArea.getWidth() - 206, 26, juce::Justification::centredLeft, true);
+      g.drawText(juce::String(f.code) + "  " + (f.era == 2 ? "RECORDED" : (f.era ? "DIGITAL " : "ANALOG ")) + f.year + "   " + f.about, tableArea.getX() + 190, tableArea.getY() + 10, tableArea.getWidth() - 206, 26, juce::Justification::centredLeft, true);
     }
     if (!drums) paintDisplays(g);
     for (const auto& sec : sections) {
@@ -444,10 +561,15 @@ class SoundPanel : public juce::Component {
     const bool lcd = f.era == 1;                                // a digital synth shows dark lines on a lit pane, an analog one a glowing line on black
     const juce::Colour trace(lcd ? juce::Colour(0xff0e150d) : juce::Colour(f.trace)), back(lcd ? juce::Colour(f.trace).withMultipliedSaturation(0.4f).withBrightness(0.74f) : juce::Colour(sk.displayBack)),
         grid(lcd ? juce::Colour(0x30000000) : juce::Colour(sk.displayGrid));
-    static const char* const ownTitle[ld::kNumSynthFaces] = {"THE TWO OSCILLATORS, ADDED", "ONE OPERATOR BENDS THE OTHER  -  faint: the start of a note", "THE STRING", "DRAG THE DOT", "SEVEN VOICES DRIFTING", "THE DRAWBARS", "A SINE, BENT  -  faint: the start of a note"};
-    const char* const titles[3] = {ownTitle[face], "FILTER", face == 2 ? "HOW LONG IT RINGS" : "ENVELOPE"};
+    static const char* const ownTitle[ld::kNumSynthModes] = {"THE TWO OSCILLATORS, ADDED", "ONE OPERATOR BENDS THE OTHER  -  faint: the start of a note", "THE STRING", "DRAG THE DOT", "SEVEN VOICES DRIFTING", "THE DRAWBARS", "A SINE, BENT  -  faint: the start of a note", ""};
+    const char* const titles[3] = {ownTitle[face], face == kStudioFace ? "TONE" : "FILTER", face == 2 ? "HOW LONG IT RINGS" : (face == kStudioFace ? "ENVELOPE, ON TOP OF THE RECORDING" : "ENVELOPE")};
     for (int d = 0; d < 3; ++d) {
       const auto b = disp[d].toFloat();
+      if (d == 0 && face == kStudioFace) {                      // no wave to show: here the instruments are listed
+        g.setColour(juce::Colours::black.withAlpha(0.10f));
+        g.fillRoundedRectangle(b, 7.0f);
+        continue;
+      }
       g.setColour(back);
       g.fillRoundedRectangle(b, lcd ? 1.5f : 9.0f);
       if (lcd) {                                                // the rows of an LCD
@@ -470,7 +592,7 @@ class SoundPanel : public juce::Component {
       g.strokePath(path, juce::PathStrokeType(width));
     };
     // ---- the synth's own display
-    {
+    if (face != kStudioFace) {
       auto area = disp[0].reduced(10, 16).toFloat();
       if (face == 3) {                                          // Vector: the pad with its four corners
         const auto pad2 = vectorPad().toFloat();
@@ -552,7 +674,8 @@ class SoundPanel : public juce::Component {
     // ---- the filter: what is let through, from low notes on the left to high on the right
     {
       const auto area = disp[1].reduced(10, 16).toFloat();
-      float fc = sp.cutoff * std::pow(2.0f, (0.5f - sp.feelWarmth) * 1.1f);
+      const bool real = face == kStudioFace;                    // there, warmth tilts the sound and a soft touch closes it a little
+      float fc = real ? sp.cutoff * (sp.vecX < 0.5f ? std::pow(2.0f, (sp.vecX - 0.5f) * 4.0f) : 1.0f) : sp.cutoff * std::pow(2.0f, (0.5f - sp.feelWarmth) * 1.1f);
       if (sp.lfoTarget == ld::LfoTarget::Cutoff && sp.lfoDepth > 0.0f) fc *= std::pow(2.0f, std::sin(two * clock * sp.lfoRate) * sp.lfoDepth * 1.5f);   // the wobble, as it happens
       fc = juce::jlimit(40.0f, 16000.0f, fc);
       const float q = juce::jmax(0.5f, sp.res);
@@ -561,7 +684,8 @@ class SoundPanel : public juce::Component {
       for (int i = 0; i <= n; ++i) {
         const float hz = 30.0f * std::pow(16000.0f / 30.0f, float(i) / float(n)), r = hz / fc;
         const float mag = 1.0f / std::sqrt((1.0f - r * r) * (1.0f - r * r) + (r / q) * (r / q));
-        const float db = juce::jlimit(-30.0f, 24.0f, 20.0f * std::log10(juce::jmax(1e-4f, mag)));
+        const float tilt = real ? (sp.feelWarmth - 0.5f) * 14.0f * (1.0f - 2.0f * hz * hz / (hz * hz + 490000.0f)) : 0.0f;
+        const float db = juce::jlimit(-30.0f, 24.0f, 20.0f * std::log10(juce::jmax(1e-4f, mag)) + tilt);
         const float px = area.getX() + float(i), py = area.getY() + area.getHeight() * (1.0f - (db + 30.0f) / 54.0f);
         if (i == 0) { curve.startNewSubPath(px, py); fill.startNewSubPath(px, area.getBottom()); fill.lineTo(px, py); } else { curve.lineTo(px, py); fill.lineTo(px, py); }
       }
@@ -609,7 +733,7 @@ class SoundPanel : public juce::Component {
   }
 
   struct Spec { const char* label; int pid; float lo, hi, centre; juce::String (*fmt)(float); const char* about; };
-  struct Section { juce::String title; std::vector<Spec> knobs; std::vector<juce::TextButton*> buttons; juce::Rectangle<int> box; bool newRow = false, wide = false; int slot = 3; };
+  struct Section { juce::String title; std::vector<Spec> knobs; std::vector<juce::TextButton*> buttons; juce::Rectangle<int> box; bool newRow = false, wide = false; int slot = 3; bool list = false; };
 
   void cycle(int pid, int count) {
     const juce::ScopedLock sl(p.lock());
@@ -628,12 +752,21 @@ class SoundPanel : public juce::Component {
     sections.clear();
     for (auto* b : {&wave1Btn, &wave2Btn, &lfoBtn, &octBtn, &reverseBtn, &chokeBtn, &kitSoundBtn, &useBreakBtn, &loadBreakBtn, &writeBreakBtn, &resliceBtn}) b->setVisible(false);
     for (auto& b : tmplBtn) b.setVisible(false);
+    for (auto& b : groupBtn) b.setVisible(false);
+    for (auto& b : hitBtn) b.setVisible(false);
+    for (auto& b : famBtn) b.setVisible(!drums && face == kStudioFace);
+    for (auto& b : presetBtn) b.setVisible(false);
     using S = Spec;
     if (drums) {
-      sections.push_back({juce::String("THIS PAD: ") + juce::String(kPadNames[pad]).toUpperCase(),
+      sections.push_back({juce::String("THIS PAD: ") + padName(p.session(), pad).toUpperCase(),
         {S{"Volume", ld::P_PAD_VOL, 0.0f, 1.0f, 0.0f, fmtPct, "how loud this pad is"}, S{"Pan", ld::P_PAD_PAN, -1.0f, 1.0f, 0.0f, fmtPan, "left or right"},
-         S{"Pitch", ld::P_PAD_PITCH, -12.0f, 12.0f, 0.0f, fmtSemis, "tunes the pad up or down"}, S{"Decay", ld::P_PAD_DECAY, 0.03f, 1.5f, 0.3f, fmtSecs, "how long it rings"}},
+         S{"Pitch", ld::P_PAD_PITCH, -12.0f, 12.0f, 0.0f, fmtSemis, "tunes the pad up or down"}, S{"Decay", ld::P_PAD_DECAY, 0.03f, 2.0f, 0.35f, fmtRing, "how long it rings; all the way to the right a real drum rings as long as it was recorded"}},
         {&reverseBtn, &chokeBtn}, {}, false, false});
+      if (!breakOn) {
+        Section real{"A REAL DRUM ON THIS PAD  -  a click changes only this pad", {}, {&kitSoundBtn}, {}, false, false};
+        real.list = true;
+        sections.push_back(real);
+      }
       Section brk{breakOn ? "BREAK MACHINE  -  on: the pads are slices of a break" : "BREAK MACHINE  -  a breakbeat cut into eight slices, for jungle and breakbeat",
         {S{"Brk pitch", ld::P_JUNGLE_PITCH, -12.0f, 12.0f, 0.0f, fmtSemis, "tunes the whole break; lower is slower and heavier"},
          S{"Tight", ld::P_JUNGLE_TIGHT, 0.08f, 1.5f, 0.5f, fmtSecs, "how long each slice may ring: short is tight and choppy"},
@@ -651,7 +784,7 @@ class SoundPanel : public juce::Component {
          S{"FM", ld::P_DSYN_FM, 0.0f, 8.0f, 0.0f, fmtOne, "metallic overtones"}, S{"FM ratio", ld::P_DSYN_FMRATIO, 0.5f, 8.0f, 0.0f, fmtOne, "which overtones"},
          S{"Drive", ld::P_DSYN_DRIVE, 0.0f, 1.0f, 0.0f, fmtPct, "distortion"}, S{"Click", ld::P_DSYN_CLICK, 0.0f, 1.0f, 0.0f, fmtPct, "a click at the very start"},
          S{"Length", ld::P_DSYN_LEN, 0.05f, 1.5f, 0.4f, fmtSecs, "how long the drum is"}},
-        {&tmplBtn[0], &tmplBtn[1], &tmplBtn[2], &tmplBtn[3], &tmplBtn[4], &tmplBtn[5], &kitSoundBtn}, {}, true, true});
+        {&tmplBtn[0], &tmplBtn[1], &tmplBtn[2], &tmplBtn[3], &tmplBtn[4], &tmplBtn[5]}, {}, true, true});
     } else {
       const S cutoff{"Cutoff", ld::P_SYN_CUTOFF, 60.0f, 12000.0f, 900.0f, fmtInt, "where the filter closes: left is dark"}, reso{"Reso", ld::P_SYN_RES, 0.5f, 15.0f, 3.0f, fmtOne, "a peak at the cutoff: the squelch"};
       const S fmRatio{"Ratio", ld::P_SYN_FM_RATIO, 0.5f, 8.0f, 0.0f, fmtOne, "which overtones the second operator adds; whole numbers are harmonic"};
@@ -689,6 +822,12 @@ class SoundPanel : public juce::Component {
                                         S{"Sweep", ld::P_SYN_FM_RATIO, 0.5f, 8.0f, 0.0f, fmtOne, "on the resonant shape: how high the sweep reaches"}, detune},
                               {&wave1Btn}, {}, false, false});
           break;
+        case kStudioFace:
+          sections.push_back({"HOW IT IS PLAYED", {S{"Touch", ld::P_SYN_VEC_X, 0.0f, 1.0f, 0.0f, fmtTouch, "how hard it is played: soft is rounder, hard brings in the recordings that were played hard"},
+                                                   S{"Width", ld::P_SYN_VEC_Y, 0.0f, 1.0f, 0.0f, fmtWidth, "from one spot in the middle to wide; an instrument recorded with one microphone is played twice, left and right"},
+                                                   S{"Tone", ld::P_SYN_WARMTH, 0.0f, 1.0f, 0.0f, fmtTone, "more bite to the left, more body to the right"},
+                                                   S{"Human", ld::P_SYN_MOTION, 0.0f, 1.0f, 0.0f, fmtPct, "small differences from note to note in loudness and pitch"}}, {}, {}, false, false});
+          break;
         default: sections.push_back({"OSCILLATORS", {detune}, {&wave1Btn, &wave2Btn}, {}, false, false}); break;
       }
       sections.push_back({"FILTER", {cutoff, reso}, {}, {}, false, false});
@@ -697,10 +836,12 @@ class SoundPanel : public juce::Component {
                   : std::vector<Spec>{S{"Attack", ld::P_SYN_ATTACK, 0.001f, 1.0f, 0.05f, fmtMs, "how fast a note comes in"}, S{"Decay", ld::P_SYN_DECAY, 0.02f, 3.0f, 0.4f, fmtSecs, "how fast it falls to the sustain level"},
                                       S{"Sustain", ld::P_SYN_SUSTAIN, 0.0f, 1.0f, 0.0f, fmtPct, "the level while the note is held"}, S{"Release", ld::P_SYN_RELEASE, 0.01f, 3.0f, 0.3f, fmtSecs, "how long it fades after the note ends"}},
         {}, {}, false, false});
-      sections.push_back({"LFO  -  a slow wobble", {S{"Rate", ld::P_SYN_LFO_RATE, 0.05f, 20.0f, 3.0f, fmtOne, "how fast it wobbles"}, S{"Depth", ld::P_SYN_LFO_DEPTH, 0.0f, 1.0f, 0.0f, fmtPct, "how much"}},
+      sections.push_back({face == kStudioFace ? "VIBRATO, TREMOLO, WAH" : "LFO  -  a slow wobble", {S{"Rate", ld::P_SYN_LFO_RATE, 0.05f, 20.0f, 3.0f, fmtOne, "how fast it wobbles"}, S{"Depth", ld::P_SYN_LFO_DEPTH, 0.0f, 1.0f, 0.0f, fmtPct, "how much"}},
                           {&lfoBtn}, {}, false, false});
-      sections.push_back({"CHARACTER", {S{"Warmth", ld::P_SYN_WARMTH, 0.0f, 1.0f, 0.0f, fmtPct, "rounder highs and a little saturation"}, S{"Motion", ld::P_SYN_MOTION, 0.0f, 1.0f, 0.0f, fmtPct, "more drift and wobble: alive, less exact"},
-                                        S{"Fold", ld::P_SYN_FOLD, 0.0f, 1.0f, 0.0f, fmtPct, "folds the wave over itself: buzzing overtones"}, S{"Slide", ld::P_SYN_SLIDE_TIME, 0.01f, 0.4f, 0.08f, fmtMs, "how long a slide note takes to arrive"}},
+      const S slideTime{"Slide", ld::P_SYN_SLIDE_TIME, 0.01f, 0.4f, 0.08f, fmtMs, "how long a slide note takes to arrive"};
+      if (face == kStudioFace) sections.push_back({"GLIDE", {slideTime}, {}, {}, false, false});
+      else sections.push_back({"CHARACTER", {S{"Warmth", ld::P_SYN_WARMTH, 0.0f, 1.0f, 0.0f, fmtPct, "rounder highs and a little saturation"}, S{"Motion", ld::P_SYN_MOTION, 0.0f, 1.0f, 0.0f, fmtPct, "more drift and wobble: alive, less exact"},
+                                        S{"Fold", ld::P_SYN_FOLD, 0.0f, 1.0f, 0.0f, fmtPct, "folds the wave over itself: buzzing overtones"}, slideTime},
                           {}, {}, false, false});
       sections.push_back({"OUT", {S{"Level", ld::P_SYN_LEVEL, 0.0f, 1.0f, 0.0f, fmtPct, "how loud this synth is"}}, {&octBtn}, {}, false, false});
     }
@@ -714,7 +855,7 @@ class SoundPanel : public juce::Component {
       for (const auto& sp : sec.knobs) {
         if (pool >= kPool) break;
         knobs[pool]->configure(sp.pid, drums ? pad : synth, sp.label, sp.lo, sp.hi, sp.centre, sp.fmt, cap, ink);
-        knobs[pool]->setEra(drums ? 0 : f.era);
+        knobs[pool]->setEra(!drums && f.era == 1 ? 1 : 0);
         help(*knobs[pool], juce::String(sp.label).toUpperCase() + ": " + sp.about + ". Double-click puts it back.");
         knobs[pool]->setVisible(true);
         ++pool;
@@ -731,7 +872,15 @@ class SoundPanel : public juce::Component {
   juce::TextButton wave1Btn, wave2Btn, lfoBtn, octBtn, reverseBtn{"REVERSE"}, chokeBtn, tmplBtn[6], kitSoundBtn{"KIT SOUND"}, useBreakBtn{"SWITCH IT ON"},
       loadBreakBtn{"YOUR OWN WAV..."}, writeBreakBtn{"WRITE BREAK"}, resliceBtn{"CHOP THIS GROOVE"};
   std::unique_ptr<juce::FileChooser> chooser;
-  juce::Rectangle<int> shelf[ld::kNumSynthFaces], tableArea, waveArea;
+  // the real drums and the real instruments
+  static constexpr int kMaxHits = 16, kMaxPresets = 15;
+  juce::TextButton groupBtn[6], hitBtn[kMaxHits], famBtn[kNumRealFamilies], presetBtn[kMaxPresets];
+  std::vector<const ld::StudioInfo*> hits;
+  std::vector<int> presets;                                    // places in the library
+  int groupSel = -1, groupNow = 0, familySel = -1, familyNow = 0, hitWas = -1;    // Sel: what was asked for, -1: whatever suits what is there
+  juce::String soundWas, padTitle;
+  juce::Rectangle<int> listArea;
+  juce::Rectangle<int> shelf[ld::kNumSynthModes], tableArea, waveArea;
   float wave[kWave] = {};
   int waveN = 0, frame = 0;
   bool drums = true, built = false, breakOn = false, wasCustom = false, dragXY = false;

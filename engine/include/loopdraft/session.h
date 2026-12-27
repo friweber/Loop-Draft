@@ -109,6 +109,7 @@ class Session {
   bool previewContentPart(const std::string& json, int from, int to, std::string& error, bool withSound = false);
   // Listening to a whole groove file as it was meant: all its tracks, with their own sounds, key and tempo.
   bool previewContent(const std::string& json, std::string& error);
+  void previewProject(std::unique_ptr<Project> p, int scene);            // the same with one groove of a project worked out elsewhere
   // The sounds of a content file without its patterns: of a groove its kit, instruments, pedals and strips.
   bool importContentSounds(const std::string& json, std::string& error, bool tempoAndKey = false);
   bool previewing() const { return previewing_; }

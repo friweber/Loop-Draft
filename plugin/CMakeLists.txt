@@ -6,7 +6,7 @@
 # JUCE is fetched at configure time. It is dual-licensed: AGPLv3, or the JUCE licence (free "Starter" tier).
 cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Oldest macOS the plugin runs on")
-project(LoopMaster VERSION 0.9.0 LANGUAGES C CXX)
+project(LoopMaster VERSION 0.10.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -42,6 +42,30 @@ juce_add_binary_data(LoopMasterTechno HEADER_NAME TechnoData.h NAMESPACE TechnoD
   ${CMAKE_CURRENT_SOURCE_DIR}/../content/techno/pack/techno.json
   ${CMAKE_CURRENT_SOURCE_DIR}/../content/techno/pack/techno.pack)
 
+# What needs the real instruments (its own block: some of these grooves have the name of the one they replace), and the styles.
+file(GLOB LD_STUDIO_JSON CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../content/studio/*/*.json)
+juce_add_binary_data(LoopMasterStudioContent HEADER_NAME StudioContent.h NAMESPACE StudioContent SOURCES
+  ${LD_STUDIO_JSON} ${CMAKE_CURRENT_SOURCE_DIR}/../content/styles/styles.json)
+
+# The recordings of the real instruments and drums, about 29 MB. They are part of every plugin file and of the app, so
+# each of them works alone. On macOS they lie in the bundles instead: the program is in there twice, once for each
+# kind of processor, and the recordings would be too.
+file(GLOB LD_STUDIO_PACKS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../content/studio/*.lds)
+if(NOT APPLE)
+  juce_add_binary_data(LoopMasterStudio HEADER_NAME StudioData.h NAMESPACE StudioData SOURCES ${LD_STUDIO_PACKS})
+  set(LM_STUDIO LoopMasterStudio)
+endif()
+function(loop_bundle_recordings target)
+  if(APPLE)
+    set_source_files_properties(${LD_STUDIO_PACKS} PROPERTIES HEADER_FILE_ONLY ON MACOSX_PACKAGE_LOCATION "Resources/studio")
+    foreach(format VST3 AU Standalone)
+      if(TARGET ${target}_${format})
+        target_sources(${target}_${format} PRIVATE ${LD_STUDIO_PACKS})
+      endif()
+    endforeach()
+  endif()
+endfunction()
+
 set(LM_FORMATS VST3 Standalone)
 if(APPLE)
   list(APPEND LM_FORMATS AU)
@@ -67,7 +91,8 @@ juce_add_plugin(LoopMaster
   AU_MAIN_TYPE kAudioUnitType_MusicDevice
   LV2URI "https://github.com/friweber/Loop-Draft/loop-master")
 
-target_sources(LoopMaster PRIVATE src/Processor.cpp src/Editor.cpp)
+target_sources(LoopMaster PRIVATE src/Processor.cpp src/Editor.cpp src/Content.cpp)
+loop_bundle_recordings(LoopMaster)
 target_compile_definitions(LoopMaster PUBLIC
   JUCE_WEB_BROWSER=0
   JUCE_USE_CURL=0
@@ -75,7 +100,7 @@ target_compile_definitions(LoopMaster PUBLIC
   JUCE_DISPLAY_SPLASH_SCREEN=0
   JUCE_REPORT_APP_USAGE=0)
 target_link_libraries(LoopMaster
-  PRIVATE loopdraft_engine LoopMasterData LoopMasterTechno juce::juce_audio_utils
+  PRIVATE loopdraft_engine LoopMasterData LoopMasterTechno LoopMasterStudioContent ${LM_STUDIO} juce::juce_audio_utils
   PUBLIC juce::juce_recommended_config_flags)
 
 # Loop Live: Loop Master with the hardware on the table wired in (a bass synth played by MIDI, two inputs, a looper).
@@ -98,7 +123,8 @@ juce_add_plugin(LoopLive
   VST3_CATEGORIES Fx Instrument
   AU_MAIN_TYPE kAudioUnitType_MusicEffect
   LV2URI "https://github.com/friweber/Loop-Draft/loop-live")
-target_sources(LoopLive PRIVATE src/Processor.cpp src/Editor.cpp)
+target_sources(LoopLive PRIVATE src/Processor.cpp src/Editor.cpp src/Content.cpp)
+loop_bundle_recordings(LoopLive)
 target_include_directories(LoopLive PUBLIC src)
 target_compile_definitions(LoopLive PUBLIC
   LOOP_LIVE=1
@@ -108,7 +134,7 @@ target_compile_definitions(LoopLive PUBLIC
   JUCE_DISPLAY_SPLASH_SCREEN=0
   JUCE_REPORT_APP_USAGE=0)
 target_link_libraries(LoopLive
-  PRIVATE loopdraft_engine LoopMasterData LoopMasterTechno juce::juce_audio_utils
+  PRIVATE loopdraft_engine LoopMasterData LoopMasterTechno LoopMasterStudioContent ${LM_STUDIO} juce::juce_audio_utils
   PUBLIC juce::juce_recommended_config_flags)
 
 # Loop Pedals: only the pedals, as an effect for sound that comes in (a guitar, a bass, a synth), and as an app.

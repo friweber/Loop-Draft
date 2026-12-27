@@ -2,6 +2,7 @@
 // Everything that touches the session holds the processor's lock.
 #include "Editor.h"
 #include "Techno.h"
+#include <loopdraft/studio.h>
 #include <loopdraft/voices.h>
 
 namespace {
@@ -18,14 +19,14 @@ const char* const kSceneNames[8] = {"A", "B", "C", "D", "E", "F", "G", "H"};
 const char* const kKits[10] = {"808 Classic", "909 Punch", "Lo-Fi Acoustic", "FM Industrial", "Jungle Break", "Hardcore Gabber",
                                "Warehouse Rumble", "Neuro Techstep", "EBM Electro", "Glitch Breakcore"};
 const char* const kInstruments[8] = {"Custom", "Analog Bass", "Acid 303", "Reese DnB", "FM Bell", "FM E-Piano", "Super Pad", "Pluck Lead"};
-// Which of the seven synths a track shows. A project from the phone can hold a real instrument (the Studio synth), whose
-// recordings are not part of this program: what stands in for it is shown.
+// Which synth a track plays, as the number of its front panel.
 int synthFaceOf(const ld::Session& s, int synth) {
-  const ld::SynthParams& sp = s.project().synths[juce::jlimit(0, ld::kNumSynths - 1, synth)];
-  const ld::SynthMode m = sp.mode == ld::SynthMode::Studio ? ld::studioFallback(sp).mode : sp.mode;
-  return juce::jlimit(0, ld::kNumSynthFaces - 1, int(m));
+  return juce::jlimit(0, ld::kNumSynthModes - 1, int(s.project().synths[juce::jlimit(0, ld::kNumSynths - 1, synth)].mode));
 }
-const char* const kEngines[7] = {"Analog", "FM Two", "String", "Vector", "Unison", "Drawbar", "Phase"};
+const char* const kEngines[ld::kNumSynthModes] = {"Analog", "FM Two", "String", "Vector", "Unison", "Drawbar", "Phase", "Studio (real)"};
+// How long a new note is, in sixteenths.
+struct NoteLen { const char* label; int steps; };
+const NoteLen kNoteLens[5] = {{"1/16", 1}, {"1/8", 2}, {"1/4", 4}, {"1/2", 8}, {"1 BAR", 16}};
 const char* const kNoteNames[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 
 #include "PedalSpecs.inc"
@@ -251,7 +252,9 @@ juce::String fmtPan(float v) {
 }
 
 #include "LiveAndGuide.inc"
+#include "Sounds.inc"
 #include "SoundPanel.inc"
+#include "StylesPage.inc"
 #include "LfoStrip.inc"
 #if LOOP_LIVE
 #include "RigStrip.inc"
@@ -266,7 +269,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
   Look look;
 
   // what is being edited
-  int tab = 0, pad = 0, synth = 0, bar = 0, rollBase = 0, libKind = 0;
+  int tab = 0, pad = 0, synth = 0, bar = 0, rollBase = 0, libKind = 0, noteLen = 1;
   bool accent = false, slide = false, loopBar = true, recKnobs = false, browse = true;
   juce::String message;
 
@@ -277,7 +280,8 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
   juce::TextButton barAdd{"+ BAR"}, barDel{"- BAR"}, barDouble{"x2"}, loopBtn{"LOOP BAR"}, recBtn{"REC KNOBS"}, browseBtn{"PATTERNS"};
 
   // the pattern browser beside the two editors: the library's grooves and .mid files from a folder
-  struct Pattern { juce::String name, about, tag; bool midi = false, wav = false; float wavBpm = 0.0f; juce::File file; std::shared_ptr<ld::Scene> scene; int off = -1, size = 0, energy = 0; };
+  // lib, from: a part of a groove of the library, written for track `from` (0 drums, 1 .. 4). off, size: a pattern of the techno database.
+  struct Pattern { juce::String name, about, tag; bool midi = false, wav = false; float wavBpm = 0.0f; juce::File file; std::shared_ptr<ld::Scene> scene; int off = -1, size = 0, energy = 0, lib = -1, from = 0; };
   struct PatternModel : public juce::ListBoxModel {
     Body* b = nullptr;
     int getNumRows() override { return int(b->patterns.size()); }
@@ -302,11 +306,14 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     void listBoxItemClicked(int row, const juce::MouseEvent&) override { b->rowClicked(row); }
   } patternModel;
   std::vector<Pattern> patterns;
-  std::vector<std::shared_ptr<ld::Scene>> grooveScenes;      // one per library entry (null where it is not a groove)
   juce::ListBox patternList;
-  juce::TextButton putBtn[8], folderBtn{"MIDI / WAV FOLDER..."}, catBtn[7], setupBtn{"SET UP SOUNDS"}, buildBtn{"BUILD SONG"};
-  juce::ComboBox collectionBox;
-  int collection = 1, catFilter = -1;     // 0 the library's grooves, 1..10 a techno genre, 11 the starter songs, 12 the MIDI folder
+  juce::TextButton putBtn[8], folderBtn{"MIDI / WAV FOLDER..."}, catBtn[7], setupBtn{"SET UP SOUNDS"}, buildBtn{"BUILD SONG"}, ownSoundBtn{"ITS OWN SOUND"};
+  Picker collPick;
+  // 0 all grooves of the library, 1..10 a techno genre, 11 the starter songs, 12 the MIDI folder, 100.. a style of the library
+  int collection = 1, catFilter = -1;
+  struct GrooveStyle { juce::String name; bool real; int style; };    // style: its place among the styles, -1 if it has no example
+  std::vector<GrooveStyle> grooveStyles;
+  bool ownSound = false;                  // a groove's part is heard and put with the sound it was written for
   juce::Rectangle<int> browseArea;
   int previewRow = -1, patternsFor = -99;
   bool previewStartedPlay = false;
@@ -320,13 +327,17 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
   std::unique_ptr<juce::FileChooser> chooser;
 
   // drums
-  juce::ComboBox kitBox;
+  Picker kitPick;
   juce::TextButton accentBtn{"ACCENT"}, padBtn[8];
   std::unique_ptr<ParamBar> hardness, padVol, padPitch, padDecay, padPan;
 
   // synth
   juce::TextButton synthBtn[4], addSynthBtn{"+ TRACK"}, slideBtn{"SLIDE"}, chordBtn{"CHORD"}, rollDown{"LOWER"}, rollUp{"HIGHER"};
-  juce::ComboBox instBox, engineBox;
+  Picker instPick;
+  juce::ComboBox engineBox;
+  juce::TextButton lenBtn[5];
+  // a note that is being drawn: the mouse is down on it and may still make it longer
+  struct { bool on = false, fresh = false, moved = false, strong = false, batch = false; int step = 0, deg = 0, len = 1, vel = 1; } draw;
   juce::OwnedArray<ParamBar> synthBars;
 
   // mix
@@ -353,7 +364,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
   bool rigOpen = true;
 #endif
   bool soundView = false, listenOn = false;
-  int libInst[ld::kNumSynths] = {}, libKit = 0;                // the library preset that was chosen last, as its menu id
+  bool loading = false;                                        // recordings are on their way
   // knob movements: the one that is open in the big editor
   int laneSel = 0, lastLanePt = -1;
   float lastLaneVal = 0.0f;
@@ -369,13 +380,16 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
   juce::Rectangle<int> pedalArea[3], traceArea[3], aboutArea[3];
 
   // library
-  juce::TextButton kindBtn[3], loadBtn{"LOAD INTO PROJECT"}, tempoBtn{"TAKE TEMPO AND KEY"};
+  StylesPage styles{p.styles()};
+  juce::TextButton kindBtn[4], filterBtn[3], libListenBtn{"LISTEN"}, loadBtn{"LOAD INTO PROJECT"}, tempoBtn{"TAKE TEMPO AND KEY"};
+  int libPlaying = -1;                                         // the row of the list that is being listened to
   juce::ComboBox styleBox;
   juce::ListBox list;
   std::vector<int> shown;                  // indices into p.library()
 
   // geometry of the two grids, set in resized()
-  juce::Rectangle<int> gridArea, rollArea, pageArea;
+  juce::Rectangle<int> gridArea, rollArea, pageArea, lenArea;
+  int tracksShown = 0;
   static constexpr int kRollRows = 15;
 
   explicit Body(LoopMasterProcessor& proc) : p(proc), list("library", this) {
@@ -430,10 +444,13 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
       juce::PopupMenu skins;                                   // the look of the synths; one so far
       for (int i = 0; i < kNumSkins; ++i) skins.addItem(100 + i, kSkins[i].name, true, i == juce::jlimit(0, kNumSkins - 1, p.skin));
       m.addSubMenu("Skin", skins);
+      m.addSeparator();
+      m.addItem(4, "Who played the real instruments");
       m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&menuBtn), [this](int r) {
         if (r == 1) setLive(true);
         else if (r == 2) guide.show(tab);
         else if (r == 3) p.fewerControls = !p.fewerControls;
+        else if (r == 4) guide.showText("Who played the real instruments", kCredits);
         else if (r >= 100) { p.skin = r - 100; repaint(); }
       });
     });
@@ -442,7 +459,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
       button(sceneBtn[i], [this, i] { p.setScene(i); bar = 0; });
     }
     for (int i = 0; i < 6; ++i) {
-      static const char* const tabs[6] = {"DRUMS", "SYNTH", "PEDALS", "MIX", "SONG", "LIBRARY"};
+      static const char* const tabs[6] = {"DRUMS", "SYNTH", "PEDALS", "MIX", "SONG", "BROWSE"};
       tabBtn[i].setButtonText(tabs[i]);
       button(tabBtn[i], [this, i] { stopListening(); tab = i; message.clear(); showTab(); });
     }
@@ -520,67 +537,52 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     };
     addChildComponent(folderBtn);
     {
-      const techno::Pack& pk = techno::pack();
-      collectionBox.addSectionHeading("Techno, by genre");
-      for (int g = 0; g < int(pk.genres.size()) && g < 10; ++g)
-        collectionBox.addItem(pk.genres[size_t(g)].name + "   " + juce::String(juce::roundToInt(pk.genres[size_t(g)].bpm)) + " BPM", 2 + g);
-      collectionBox.addItem("Starter songs (finished)", 12);
-      collectionBox.addSeparator();
-      collectionBox.addItem("Library grooves, all styles", 1);
-      collectionBox.addItem("My MIDI files and recordings", 13);
-      collectionBox.setSelectedId(1 + collection, juce::dontSendNotification);
-      collectionBox.onChange = [this] {
-        collection = juce::jlimit(0, 12, collectionBox.getSelectedId() - 1);
-        catFilter = -1;
-        stopListening();
-        if (collection >= 1 && collection <= 10) {
-          const techno::Genre& g = techno::pack().genres[size_t(collection - 1)];
-          message = g.name + ": " + g.vibe + " SET UP SOUNDS gives the project its tempo, key, kit, sounds and pedals; BUILD SONG also stacks its patterns into a song.";
-        } else if (collection == 11) message = "Three finished songs. Pick one of its parts, then BUILD SONG puts the whole song into A to D.";
-        showTab();
-      };
-      addChildComponent(collectionBox);
-      help(collectionBox, "Where the patterns come from: one of ten techno genres, the three starter songs, the library's grooves or your own MIDI folder.");
+      const auto& lib = p.library();                            // the styles of the library's grooves, those played by a band first
+      for (int real = 1; real >= 0; --real) {
+        juce::StringArray names;
+        for (const auto& e : lib) if (e.kind == "groove" && e.style.isNotEmpty() && e.real == (real == 1)) names.addIfNotAlreadyThere(e.style);
+        names.sort(true);
+        for (const auto& n : names) {
+          bool there = false;                                   // a style that has both kinds is listed once, with the band
+          for (const auto& g : grooveStyles) there = there || g.name == n;
+          if (there) continue;
+          int st = -1;
+          for (size_t i = 0; i < p.styles().size(); ++i) if (p.styles()[i].genre < 0 && lib[size_t(p.styles()[i].grooves[0])].style == n) st = int(i);
+          grooveStyles.push_back({n, real == 1, st});
+        }
+      }
+      collPick.name.onClick = [this] { showCollectionMenu(); };
+      collPick.back.onClick = [this] { stepCollection(-1); };
+      collPick.next.onClick = [this] { stepCollection(1); };
+      collPick.say("Where the patterns come from: the styles of the library, ten techno genres, three starter songs, or a folder of your own.", "The next or the previous style.");
+      addChildComponent(collPick);
       for (int i = 0; i < 7; ++i) {
         catBtn[i].onClick = [this, i] { catFilter = i - 1; stopListening(); rebuildPatterns(); };
         addChildComponent(catBtn[i]);
         help(catBtn[i], "Shows only the patterns for this part of a song (drums) or this role (synths). ALL shows every one of the genre.");
       }
-      setupBtn.onClick = [this] {
-        if (collection < 1 || collection > 10) return;
-        stopListening();
-        message = p.technoGenre(collection - 1, false);
-        patternsFor = -99;
-      };
+      setupBtn.onClick = [this] { useStyle(styleOfCollection(), false); };
       buildBtn.onClick = [this] {
-        stopListening();
-        if (collection >= 1 && collection <= 10) message = p.technoGenre(collection - 1, true);
-        else if (collection == 11) {
+        if (collection == 11) {
+          stopListening();
           const int row = patternList.getSelectedRow();
           message = p.technoStarter(row >= 0 ? row / 4 : 0);
-        } else return;
-        p.setScene(0); bar = 0; patternsFor = -99;
+          p.setScene(0); bar = 0; patternsFor = -99;
+        } else useStyle(styleOfCollection(), true);
       };
+      ownSoundBtn.onClick = [this] {
+        ownSound = !ownSound;
+        const int row = previewRow;
+        if (row >= 0) { stopListening(); listen(row); }
+        message = ownSound ? "ITS OWN SOUND is lit: a pattern is heard and put with the kit or instrument it was written for, pedals included."
+                           : "Patterns are heard and put with the sound that is on the track.";
+      };
+      addChildComponent(ownSoundBtn);
+      help(ownSoundBtn, "ITS OWN SOUND: lit, a pattern of the library brings the kit or instrument it was written for. Unlit, it plays with the sound that is on the track.");
       addChildComponent(setupBtn); addChildComponent(buildBtn);
-      help(setupBtn, "Sets the project up for this genre: tempo, key, a drum kit, four sounds and pedals. Your grooves stay as they are. One UNDO takes it back.");
-      help(buildBtn, "Builds a whole song: the sounds of the genre, its patterns stacked into grooves (intro, groove, break, peak, build, outro) and the order on the SONG page. It replaces grooves A to F.");
+      help(setupBtn, "Sets the project up for this style: tempo, key, a drum kit, four sounds and pedals. Your grooves keep their notes. One UNDO takes it back.");
+      help(buildBtn, "Builds a whole song in this style: its sounds, its patterns in the grooves (from A on) and their order on the SONG page. One UNDO takes it back.");
     }
-    {  // every groove of the library, once, as patterns
-      auto tmp = std::make_unique<ld::Project>();
-      for (const auto& e : p.library()) {
-        std::shared_ptr<ld::Scene> sc;
-        if (e.kind == "groove") {
-          *tmp = ld::Project();
-          tmp->activeSynths = ld::kNumSynths;
-          ld::ContentTarget tg;
-          tg.scene = 0; tg.tempoAndKey = false;
-          std::string err;
-          if (ld::applyContent(std::string(e.data, size_t(e.size)), *tmp, tg, err, nullptr)) sc = std::make_shared<ld::Scene>(tmp->scenes[0]);
-        }
-        grooveScenes.push_back(sc);
-      }
-    }
-
     // song
     for (int i = 0; i < 8; ++i) {
       songAdd[i].setButtonText(kSceneNames[i]);
@@ -613,25 +615,11 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     addAndMakeVisible(midiBox);
 
     // drums
-    kitBox.addSectionHeading("Drum machines");
-    for (int i = 0; i < 10; ++i) kitBox.addItem(kKits[i], i + 1);
-    addLibraryTo(kitBox, "drumkit", "Kits from the library");
-    kitBox.onChange = [this] {
-      const int k = kitBox.getSelectedId() - 1;
-      if (k >= 99) {                                          // a kit from the library: machine, pad settings and pedals
-        const auto& lib = p.library();
-        if (k - 99 < int(lib.size())) {
-          const juce::String err = p.importLibrary(lib[size_t(k - 99)], scene(), synth, false);
-          message = err.isEmpty() ? lib[size_t(k - 99)].name + " is on the drums. UNDO brings the old kit back." : err;
-          if (err.isEmpty()) libKit = k + 1;
-        }
-        return;
-      }
-      libKit = 0;
-      const juce::ScopedLock sl(p.lock());
-      if (k >= 0 && k != int(p.session().getParam(ld::P_DRUM_ENGINE, 0) + 0.5f)) p.session().setDrumEngine(k);
-    };
-    addChildComponent(kitBox);
+    kitPick.name.onClick = [this] { showKitMenu(); };
+    kitPick.back.onClick = [this] { stepKit(-1); };
+    kitPick.next.onClick = [this] { stepKit(1); };
+    kitPick.say("The drum kit: played by a drummer, or a drum machine. A click opens the list.", "Tries the next or the previous drum kit and plays its kick.");
+    addChildComponent(kitPick);
     accentBtn.onClick = [this] { accent = !accent; };
     addChildComponent(accentBtn);
     for (int i = 0; i < 8; ++i) {
@@ -646,7 +634,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     hardness = std::make_unique<ParamBar>(p, "Hardness", ld::P_KIT_HARDNESS, 0, 0.0f, 1.0f, fmtPct);
     padVol = std::make_unique<ParamBar>(p, "Volume", ld::P_PAD_VOL, 0, 0.0f, 1.0f, fmtPct);
     padPitch = std::make_unique<ParamBar>(p, "Pitch", ld::P_PAD_PITCH, 0, -12.0f, 12.0f, fmtSemis);
-    padDecay = std::make_unique<ParamBar>(p, "Decay", ld::P_PAD_DECAY, 0, 0.03f, 1.5f, fmtSecs);
+    padDecay = std::make_unique<ParamBar>(p, "Decay", ld::P_PAD_DECAY, 0, 0.03f, 2.0f, fmtRing);
     padPan = std::make_unique<ParamBar>(p, "Pan", ld::P_PAD_PAN, 0, -1.0f, 1.0f, fmtPan);
     for (auto* b : {hardness.get(), padVol.get(), padPitch.get(), padDecay.get(), padPan.get()}) addChildComponent(b);
 
@@ -670,38 +658,33 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     rollDown.onClick = [this] { rollBase = juce::jmax(-14, rollBase - 7); };
     rollUp.onClick = [this] { rollBase = juce::jmin(14, rollBase + 7); };
     for (auto* b : {&addSynthBtn, &slideBtn, &chordBtn, &rollDown, &rollUp}) addChildComponent(b);
-    instBox.addSectionHeading("Basic sounds");
-    for (int i = 0; i < 8; ++i) instBox.addItem(kInstruments[i], i + 1);
-    addLibraryTo(instBox, "instrument", "Sounds from the library");
-    instBox.onChange = [this] {
-      const int k = instBox.getSelectedId() - 1;
-      if (k >= 99) {                                          // a sound from the library
-        const auto& lib = p.library();
-        if (k - 99 < int(lib.size())) {
-          const juce::String err = p.importLibrary(lib[size_t(k - 99)], scene(), synth, false);
-          message = err.isEmpty() ? lib[size_t(k - 99)].name + " is on " + kTrackNames[synth + 1] + ". EDIT SOUND shows the synth it is made on." : err;
-          if (err.isEmpty()) libInst[synth] = k + 1;
-        }
-        return;
-      }
-      libInst[synth] = 0;
-      const juce::ScopedLock sl(p.lock());
-      if (k >= 0 && k != int(p.session().getParam(ld::P_SYN_INSTRUMENT, synth) + 0.5f)) p.session().applyInstrument(synth, k);
-    };
+    instPick.name.onClick = [this] { showSoundMenu(); };
+    instPick.back.onClick = [this] { stepSound(-1); };
+    instPick.next.onClick = [this] { stepSound(1); };
+    instPick.say("The track's sound: real instruments and synths, by family. A click opens the list.", "Tries the next or the previous sound and plays a note.");
+    for (int i = 0; i < 5; ++i) {
+      lenBtn[i].setButtonText(kNoteLens[i].label);
+      lenBtn[i].onClick = [this, i] { noteLen = kNoteLens[i].steps; };
+      addChildComponent(lenBtn[i]);
+      help(lenBtn[i], juce::String("LENGTH: the next notes you set last ") + (i == 4 ? "a whole bar" : juce::String("a note of ") + kNoteLens[i].label) + ". Drag a note's end to make it longer or shorter.");
+    }
+    engineBox.addItem(kEngines[kStudioFace], kStudioFace + 1);
     for (int i = 0; i < ld::kNumSynthFaces; ++i) engineBox.addItem(kEngines[i], i + 1);
     engineBox.onChange = [this] {
       const int k = engineBox.getSelectedId() - 1;
       const juce::ScopedLock sl(p.lock());
+      if (k == kStudioFace && synthFaceOf(p.session(), synth) != k) { takeStudio(); return; }
       if (k >= 0 && k != int(p.session().getParam(ld::P_SYN_MODE, synth) + 0.5f)) {
         p.session().beginEdit();
         p.session().setParam(ld::P_SYN_MODE, synth, float(k));
       }
     };
-    addChildComponent(instBox);
+    addChildComponent(instPick);
     addChildComponent(engineBox);
     const auto sb = [this](const char* name, int pid, float lo, float hi, std::function<juce::String(float)> f, float centre = 0.0f) {
       addChildComponent(synthBars.add(new ParamBar(p, name, pid, 0, lo, hi, std::move(f), centre)));
     };
+    // seven for the synths, then seven for the real instruments; the rest is under EDIT SOUND
     sb("Cutoff", ld::P_SYN_CUTOFF, 80.0f, 8000.0f, fmtInt, 900.0f);
     sb("Resonance", ld::P_SYN_RES, 0.5f, 15.0f, fmtOne);
     sb("Level", ld::P_SYN_LEVEL, 0.0f, 1.0f, fmtPct);
@@ -709,20 +692,17 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     sb("Attack", ld::P_SYN_ATTACK, 0.002f, 0.4f, fmtMs, 0.05f);
     sb("Decay", ld::P_SYN_DECAY, 0.03f, 1.5f, fmtSecs);
     sb("Sustain", ld::P_SYN_SUSTAIN, 0.0f, 1.0f, fmtPct);
-    sb("Release", ld::P_SYN_RELEASE, 0.01f, 1.5f, fmtSecs);
-    sb("Warmth", ld::P_SYN_WARMTH, 0.0f, 1.0f, fmtPct);
-    sb("Motion", ld::P_SYN_MOTION, 0.0f, 1.0f, fmtPct);
-    sb("Fold", ld::P_SYN_FOLD, 0.0f, 1.0f, fmtPct);
-    sb("Slide time", ld::P_SYN_SLIDE_TIME, 0.01f, 0.4f, fmtMs);
-    sb("LFO rate", ld::P_SYN_LFO_RATE, 0.1f, 12.0f, fmtOne);
-    sb("LFO depth", ld::P_SYN_LFO_DEPTH, 0.0f, 1.0f, fmtPct);
-    sb("FM ratio", ld::P_SYN_FM_RATIO, 0.5f, 8.0f, fmtOne);
-    sb("FM index", ld::P_SYN_FM_INDEX, 0.0f, 8.0f, fmtOne);
-    sb("FM decay", ld::P_SYN_FM_DECAY, 0.01f, 2.0f, fmtSecs);
-    sb("FM feedback", ld::P_SYN_FM_FB, 0.0f, 1.0f, fmtPct);
-    sb("Vector X", ld::P_SYN_VEC_X, 0.0f, 1.0f, fmtPct);
-    sb("Vector Y", ld::P_SYN_VEC_Y, 0.0f, 1.0f, fmtPct);
-    sb("Pluck bright", ld::P_SYN_PLUCK_BRIGHT, 0.0f, 1.0f, fmtPct);
+    sb("Touch", ld::P_SYN_VEC_X, 0.0f, 1.0f, fmtTouch);
+    sb("Width", ld::P_SYN_VEC_Y, 0.0f, 1.0f, fmtWidth);
+    sb("Level", ld::P_SYN_LEVEL, 0.0f, 1.0f, fmtPct);
+    sb("Tone", ld::P_SYN_WARMTH, 0.0f, 1.0f, fmtTone);
+    sb("Human", ld::P_SYN_MOTION, 0.0f, 1.0f, fmtPct);
+    sb("Attack", ld::P_SYN_ATTACK, 0.001f, 1.0f, fmtMs, 0.05f);
+    sb("Release", ld::P_SYN_RELEASE, 0.01f, 3.0f, fmtSecs, 0.3f);
+    jassert(synthBars.size() == 2 * kSynthBars);
+    help(*synthBars[7], "Touch: how hard the instrument is played. Soft is rounder; hard brings in the recordings that were played hard.");
+    help(*synthBars[8], "Width: from one spot in the middle to wide."); help(*synthBars[10], "Tone: more bite to the left, more body to the right.");
+    help(*synthBars[11], "Human: small differences from note to note in loudness and pitch.");
 
     // mix
     for (int t = 0; t < 5; ++t) {
@@ -797,12 +777,29 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     }
 
     // library
-    static const char* const kinds[3] = {"GROOVES", "SYNTH SOUNDS", "DRUM KITS"};
-    for (int i = 0; i < 3; ++i) {
+    static const char* const kinds[4] = {"STYLES", "GROOVES", "SYNTH SOUNDS", "DRUM KITS"};
+    static const char* const kindHelp[4] = {"STYLES: one example of every style. Hear it, then take its sounds, or its sounds and its tune.",
+      "GROOVES: whole grooves, drums and all tracks, for the groove that is selected at the top.", "SYNTH SOUNDS: real instruments and synths for the track that is open on the SYNTH page.",
+      "DRUM KITS: real drums and drum machines."};
+    for (int i = 0; i < 4; ++i) {
       kindBtn[i].setButtonText(kinds[i]);
-      kindBtn[i].onClick = [this, i] { libKind = i; fillStyles(); filterLibrary(); };
+      kindBtn[i].onClick = [this, i] { stopListening(); message.clear(); libKind = i; fillStyles(); filterLibrary(); showTab(); };
       addChildComponent(kindBtn[i]);
+      help(kindBtn[i], kindHelp[i]);
     }
+    for (int i = 0; i < 3; ++i) {
+      filterBtn[i].setButtonText(juce::String(i == 0 ? "ALL " : (i == 1 ? "WITH A BAND " : "ELECTRONIC ")) + juce::String(styles.count(i)));
+      filterBtn[i].onClick = [this, i] { styles.setFilter(i); };
+      addChildComponent(filterBtn[i]);
+      help(filterBtn[i], i == 0 ? "All styles." : (i == 1 ? "Only the styles that are played by real instruments." : "Only the styles made of synths and drum machines."));
+    }
+    styles.onPick = [this](int style, int what) {
+      if (what == StylesPage::Listen) listenStyle(style); else { useStyle(style, what == StylesPage::Tune); styles.note = message; message.clear(); }
+    };
+    addChildComponent(styles);
+    libListenBtn.onClick = [this] { listenLibrary(); };
+    addChildComponent(libListenBtn);
+    help(libListenBtn, "LISTEN: plays the selected groove with its own sounds, without changing your project. A second click stops it.");
     loadBtn.onClick = [this] { loadSelected(); };
     tempoBtn.setClickingTogglesState(true);
     tempoBtn.setToggleState(true, juce::dontSendNotification);
@@ -883,7 +880,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     for (int i = 0; i < 8; ++i) help(sceneBtn[i], juce::String("Groove ") + kSceneNames[i] + ": one part of your set. The number is its length in bars. While playing, it takes over at the next bar line.");
     static const char* const tabHelp[6] = {"DRUMS: the drum pattern of the selected groove.", "SYNTH: bass lines and melodies of the selected groove.",
       "PEDALS: effects on each track, six in a row.", "MIX: levels, tone and sends of all tracks, with MUTE and SOLO.",
-      "SONG: the grooves in a row, and the knob movements inside a groove.", "LIBRARY: ready-made grooves, synth sounds and drum kits."};
+      "SONG: the grooves in a row, and the knob movements inside a groove.", "BROWSE: one example of every style, whole grooves, sounds and drum kits."};
     for (int i = 0; i < 6; ++i) help(tabBtn[i], tabHelp[i]);
     for (int i = 0; i < 16; ++i) help(barBtn[i], "Opens bar " + juce::String(i + 1) + " of this groove for editing.");
     help(loopBtn, "LOOP BAR: lit, only the bar you have open plays, so you can work on it. Unlit, the whole groove plays.");
@@ -895,8 +892,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     help(folderBtn, "Choose a folder on your disk. Its MIDI files appear in the list, and on a synth track its WAV recordings too: a recording of one instrument (a bass guitar, say) is read as notes.");
     for (int i = 0; i < 8; ++i) help(putBtn[i], juce::String("Puts the selected pattern into groove ") + kSceneNames[i] + ".");
     help(accentBtn, "ACCENT: lit, the hits or notes you set are loud ones.");
-    help(kitBox, "The drum kit: eight sounds that belong together."); help(instBox, "The synth's sound, as a ready-made instrument.");
-    help(engineBox, "How the synth makes its sound.");
+    help(engineBox, "How the track makes its sound: one of seven synths, or Studio, the recordings of real instruments.");
     for (int i = 0; i < 8; ++i) help(padBtn[i], juce::String("Selects ") + kPadNames[i] + " for the sound controls below, and plays it.");
     for (int t = 0; t < ld::kNumTracks; ++t) {
       help(fxTrackBtn[t], juce::String("Shows the pedals of ") + kTrackNames[t] + ".");
@@ -926,6 +922,8 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     // the sound editors
     sound.sceneNow = [this] { return scene(); };
     sound.say = [this](const juce::String& text) { message = text; };
+    sound.onStudio = [this] { takeStudio(); };
+    sound.onPreset = [this](int lib) { loadSound(lib); };
     addChildComponent(sound);
     soundBtn.onClick = [this] { soundView = !soundView; stopListening(); message.clear(); showTab(); };
     addChildComponent(soundBtn);
@@ -956,6 +954,14 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     addChildComponent(live);
     guide.onClose = [this] { p.guideSeen = true; };
     addChildComponent(guide);
+    {                                                           // for screenshots: LOOPMASTER_STYLE="Jazz Swing" sets a style up with its tune, "Jazz Swing:sound" without
+      const juce::String want = juce::SystemStats::getEnvironmentVariable("LOOPMASTER_STYLE", "");
+      for (size_t i = 0; want.isNotEmpty() && i < p.styles().size(); ++i)
+        if (p.styles()[i].name == want.upToFirstOccurrenceOf(":", false, false)) useStyle(int(i), !want.endsWith(":sound"));
+      synth = juce::jlimit(0, 3, juce::SystemStats::getEnvironmentVariable("LOOPMASTER_SYNTH", "0").getIntValue());
+      pad = juce::jlimit(0, 7, juce::SystemStats::getEnvironmentVariable("LOOPMASTER_PAD", "0").getIntValue());
+      libKind = juce::jlimit(0, 3, juce::SystemStats::getEnvironmentVariable("LOOPMASTER_KIND", "0").getIntValue());
+    }
     showTab();
     {
       const bool shots = juce::SystemStats::getEnvironmentVariable("LOOPMASTER_TAB", "").isNotEmpty();
@@ -963,7 +969,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
         soundView = true;
         const int eng = juce::SystemStats::getEnvironmentVariable("LOOPMASTER_SOUND", "").getIntValue();
         const juce::ScopedLock sl(p.lock());
-        if (eng > 0) p.session().setParam(ld::P_SYN_MODE, synth, float(juce::jlimit(0, ld::kNumSynthFaces - 1, eng - 1)));
+        if (eng > 0) p.session().setParam(ld::P_SYN_MODE, synth, float(juce::jlimit(0, ld::kNumSynthModes - 1, eng - 1)));
         showTab();
       }
       if (juce::SystemStats::getEnvironmentVariable("LOOPMASTER_LIVE", "").isNotEmpty() || (p.liveMode && !shots)) setLive(true);
@@ -974,6 +980,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
 
   ~Body() override {
     stopTimer();
+    noteUp();
     {
       const juce::ScopedLock sl(p.lock());
       p.session().preview(nullptr);                             // nothing of the editor stays behind in the sound
@@ -1013,17 +1020,219 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     });
   }
 
-  // Puts the library's entries of one kind into a list, grouped by style. Their ids are 100 + the place in the library.
-  void addLibraryTo(juce::ComboBox& box, const char* kind, const char* title) {
+  // ---- sounds: the lists behind the two pickers ----
+  // A sound of the library onto the open synth, or a kit onto the drums. It is heard as soon as its recordings are there.
+  void loadSound(int lib) {
+    if (lib < 0 || lib >= int(p.library().size())) return;
+    const LibraryEntry& e = p.library()[size_t(lib)];
+    const bool kit = e.kind == "drumkit";
+    stopListening();
+    const juce::String err = p.importLibrary(e, scene(), synth, false);
+    if (err.isNotEmpty()) { message = plainName(e.name) + ": " + err; return; }
+    message = plainName(e.name) + " is on " + (kit ? "the drums" : kTrackNames[synth + 1]) + ", with its pedals. UNDO brings the old sound back.";
+    const juce::ScopedLock sl(p.lock());
+    if (kit) p.session().auditionPad(0); else p.session().audition(synth);
+  }
+  void loadBasic(int preset) {
+    const juce::ScopedLock sl(p.lock());
+    p.session().applyInstrument(synth, preset);
+    p.session().audition(synth);
+    message = juce::String(kInstruments[preset]) + " is on " + kTrackNames[synth + 1] + ". EDIT SOUND shows the synth it is made on.";
+  }
+  void loadMachine(int engine) {
+    stopListening();
+    const juce::ScopedLock sl(p.lock());
+    p.session().chooseKit(engine);
+    p.session().auditionPad(0);
+    message = juce::String(kKits[engine]) + " is on the drums. Your pattern stays.";
+  }
+  // The real instruments: the one the track had before, or one that suits it.
+  void takeStudio() {
+    static const char* const usual[ld::kNumSynths] = {"Finger Bass", "Grand Piano", "Electric Piano", "String Section"};
+    int before = 1;
+    { const juce::ScopedLock sl(p.lock()); before = int(p.session().project().synths[synth].studio); }
+    const ld::StudioInfo* i = before != 1 ? ld::studioInfo(before, false) : nullptr;
+    loadSound(p.findEntry("instrument", i ? i->name : usual[synth]));
+  }
+  void showSoundMenu() {
     const auto& lib = p.library();
-    juce::StringArray styles;
-    for (const auto& e : lib) if (e.kind == kind) styles.addIfNotAlreadyThere(e.style);
-    if (styles.isEmpty()) return;
-    box.addSeparator();
-    for (const auto& st : styles) {
-      box.addSectionHeading(juce::String(title) + (st.isNotEmpty() ? ": " + st : juce::String()));
-      for (size_t i = 0; i < lib.size(); ++i) if (lib[i].kind == kind && lib[i].style == st) box.addItem(lib[i].name, 100 + int(i));
+    juce::String now;
+    { const juce::ScopedLock sl(p.lock()); now = juce::String::fromUTF8(ld::soundName(p.session().project().synths[synth])); }
+    juce::PopupMenu m;
+    m.setLookAndFeel(&look);
+    m.addSectionHeader(juce::String("A sound for ") + kTrackNames[synth + 1]);
+    for (int f = 0; f < kNumFamilies; ++f) {
+      const auto real = familySounds(lib, f, true), made = familySounds(lib, f, false);
+      juce::PopupMenu sub;
+      bool here = false;
+      const auto list = [&](const std::vector<int>& sounds, const char* title) {
+        if (sounds.empty()) return;
+        if (!real.empty()) sub.addSectionHeader(title);
+        for (int i : sounds) { const bool on = lib[size_t(i)].name == now; here = here || on; sub.addItem(100 + i, plainName(lib[size_t(i)].name), true, on); }
+      };
+      list(real, "Real instruments"); list(made, "Synths");
+      m.addSubMenu(kFamilies[f].label, sub, true, nullptr, here);
     }
+    juce::PopupMenu basic;
+    for (int i = 1; i < 8; ++i) basic.addItem(i, kInstruments[i], true, now == kInstruments[i]);
+    m.addSubMenu("Basic", basic);
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&instPick.name), [this](int r) { if (r >= 100) loadSound(r - 100); else if (r > 0) loadBasic(r); });
+  }
+  // Every sound in the order of the menu, for the arrows.
+  void stepSound(int dir) {
+    const auto& lib = p.library();
+    std::vector<int> all;
+    std::vector<int> firstOf(size_t(kNumFamilies), 0);
+    for (int f = 0; f < kNumFamilies; ++f) {
+      firstOf[size_t(f)] = int(all.size());
+      for (bool real : {true, false}) for (int i : familySounds(lib, f, real)) all.push_back(i);
+    }
+    if (all.empty()) return;
+    juce::String now;
+    { const juce::ScopedLock sl(p.lock()); now = juce::String::fromUTF8(ld::soundName(p.session().project().synths[synth])); }
+    int at = -1;
+    for (size_t k = 0; k < all.size(); ++k) if (lib[size_t(all[k])].name == now) at = int(k);
+    static const int usual[ld::kNumSynths] = {0, 7, 1, 8};       // a bass, a lead, keys, a pad
+    if (at < 0) at = firstOf[size_t(usual[synth])] - (dir > 0 ? 1 : 0);
+    const int n = int(all.size());
+    loadSound(all[size_t(((at + dir) % n + n) % n)]);
+  }
+  void showKitMenu() {
+    const auto& lib = p.library();
+    juce::String now;
+    { const juce::ScopedLock sl(p.lock()); now = juce::String::fromUTF8(ld::kitName(p.session().project())); }
+    juce::PopupMenu m, more;
+    m.setLookAndFeel(&look);
+    m.addSectionHeader("Played by a drummer");
+    for (int i : kitSounds(lib, true)) m.addItem(100 + i, plainName(lib[size_t(i)].name), true, lib[size_t(i)].name == now);
+    m.addSectionHeader("Drum machines");
+    for (int i = 0; i < 10; ++i) m.addItem(1 + i, kKits[i], true, now == kKits[i]);
+    bool here = false;
+    for (int i : kitSounds(lib, false)) {
+      juce::PopupMenu::Item it(plainName(lib[size_t(i)].name));
+      it.itemID = 100 + i; it.isTicked = lib[size_t(i)].name == now; it.shortcutKeyDescription = lib[size_t(i)].style;
+      here = here || it.isTicked;
+      more.addItem(it);
+    }
+    m.addSeparator();
+    m.addSubMenu("More kits, by style", more, true, nullptr, here);
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&kitPick.name), [this](int r) { if (r >= 100) loadSound(r - 100); else if (r > 0) loadMachine(r - 1); });
+  }
+  void stepKit(int dir) {
+    const auto& lib = p.library();
+    juce::String now;
+    { const juce::ScopedLock sl(p.lock()); now = juce::String::fromUTF8(ld::kitName(p.session().project())); }
+    std::vector<int> all;                                       // -1 .. -10: the drum machines
+    int at = -1;
+    const auto add = [&](int what, const juce::String& name) { if (name == now) at = int(all.size()); all.push_back(what); };
+    for (int i : kitSounds(lib, true)) add(i, lib[size_t(i)].name);
+    for (int i = 0; i < 10; ++i) if (i != int(ld::DrumEngine::JungleSlicer)) add(-1 - i, kKits[i]);      // the break machine changes the pattern: only from the menu
+    for (int i : kitSounds(lib, false)) add(i, lib[size_t(i)].name);
+    const int n = int(all.size());
+    if (at < 0) at = dir > 0 ? -1 : 0;
+    const int want = all[size_t(((at + dir) % n + n) % n)];
+    if (want >= 0) loadSound(want); else loadMachine(-1 - want);
+  }
+
+  // ---- styles ----
+  void useStyle(int style, bool tune) {
+    if (style < 0) return;
+    stopListening();
+    message = p.applyStyle(style, tune);
+    if (tune) { p.setScene(0); bar = 0; }
+    showPatternsOf(style);
+  }
+  void showPatternsOf(int style) {                              // the pattern list goes along with the style
+    if (style < 0 || style >= int(p.styles().size())) return;
+    if (p.styles()[size_t(style)].genre >= 0) collection = 1 + p.styles()[size_t(style)].genre;
+    for (size_t i = 0; i < grooveStyles.size(); ++i) if (grooveStyles[i].style == style) collection = 100 + int(i);
+    catFilter = -1; patternsFor = -99;
+    if (tab == 0 || tab == 1) showTab();
+  }
+  void startToListen() {                                        // the transport runs while something is heard, and stops with it
+    ld::Engine& e = p.session().engine();
+    if (!p.hostPlays() && !e.isPlaying()) { e.play(scene()); previewStartedPlay = true; }
+  }
+  void listenStyle(int style) {
+    const bool again = styles.playing == style;
+    stopListening();
+    styles.note.clear();
+    if (again) return;
+    const juce::String err = p.listenStyle(style);
+    if (err.isNotEmpty()) { styles.note = err; return; }
+    const juce::ScopedLock sl(p.lock());
+    startToListen();
+    styles.playing = style;
+    const StyleEntry& e = p.styles()[size_t(style)];
+    styles.note = p.hostLeads() && std::abs(p.shownBpm() - double(e.bpm)) > 0.5
+        ? "At your DAW's tempo of " + juce::String(p.shownBpm(), 0) + " BPM; it is made for " + juce::String(e.bpm, 0) + ". Another click stops it."
+        : juce::String("This is how it sounds. Nothing in your project has changed. Another click stops it.");
+  }
+  void listenLibrary() {
+    const int row = list.getSelectedRow();
+    const bool again = row >= 0 && libPlaying == row;
+    stopListening();
+    if (again) return;
+    if (row < 0 || row >= int(shown.size())) { message = "Pick a groove in the list first."; return; }
+    const LibraryEntry& e = p.library()[size_t(shown[size_t(row)])];
+    const juce::String err = p.listenGroove(e);
+    if (err.isNotEmpty()) { message = err; return; }
+    const juce::ScopedLock sl(p.lock());
+    startToListen();
+    libPlaying = row;
+    message = "Listening to " + e.name + " with its own sounds. LOAD puts it into groove " + kSceneNames[scene()] + ".";
+    list.repaint();
+  }
+
+  // ---- where the patterns come from ----
+  int styleOfCollection() const {
+    if (collection >= 100) return collection - 100 < int(grooveStyles.size()) ? grooveStyles[size_t(collection - 100)].style : -1;
+    if (collection >= 1 && collection <= 10) for (size_t i = 0; i < p.styles().size(); ++i) if (p.styles()[i].genre == collection - 1) return int(i);
+    return -1;
+  }
+  juce::String collectionName() const {
+    if (collection >= 100 && collection - 100 < int(grooveStyles.size())) return capital(grooveStyles[size_t(collection - 100)].name);
+    if (collection >= 1 && collection <= 10 && styleOfCollection() >= 0) return p.styles()[size_t(styleOfCollection())].name;
+    return collection == 11 ? "Starter songs" : (collection == 12 ? "My MIDI files and recordings" : "All grooves of the library");
+  }
+  void setCollection(int c) {
+    collection = c;
+    catFilter = -1;
+    stopListening();
+    message.clear();
+    const int st = styleOfCollection();
+    if (st >= 0) message = p.styles()[size_t(st)].name + ": " + p.styles()[size_t(st)].about + "  SET UP SOUNDS gives the project its sounds; BUILD SONG also its patterns.";
+    else if (collection == 11) message = "Three finished songs. Pick one of its parts, then BUILD SONG puts the whole song into A to D.";
+    showTab();
+  }
+  void stepCollection(int dir) {
+    std::vector<int> all;
+    for (int i = 0; i < int(grooveStyles.size()); ++i) all.push_back(100 + i);
+    for (int i = 1; i <= 12; ++i) all.push_back(i);
+    all.push_back(0);
+    int at = 0;
+    for (size_t k = 0; k < all.size(); ++k) if (all[k] == collection) at = int(k);
+    const int n = int(all.size());
+    setCollection(all[size_t(((at + dir) % n + n) % n)]);
+  }
+  void showCollectionMenu() {
+    juce::PopupMenu m, techno;
+    m.setLookAndFeel(&look);
+    m.addSectionHeader("Played by a band");
+    for (size_t i = 0; i < grooveStyles.size(); ++i) {
+      if (i > 0 && grooveStyles[i - 1].real && !grooveStyles[i].real) m.addSectionHeader("Electronic");
+      m.addItem(101 + int(i), capital(grooveStyles[i].name), true, collection == 100 + int(i));
+    }
+    for (int g = 0; g < 10 && g < int(techno::pack().genres.size()); ++g) {
+      const auto& gn = techno::pack().genres[size_t(g)];
+      techno.addItem(2 + g, gn.name + "   " + juce::String(juce::roundToInt(gn.bpm)) + " BPM", true, collection == 1 + g);
+    }
+    m.addSeparator();
+    m.addSubMenu("Techno, ten genres", techno, true, nullptr, collection >= 1 && collection <= 10);
+    m.addItem(12, "Starter songs (finished)", true, collection == 11);
+    m.addItem(1, "All grooves of the library", true, collection == 0);
+    m.addItem(13, "My MIDI files and recordings", true, collection == 12);
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&collPick.name), [this](int r) { if (r > 0) setCollection(r - 1); });
   }
 
   void setLive(bool on) {
@@ -1061,24 +1270,27 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
           patterns.push_back(pt);
         }
     }
-    for (size_t i = 0; collection == 0 && i < lib.size() && i < grooveScenes.size(); ++i) {
-      const auto& src = grooveScenes[i];
-      if (!src) continue;
-      Pattern pt;
-      pt.name = lib[i].name; pt.tag = lib[i].style.isNotEmpty() ? lib[i].style : juce::String("library groove");
-      if (part == 0) {
-        bool any = false;
-        for (const auto& row : src->drums.steps) for (int st = 0; st < src->bars * 16 && !any; ++st) any = row[st] != 0;
-        if (!any) continue;
-        pt.scene = src;
-      } else {
-        const int want = part - 1;
-        const int from = src->synth[want].count > 0 ? want : (want >= 2 && src->synth[1].count > 0 ? 1 : -1);   // synth 3 and 4 borrow the lead's lines
-        if (from < 0) continue;
-        if (from == want) pt.scene = src;
-        else { auto moved = std::make_shared<ld::Scene>(); moved->bars = src->bars; moved->synth[want] = src->synth[from]; pt.scene = moved; }
-      }
-      patterns.push_back(pt);
+    if (collection == 0 || (collection >= 100 && collection - 100 < int(grooveStyles.size()))) {      // grooves of the library, part by part
+      const bool one = collection >= 100;
+      std::vector<int> order;
+      for (size_t i = 0; i < lib.size(); ++i) if (lib[i].kind == "groove" && (!one || lib[i].style == grooveStyles[size_t(collection - 100)].name)) order.push_back(int(i));
+      std::stable_sort(order.begin(), order.end(), [&lib](int a, int b) {   // the grooves that belong together stay together, the main part first
+        const LibraryEntry &x = lib[size_t(a)], &y = lib[size_t(b)];
+        if (x.style != y.style) return x.style.compareIgnoreCase(y.style) < 0;
+        if (x.set != y.set) return x.set.compareIgnoreCase(y.set) < 0;
+        return x.rank < y.rank;
+      });
+      const auto add = [&](int i, int from) {
+        const LibraryEntry& e = lib[size_t(i)];
+        Pattern pt;
+        pt.name = e.part; pt.lib = i; pt.from = from;
+        pt.tag = (e.set.isNotEmpty() ? e.set + "  -  " : juce::String()) + juce::String(e.bars) + (e.bars == 1 ? " bar" : " bars");
+        if (from != part) pt.tag << "  -  written for " << kTrackNames[from];
+        patterns.push_back(pt);
+      };
+      for (int i : order) if (lib[size_t(i)].has[part]) add(i, part);
+      if (one && part > 0)                                      // within a style the other tracks' lines may fit too
+        for (int i : order) for (int f = 1; f <= ld::kNumSynths; ++f) if (f != part && lib[size_t(i)].has[f]) add(i, f);
     }
     const juce::File dir(p.midiFolder);
     if (collection == 12 && p.midiFolder.isNotEmpty() && dir.isDirectory()) {
@@ -1104,7 +1316,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     patternList.repaint();
   }
 
-  // The pattern of a row, read from its file if need be. Null if the file holds nothing usable.
+  // The pattern of a row that is a MIDI file or a recording, read from its file if need be. Null if it holds nothing usable.
   std::shared_ptr<ld::Scene> patternScene(int row) {
     if (row < 0 || row >= int(patterns.size())) return {};
     Pattern& pt = patterns[size_t(row)];
@@ -1137,15 +1349,24 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
 
   // Plays the pattern in place of the groove, without changing the project. The same row again stops it.
   void listen(int row) {
-    if (row == previewRow) { stopListening(); return; }
-    const auto sc = patternScene(row);
-    if (!sc) { message = "Nothing in that file that this track could play."; stopListening(); return; }
+    if (row == previewRow || row < 0 || row >= int(patterns.size())) { stopListening(); return; }
+    const Pattern& pt = patterns[size_t(row)];
+    int bars = 1;
+    if (pt.lib >= 0) {
+      const LibraryEntry& e = p.library()[size_t(pt.lib)];
+      const juce::String err = p.listenPart(e, pt.from, patternsFor, ownSound);
+      if (err.isNotEmpty()) { stopListening(); message = pt.name + ": " + err; return; }
+      bars = e.bars;
+    } else {
+      const auto sc = patternScene(row);
+      if (!sc) { stopListening(); message = "Nothing in that file that this track could play."; return; }
+      p.listenScene(*sc, patternsFor);
+      bars = int(sc->bars);
+    }
     const juce::ScopedLock sl(p.lock());
-    ld::Session& s = p.session();
-    s.preview(sc.get(), patternsFor);
-    if (!p.hostPlays() && !s.engine().isPlaying()) { s.engine().play(scene()); previewStartedPlay = true; }
+    startToListen();
     previewRow = row;
-    message = "Listening to " + patterns[size_t(row)].name + " (" + juce::String(int(sc->bars)) + (sc->bars == 1 ? " bar" : " bars") + "). PUT IN A .. H keeps it; another click stops.";
+    message = "Listening to " + pt.name + " (" + juce::String(bars) + (bars == 1 ? " bar" : " bars") + "). PUT IN A .. H keeps it; another click stops.";
   }
 
   void stopListening() {
@@ -1154,26 +1375,32 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     if (previewStartedPlay && !p.hostPlays()) p.session().engine().stop();
     previewStartedPlay = false;
     if (previewRow >= 0) { previewRow = -1; message.clear(); patternList.repaint(); }
+    if (styles.playing >= 0) { styles.playing = -1; styles.note.clear(); styles.repaint(); }
+    if (libPlaying >= 0) { libPlaying = -1; message.clear(); list.repaint(); }
   }
 
   void putPattern(int target) {
     const int row = patternList.getSelectedRow();
-    const auto sc = patternScene(row);
-    if (!sc) { message = "Pick a pattern in the list first."; return; }
-    const juce::String name = patterns[size_t(row)].name;
-    stopListening();
-    {
+    if (row < 0 || row >= int(patterns.size())) { message = "Pick a pattern in the list first."; return; }
+    const Pattern pt = patterns[size_t(row)];
+    if (pt.lib >= 0) {
+      stopListening();
+      if (p.putPart(p.library()[size_t(pt.lib)], target, pt.from, patternsFor, ownSound) <= 0) { message = pt.name + " has nothing for this track."; return; }
+    } else {
+      const auto sc = patternScene(row);
+      if (!sc) { message = "Nothing in that file that this track could play."; return; }
+      stopListening();
       const juce::ScopedLock sl(p.lock());
       if (patternsFor == 0) p.session().putDrums(target, sc->drums, sc->bars);
       else p.session().putSynth(target, patternsFor - 1, sc->synth[patternsFor - 1], sc->bars);
     }
     p.setScene(target);
     bar = 0;
-    message = name + " is in groove " + kSceneNames[target] + ".";
+    message = pt.name + " is in groove " + kSceneNames[target] + (pt.lib >= 0 && ownSound ? ", with its own sound" : "") + ". UNDO takes it back.";
   }
 
   // ---- library ----
-  static const char* kindName(int k) { return k == 0 ? "groove" : (k == 1 ? "instrument" : "drumkit"); }
+  static const char* kindName(int k) { return k <= 1 ? "groove" : (k == 2 ? "instrument" : "drumkit"); }
 
   void fillStyles() {
     juce::StringArray styles;
@@ -1191,6 +1418,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     const auto& lib = p.library();
     for (size_t i = 0; i < lib.size(); ++i)
       if (lib[i].kind == kindName(libKind) && (style.isEmpty() || lib[i].style == style)) shown.push_back(int(i));
+    std::stable_sort(shown.begin(), shown.end(), [&lib](int a, int b) { return plainName(lib[size_t(a)].name).compareIgnoreCase(plainName(lib[size_t(b)].name)) < 0; });
     list.deselectAllRows();
     list.updateContent();
     list.repaint();
@@ -1199,33 +1427,45 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
   void loadSelected() {
     const int row = list.getSelectedRow();
     if (row < 0 || row >= int(shown.size())) { message = "Pick an entry in the list first."; return; }
+    stopListening();
     const LibraryEntry& e = p.library()[size_t(shown[size_t(row)])];
+    if (e.kind != "groove") { loadSound(shown[size_t(row)]); return; }
     const juce::String err = p.importLibrary(e, scene(), synth, tempoBtn.getToggleState());
-    message = err.isEmpty() ? "Loaded " + e.name + (libKind == 0 ? " into groove " + juce::String(kSceneNames[scene()])
-                                                     : (libKind == 1 ? " onto " + juce::String(kTrackNames[synth + 1]) : juce::String()))
-                            : e.name + ": " + err;
+    message = err.isEmpty() ? e.name + " is in groove " + juce::String(kSceneNames[scene()]) + ", with its drum kit, sounds and pedals. UNDO takes it back." : e.name + ": " + err;
   }
 
   int getNumRows() override { return int(shown.size()); }
   void paintListBoxItem(int row, juce::Graphics& g, int width, int height, bool selected) override {
     if (row < 0 || row >= int(shown.size())) return;
     const LibraryEntry& e = p.library()[size_t(shown[size_t(row)])];
-    if (selected) g.fillAll(col::orange.withAlpha(0.85f));
-    g.setColour(selected ? col::ink : col::silk);
+    const bool heard = row == libPlaying;
+    if (heard) g.fillAll(col::green.withAlpha(0.85f)); else if (selected) g.fillAll(col::orange.withAlpha(0.85f));
+    g.setColour(e.real ? col::orange : col::cyan);
+    if (selected || heard) g.setColour(col::ink);
+    g.fillRect(3, 4, 3, height - 8);
+    g.setColour(selected || heard ? col::ink : col::silk);
     g.setFont(juce::Font(juce::FontOptions(14.0f)));
-    g.drawText(e.name, 8, 0, width - 170, height, juce::Justification::centredLeft, true);
-    g.setColour(selected ? col::ink : col::muted);
-    g.drawText(e.style, width - 160, 0, 152, height, juce::Justification::centredRight, true);
+    g.drawText(plainName(e.name), 14, 0, width - 380, height, juce::Justification::centredLeft, true);
+    g.setColour(selected || heard ? col::ink : col::muted);
+    if (e.kind == "groove") g.drawText(juce::String(e.bars) + (e.bars == 1 ? " bar" : " bars") + "   " + juce::String(juce::roundToInt(e.bpm)) + " BPM", width - 360, 0, 130, height, juce::Justification::centredLeft, true);
+    g.drawText(e.style, width - 220, 0, 212, height, juce::Justification::centredRight, true);
   }
+  void listBoxItemClicked(int row, const juce::MouseEvent&) override { if (libPlaying >= 0 && row != libPlaying) listenLibrary(); }   // while listening, a click goes on to the next one
   void listBoxItemDoubleClicked(int, const juce::MouseEvent&) override { loadSelected(); }
 
   // ---- layout ----
+  static constexpr int kSynthBars = 7;
+  bool realBars = false;                                        // the bars above the note grid are those of the real instruments
+  void barsFor(bool visible) {
+    { const juce::ScopedLock sl(p.lock()); realBars = synthFaceOf(p.session(), synth) == kStudioFace; }
+    for (int i = 0; i < synthBars.size(); ++i) synthBars[i]->setVisible(visible && (i >= kSynthBars) == realBars);
+  }
   void showTab() {
     const bool d = tab == 0, s = tab == 1, f = tab == 2, m = tab == 3, sg = tab == 4, l = tab == 5;
     const bool sv = (d || s) && soundView;                     // the sound editor takes the grid's place
     const bool ed = (d || s) && !sv, br = ed && browse;
-    kitBox.setVisible(d); accentBtn.setVisible(ed);
-    soundBtn.setVisible(d || s); sound.setVisible(sv); listenBtn.setVisible(br);
+    kitPick.setVisible(d); accentBtn.setVisible(ed);
+    soundBtn.setVisible(d || s); sound.setVisible(sv); listenBtn.setVisible(br); ownSoundBtn.setVisible(br && (collection == 0 || collection >= 100));
     laneAdd.setVisible(sg); for (auto& b : shapeBtn) b.setVisible(sg);
     for (auto& b : padBtn) b.setVisible(d);
     hardness->setVisible(d);
@@ -1233,8 +1473,9 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     for (auto& b : synthBtn) b.setVisible(s);
     addSynthBtn.setVisible(s);
     for (auto* b : {&slideBtn, &chordBtn, &rollDown, &rollUp}) b->setVisible(s && !sv);
-    instBox.setVisible(s); engineBox.setVisible(s);
-    for (int i = 0; i < synthBars.size(); ++i) synthBars[i]->setVisible(s && !sv && i < 7);   // the rest is under EDIT SOUND
+    instPick.setVisible(s); engineBox.setVisible(s);
+    for (auto& b : lenBtn) b.setVisible(s && !sv);
+    barsFor(s && !sv);
     for (auto* b : mixBars) b->setVisible(m);
     for (auto& b : muteBtn) b.setVisible(m);
     for (auto& b : fxTrackBtn) b.setVisible(f);
@@ -1244,13 +1485,15 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
       pedalMix[i]->setVisible(f); subBtn[i].setVisible(f); syncPedalBtn[i].setVisible(f);
     }
     for (auto& b : kindBtn) b.setVisible(l);
-    loadBtn.setVisible(l); tempoBtn.setVisible(l); styleBox.setVisible(l); list.setVisible(l);
+    const bool ls = l && libKind == 0, ll = l && libKind > 0;   // the styles, or one of the lists
+    styles.setVisible(ls); for (auto& b : filterBtn) b.setVisible(ls);
+    loadBtn.setVisible(ll); tempoBtn.setVisible(ll && libKind == 1); libListenBtn.setVisible(ll && libKind == 1); styleBox.setVisible(ll); list.setVisible(ll);
     for (auto* b : {&barAdd, &barDel, &barDouble, &loopBtn, &browseBtn, &barCopy, &barPaste}) b->setVisible(ed);
     boardsBtn.setVisible(f);
     for (auto& b : soloBtn) b.setVisible(m);
     for (auto* b : {&songDup, &startDown, &startUp}) b->setVisible(sg);
     patternList.setVisible(br); folderBtn.setVisible(br && collection == 12);
-    collectionBox.setVisible(br);
+    collPick.setVisible(br);
     {
       const bool genre = collection >= 1 && collection <= 10;
       const int n = d ? 7 : 6;
@@ -1258,7 +1501,8 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
         catBtn[i].setVisible(br && genre && i < n);
         catBtn[i].setButtonText(i == 0 ? "ALL" : (d ? techno::kDrumCats[i - 1] : techno::kSynthCats[juce::jmin(4, i - 1)]));
       }
-      setupBtn.setVisible(br && genre); buildBtn.setVisible(br && (genre || collection == 11));
+      const bool style = styleOfCollection() >= 0;
+      setupBtn.setVisible(br && style); buildBtn.setVisible(br && (style || collection == 11));
     }
     for (auto& b : putBtn) b.setVisible(br);
     for (auto& b : songAdd) b.setVisible(sg);
@@ -1312,7 +1556,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     if (tab == 0) {
       auto a = r;
       auto line1 = a.removeFromTop(28);
-      kitBox.setBounds(line1.removeFromLeft(220)); line1.removeFromLeft(8);
+      kitPick.setBounds(line1.removeFromLeft(272)); line1.removeFromLeft(8);
       hardness->setBounds(line1.removeFromLeft(200)); line1.removeFromLeft(8);
       accentBtn.setBounds(line1.removeFromLeft(90));
       soundBtn.setBounds(line1.removeFromRight(120));
@@ -1342,26 +1586,30 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     } else if (tab == 1) {
       auto a = r;
       auto line1 = a.removeFromTop(28);
-      for (auto& b : synthBtn) { b.setBounds(line1.removeFromLeft(70)); line1.removeFromLeft(4); }
-      addSynthBtn.setBounds(line1.removeFromLeft(78)); line1.removeFromLeft(10);
-      instBox.setBounds(line1.removeFromLeft(150)); line1.removeFromLeft(6);
-      engineBox.setBounds(line1.removeFromLeft(130));
-      soundBtn.setBounds(line1.removeFromRight(120));
+      soundBtn.setBounds(line1.removeFromRight(112)); line1.removeFromRight(8);
+      const int nTracks = juce::jlimit(2, ld::kNumSynths, int(p.session().project().activeSynths));
+      for (int i = 0; i < 4; ++i) { if (i < nTracks) { synthBtn[i].setBounds(line1.removeFromLeft(LOOP_LIVE ? 74 : 62)); line1.removeFromLeft(4); } }
+      if (nTracks < ld::kNumSynths) { addSynthBtn.setBounds(line1.removeFromLeft(72)); line1.removeFromLeft(4); }
+      tracksShown = nTracks;
+      line1.removeFromLeft(6);
+      engineBox.setBounds(line1.removeFromRight(118)); line1.removeFromRight(6);
+      instPick.setBounds(line1.removeFromLeft(juce::jmin(340, line1.getWidth())));
       rollArea = {};
       if (soundView) { a.removeFromTop(8); sound.setBounds(a); return; }
       a.removeFromTop(6);
       const int cols = 7, rows = 1, bh = 26;
       auto bars = a.removeFromTop(rows * (bh + 4));
       const int cw = (bars.getWidth() - (cols - 1) * 4) / cols;
-      for (int i = 0; i < synthBars.size(); ++i)
-        synthBars[i]->setBounds(bars.getX() + (i % cols) * (cw + 4), bars.getY() + (i / cols) * (bh + 4), cw, bh);
+      for (int i = 0; i < synthBars.size(); ++i) synthBars[i]->setBounds(bars.getX() + (i % cols) * (cw + 4), bars.getY(), cw, bh);
       a.removeFromTop(4);
       auto line2 = a.removeFromTop(28);
       accentBtn.setBounds(line2.removeFromLeft(84)); line2.removeFromLeft(4);
       slideBtn.setBounds(line2.removeFromLeft(70)); line2.removeFromLeft(4);
       chordBtn.setBounds(line2.removeFromLeft(70)); line2.removeFromLeft(10);
       rollDown.setBounds(line2.removeFromLeft(70)); line2.removeFromLeft(4);
-      rollUp.setBounds(line2.removeFromLeft(70));
+      rollUp.setBounds(line2.removeFromLeft(70)); line2.removeFromLeft(10);
+      lenArea = line2.removeFromLeft(52);                       // "LENGTH", painted
+      for (auto& b : lenBtn) { b.setBounds(line2.removeFromLeft(&b == &lenBtn[4] ? 58 : 46)); line2.removeFromLeft(2); }
       a.removeFromTop(6);
       layoutBars(a.removeFromTop(26));
       a.removeFromTop(6);
@@ -1456,12 +1704,15 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     } else {
       auto a = r;
       auto line1 = a.removeFromTop(28);
-      for (auto& b : kindBtn) { b.setBounds(line1.removeFromLeft(130)); line1.removeFromLeft(4); }
+      for (auto& b : kindBtn) { b.setBounds(line1.removeFromLeft(122)); line1.removeFromLeft(4); }
       line1.removeFromLeft(10);
-      styleBox.setBounds(line1.removeFromLeft(220));
+      styleBox.setBounds(line1.withWidth(juce::jmin(260, line1.getWidth())));
+      for (int i = 2; i >= 0; --i) { filterBtn[i].setBounds(line1.removeFromRight(i == 0 ? 62 : 120)); line1.removeFromRight(4); }
       a.removeFromTop(8);
+      styles.setBounds(a);
       auto bottom = a.removeFromBottom(30);
       loadBtn.setBounds(bottom.removeFromLeft(220)); bottom.removeFromLeft(8);
+      libListenBtn.setBounds(bottom.removeFromLeft(120)); bottom.removeFromLeft(8);
       tempoBtn.setBounds(bottom.removeFromLeft(220));
       a.removeFromBottom(8);
       list.setBounds(a);
@@ -1488,7 +1739,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     a.removeFromRight(10);
     browseArea = col;
     col.removeFromTop(20);                                      // the title, painted
-    collectionBox.setBounds(col.removeFromTop(26));
+    collPick.setBounds(col.removeFromTop(26));
     col.removeFromTop(4);
     if (catBtn[0].isVisible()) {                                // the parts of a song, or the roles: two rows of small buttons
       const int n = tab == 0 ? 7 : 6, perRow = tab == 0 ? 4 : 3;
@@ -1500,7 +1751,11 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
       }
       col.removeFromTop(2);
     }
-    listenBtn.setBounds(col.removeFromTop(24));
+    {
+      auto line = col.removeFromTop(24);
+      if (ownSoundBtn.isVisible()) { ownSoundBtn.setBounds(line.removeFromRight(line.getWidth() * 55 / 100)); line.removeFromRight(4); }
+      listenBtn.setBounds(line);
+    }
     col.removeFromTop(4);
     auto put = col.removeFromBottom(26);
     const int pw = (put.getWidth() - 7 * 2) / 8;
@@ -1534,8 +1789,8 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     g.drawText(juce::String(p.shownBpm(), 1), tempoBox, juce::Justification::centred);
 
     g.setFont(juce::Font(juce::FontOptions(13.0f)));
-    g.setColour(hover.isNotEmpty() ? col::silk : (message.isNotEmpty() ? col::yellow : col::muted));
-    const juce::String hint = hover.isNotEmpty() ? hover : message.isNotEmpty() ? message
+    g.setColour(loading ? col::cyan : hover.isNotEmpty() ? col::silk : (message.isNotEmpty() ? col::yellow : col::muted));
+    const juce::String hint = loading ? juce::String("Loading the recordings...") : hover.isNotEmpty() ? hover : message.isNotEmpty() ? message
         : ((tab == 0 || tab == 1) && soundView ? "EDIT SOUND is lit: this is the sound itself. Unlight it to get the grid back."
         : ((tab == 0 || tab == 1) && loopBar && !p.songMode() ? "LOOP BAR is lit: only the bar you have open plays. Unlight it to hear the whole groove."
         : (p.hostPlays() ? "The host leads: its play button, position and tempo."
@@ -1606,6 +1861,9 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
         if (bar * 16 + c == playing) { g.setColour(col::green.withAlpha(0.25f)); g.fillRoundedRectangle(cell, 2.0f); }
       }
     }
+    g.setColour(col::muted);
+    g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
+    g.drawText("LENGTH", lenArea, juce::Justification::centredLeft, false);
     const int count = juce::jmin(int(pat.count), ld::kMaxNotes);
     for (int k = 0; k < count; ++k) {
       const ld::Note& n = pat.notes[k];
@@ -1619,6 +1877,10 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
       g.fillRoundedRectangle(cell, 2.0f);
       if (n.vel >= 2) { g.setColour(juce::Colours::white); g.drawRoundedRectangle(cell, 2.0f, 1.0f); }
       if (n.flags & ld::kNoteSlide) { g.setColour(col::yellow); g.fillRect(cell.removeFromLeft(4.0f)); }
+      if (c0 + int(n.len) <= 16) {                              // its end, to take hold of
+        g.setColour(juce::Colours::black.withAlpha(0.35f));
+        g.fillRect(cell.getRight() - 4.0f, cell.getY() + 3.0f, 1.5f, juce::jmax(2.0f, cell.getHeight() - 6.0f));
+      }
     }
   }
 
@@ -2022,9 +2284,87 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     }
     lastLanePt = pt; lastLaneVal = u;
   }
-  void mouseDrag(const juce::MouseEvent& ev) override { if (tab == 4 && laneDrag >= 0) { drawLane(ev, false); repaint(); } }
+  // ---- notes: a click sets one or takes it away; dragging sideways makes it longer or shorter ----
+  static constexpr int kRollLabel = 46;
+  int rollStep(int x) const { return bar * 16 + int(std::floor(float(x - rollArea.getX() - kRollLabel) * 16.0f / float(juce::jmax(1, rollArea.getWidth() - kRollLabel)))); }
+  int rollDegree(int y) const { return rollBase + (kRollRows - 1 - juce::jlimit(0, kRollRows - 1, (y - rollArea.getY()) * kRollRows / juce::jmax(1, rollArea.getHeight()))); }
+  // The note that sounds at a place of the grid, or null. Call with the lock held.
+  const ld::Note* noteAt(int step, int degree) const {
+    const ld::SynthPattern& pat = p.session().project().scenes[scene()].synth[synth];
+    const ld::Note* found = nullptr;
+    for (int k = 0; k < int(pat.count) && k < ld::kMaxNotes; ++k) {
+      const ld::Note& n = pat.notes[k];
+      if (int(n.degree) == degree && int(n.step) <= step && step < int(n.step) + juce::jmax(1, int(n.len)) && (!found || n.step > found->step)) found = &n;
+    }
+    return found;
+  }
+  // The longest a note may become: to the next one of the same pitch, or to the end of the groove.
+  int roomFor(int step, int degree) const {
+    const ld::Scene& sc = p.session().project().scenes[scene()];
+    int end = juce::jlimit(1, ld::kMaxBars, int(sc.bars)) * 16;
+    for (int k = 0; k < int(sc.synth[synth].count) && k < ld::kMaxNotes; ++k) {
+      const ld::Note& n = sc.synth[synth].notes[k];
+      if (int(n.degree) == degree && int(n.step) > step) end = juce::jmin(end, int(n.step));
+    }
+    return juce::jlimit(1, 255, end - step);
+  }
+  void noteDown(const juce::MouseEvent& ev, bool strong) {
+    if (ev.x < rollArea.getX() + kRollLabel) return;
+    const int st = juce::jlimit(bar * 16, bar * 16 + 15, rollStep(ev.x)), deg = rollDegree(ev.y);
+    const juce::ScopedLock sl(p.lock());
+    ld::Session& s = p.session();
+    draw = {};
+    draw.on = true; draw.strong = strong; draw.deg = deg;
+    if (const ld::Note* n = noteAt(st, deg)) {
+      draw.step = int(n->step); draw.len = juce::jmax(1, int(n->len)); draw.vel = int(n->vel);
+      return;                                                   // what happens to it is decided when the mouse moves or comes up
+    }
+    draw.fresh = true; draw.step = st; draw.len = juce::jmin(noteLen, roomFor(st, deg)); draw.vel = strong ? 2 : 1;
+    s.beginBatch(); draw.batch = true;                          // one undo step, however long it gets
+    const bool added = s.toggleNote(scene(), synth, st, deg, strong, draw.len, slide);
+    if (added && !slide && !s.engine().isPlaying()) {           // hear what was set, for as long as the mouse is down
+      s.engine().noteOn(synth, deg, strong ? 2 : 1);
+      auditionSynth = synth; auditionDeg = deg; auditionTicks = 5;
+    }
+  }
+  void noteDrag(const juce::MouseEvent& ev) {
+    const juce::ScopedLock sl(p.lock());
+    ld::Session& s = p.session();
+    const int len = juce::jlimit(1, roomFor(draw.step, draw.deg), rollStep(ev.x) - draw.step + 1);
+    if (!draw.moved && std::abs(ev.getDistanceFromDragStartX()) < 5) return;
+    draw.moved = true;
+    if (len == draw.len) return;
+    if (!draw.batch) { s.beginBatch(); draw.batch = true; }
+    s.putNote(scene(), synth, draw.step, draw.deg, len, false);
+    draw.len = len;
+    message = "This note lasts " + juce::String(len) + (len == 1 ? " sixteenth." : " sixteenths.");
+  }
+  void noteUp() {
+    if (!draw.on) return;
+    const juce::ScopedLock sl(p.lock());
+    ld::Session& s = p.session();
+    if (!draw.fresh && !draw.moved) {                           // a click on a note: gone, or louder, or a slide
+      s.toggleNote(scene(), synth, draw.step, draw.deg, draw.strong && !slide, draw.len, slide);
+    }
+    if (draw.batch) s.endBatch();
+    draw = {};
+  }
+  void mouseMove(const juce::MouseEvent& ev) override {
+    bool over = false;
+    if (tab == 1 && !soundView && rollArea.contains(ev.getPosition()) && ev.x >= rollArea.getX() + kRollLabel) {
+      const juce::ScopedLock sl(p.lock());
+      over = noteAt(rollStep(ev.x), rollDegree(ev.y)) != nullptr;
+    }
+    setMouseCursor(over ? juce::MouseCursor::LeftRightResizeCursor : juce::MouseCursor::NormalCursor);
+  }
+
+  void mouseDrag(const juce::MouseEvent& ev) override {
+    if (tab == 4 && laneDrag >= 0) { drawLane(ev, false); repaint(); }
+    if (draw.on) { noteDrag(ev); repaint(); }
+  }
   void mouseUp(const juce::MouseEvent& ev) override {
     laneDrag = -1;
+    noteUp();
     if (tab == 4 && songDragFrom >= 0) {                        // a block let go over another one takes its place
       for (size_t c = 0; c < songRects.size(); ++c)
         if (songRects[c].contains(ev.getPosition()) && int(c) != songDragFrom) {
@@ -2064,17 +2404,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
       const juce::ScopedLock sl(p.lock());
       p.session().toggleDrumStep(scene(), row, bar * 16 + c, strong);
     } else if (tab == 1 && rollArea.contains(ev.getPosition())) {
-      const int labelW = 46;
-      if (ev.x < rollArea.getX() + labelW) return;
-      const int c = juce::jlimit(0, 15, (ev.x - rollArea.getX() - labelW) * 16 / juce::jmax(1, rollArea.getWidth() - labelW));
-      const int row = juce::jlimit(0, kRollRows - 1, (ev.y - rollArea.getY()) * kRollRows / juce::jmax(1, rollArea.getHeight()));
-      const int deg = rollBase + (kRollRows - 1 - row);
-      const juce::ScopedLock sl(p.lock());
-      const bool added = p.session().toggleNote(scene(), synth, bar * 16 + c, deg, strong, 1, slide);
-      if (added && !slide && !p.session().engine().isPlaying()) {   // hear what was set
-        p.session().engine().noteOn(synth, deg, strong ? 2 : 1);
-        auditionSynth = synth; auditionDeg = deg; auditionTicks = 4;
-      }
+      noteDown(ev, strong);
     }
     repaint();
   }
@@ -2090,11 +2420,12 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
       if (!v.isVoid()) return v.toString();
       if (c == &live) return live.helpAt(live.getMouseXYRelative());
       if (c == &sound) return sound.helpAt(sound.getMouseXYRelative());
+      if (c == &styles) return styles.helpAt(styles.getMouseXYRelative());
     }
     if (under != this) return {};
     const auto at = getMouseXYRelative();
     if (tab == 0 && gridArea.contains(at)) return "The drum grid: one row per drum, sixteen steps per bar. A click sets or removes a hit; a right-click makes it a loud one.";
-    if (tab == 1 && rollArea.contains(at)) return "The note grid: a click sets a note, a click on a note removes it. Higher rows are higher notes of the project's scale.";
+    if (tab == 1 && rollArea.contains(at)) return "The note grid: a click sets a note as long as LENGTH says; drag to hold it longer. On a note: a click removes it, dragging changes its length, a right-click makes it loud.";
     if (tab == 2) {
       for (int i = 0; i < ld::kFxSlots; ++i) if (chipArea[i].contains(at)) return "The whole chain, in the order the sound takes. A click shows this half of it below.";
       for (int i = 0; i < 3; ++i) if (traceArea[i].contains(at)) return "A picture of what this pedal does to a sound.";
@@ -2116,7 +2447,8 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     {
       const juce::ScopedLock sl(p.lock());
       ld::Session& s = p.session();
-      if (auditionTicks > 0 && --auditionTicks == 0 && auditionSynth >= 0) s.engine().noteOff(auditionSynth, auditionDeg);
+      if (auditionTicks > 0 && !(auditionTicks == 1 && draw.on) && --auditionTicks == 0 && auditionSynth >= 0) s.engine().noteOff(auditionSynth, auditionDeg);
+      loading = s.loadingSounds();
       const int sc = scene();
       const int bars = juce::jlimit(1, ld::kMaxBars, int(s.project().scenes[sc].bars));
       const int nSynths = juce::jlimit(2, ld::kNumSynths, int(s.getParam(ld::P_ACTIVE_SYNTHS, 0) + 0.5f));
@@ -2186,22 +2518,28 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
       slideBtn.setToggleState(slide, juce::dontSendNotification);
       chordBtn.setToggleState(s.getParam(ld::P_SYN_CHORD, synth) > 0.5f, juce::dontSendNotification);
       midiBox.setSelectedId(1 + int(p.params.getRawParameterValue("miditrack")->load() + 0.5f), juce::dontSendNotification);
-      for (int i = 0; i < 3; ++i) kindBtn[i].setToggleState(i == libKind, juce::dontSendNotification);
+      for (int i = 0; i < 4; ++i) kindBtn[i].setToggleState(i == libKind, juce::dontSendNotification);
+      for (int i = 0; i < 3; ++i) filterBtn[i].setToggleState(i == styles.filter(), juce::dontSendNotification);
+      libListenBtn.setToggleState(libPlaying >= 0, juce::dontSendNotification);
+      ownSoundBtn.setToggleState(ownSound, juce::dontSendNotification);
+      collPick.setTitle(collectionName());
+      if (styles.playing >= 0 && !s.previewing()) { styles.playing = -1; styles.note.clear(); previewStartedPlay = false; }
+      if (libPlaying >= 0 && !s.previewing()) { libPlaying = -1; previewStartedPlay = false; list.repaint(); }
 
       if (tab == 0) {
         const int kit = juce::jlimit(0, 9, int(s.getParam(ld::P_DRUM_ENGINE, 0) + 0.5f));
-        if (kitBox.getSelectedId() != (libKit >= 100 ? libKit : kit + 1)) kitBox.setSelectedId(libKit >= 100 ? libKit : kit + 1, juce::dontSendNotification);
-        for (int i = 0; i < 8; ++i) padBtn[i].setButtonText(kit == 4 ? "Slice " + juce::String(i + 1) : juce::String(kPadNames[i]));
+        kitPick.setTitle(kitTitle(s));
+        for (int i = 0; i < 8; ++i) padBtn[i].setButtonText(padName(s, i));
         hardness->setVisible(kit != 4);
         hardness->refresh();
-        const juce::String who = kit == 4 ? "Slice " + juce::String(pad + 1) : juce::String(kPadNames[pad]);
+        const juce::String who = padName(s, pad);
         padVol->setLabel(who + " volume"); padPitch->setLabel(who + " pitch"); padDecay->setLabel(who + " decay"); padPan->setLabel(who + " pan");
         for (auto* b : {padVol.get(), padPitch.get(), padDecay.get(), padPan.get()}) { b->setIndex(pad); b->refresh(); }
       } else if (tab == 1) {
-        {
-          const int want = libInst[synth] >= 100 ? libInst[synth] : 1 + juce::jlimit(0, 7, int(s.getParam(ld::P_SYN_INSTRUMENT, synth) + 0.5f));
-          if (instBox.getSelectedId() != want) instBox.setSelectedId(want, juce::dontSendNotification);
-        }
+        instPick.setTitle(soundTitle(s, synth));
+        if (nSynths != tracksShown) resized();
+        if (realBars != (synthFaceOf(s, synth) == kStudioFace)) barsFor(!soundView);
+        for (int i = 0; i < 5; ++i) lenBtn[i].setToggleState(kNoteLens[i].steps == noteLen, juce::dontSendNotification);
         engineBox.setSelectedId(1 + synthFaceOf(s, synth), juce::dontSendNotification);
         for (auto* b : synthBars) { b->setIndex(synth); b->refresh(); }
       } else if (tab == 2) {
@@ -2260,7 +2598,7 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
         openOne = laneSel >= 0 && laneSel < ld::kSceneLanes && s.project().scenes[sc].lanes[laneSel].paramId >= 0;
         for (auto& b : shapeBtn) b.setEnabled(openOne);
       } else {
-        tempoBtn.setVisible(libKind == 0);
+        if (list.isVisible()) loadBtn.setEnabled(list.getSelectedRow() >= 0);
       }
     }
     repaint();
@@ -2274,7 +2612,8 @@ LoopMasterEditor::LoopMasterEditor(LoopMasterProcessor& proc) : juce::AudioProce
   addAndMakeVisible(*body_);
   setResizable(true, true);
   setResizeLimits(940, 620, 1880, 1240);
-  setSize(1060, 700);
+  const juce::String size = juce::SystemStats::getEnvironmentVariable("LOOPMASTER_SIZE", "1060x700");      // another one for screenshots
+  setSize(size.upToFirstOccurrenceOf("x", false, false).getIntValue(), size.fromFirstOccurrenceOf("x", false, false).getIntValue());
 }
 
 LoopMasterEditor::~LoopMasterEditor() = default;

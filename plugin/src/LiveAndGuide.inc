@@ -64,18 +64,19 @@ constexpr int kNumBoards = int(sizeof(kBoards) / sizeof(kBoards[0]));
 struct GuideText { const char* title; const char* steps[6]; };
 const GuideText kGuides[7] = {
   {"Drums: build a groove",
-   {"The letters A to H at the top are your grooves: the parts of your set. Pick one.",
-    "On the right is a list of patterns. Light LISTEN and a click plays one; the letters under the list put it into a groove.",
-    "In the grid, a click sets or removes a hit. A right-click (or ACCENT lit) makes it a loud one.",
-    "The numbers open a bar. + BAR and x2 make the groove longer; COPY and PASTE move a bar's content.",
-    "While LOOP BAR is lit only the open bar plays, so you can work on it. Unlit: the whole groove.",
-    "EDIT SOUND swaps the grid for the sounds: each pad, a drum built from scratch, and the break machine for jungle."}},
+   {"The quickest start is BROWSE, at the top right: one example of every style. SOUND sets everything up like it, + TUNE also writes it into your grooves.",
+    "The letters A to H at the top are your grooves: the parts of your set. In the grid a click sets or removes a hit; a right-click (or ACCENT lit) makes it a loud one.",
+    "The drum kit is at the top left. Its name opens the list, real drums first; the arrows try the next one.",
+    "On the right are patterns, style by style. Light LISTEN and a click plays one; the letters under the list put it into a groove.",
+    "The numbers open a bar. + BAR and x2 make the groove longer, COPY and PASTE move a bar. While LOOP BAR is lit only the open bar plays.",
+    "EDIT SOUND swaps the grid for the sounds: a real drum for a single pad, a drum built from scratch, and the break machine for jungle."}},
   {"Synth: bass lines and melodies",
    {"Pick the track: Bass, Lead, Syn 3 or Syn 4. Each has its own sound and its own notes.",
-    "The first list holds ready sounds. EDIT SOUND shows the synth itself: seven different ones, each with its own panel.",
-    "In the note grid, a click sets a note and a click on a note removes it. ACCENT and SLIDE apply to the next notes you set.",
-    "The patterns on the right work as on the drums page: LISTEN, click, then A to H to keep.",
-    "The notes always fit the project's key, so nothing sounds wrong.", nullptr}},
+    "Beside them is the sound. Its name opens the list, by family: real instruments and synths. The arrows try the next one.",
+    "In the note grid a click sets a note as long as LENGTH says. Drag it to the right to hold it longer; a click on a note removes it.",
+    "ACCENT and SLIDE apply to the next notes you set. The notes always fit the project's key, so nothing sounds wrong.",
+    "The patterns on the right work as on the drums page. ITS OWN SOUND also brings the instrument a line was written for.",
+    "EDIT SOUND shows the instrument itself: Studio with its real instruments, and seven synths, each with its own panel."}},
   {"Pedals: shape the sound of a track",
    {"Pick the track. Its sound runs through six slots from left to right: the strip on top shows all six.",
     "BOARDS puts a ready-made chain on the track. A good place to start.",
@@ -93,9 +94,12 @@ const GuideText kGuides[7] = {
     "With PLAY THE SONG lit and FOLLOW HOST on, the song is tied to your DAW's timeline, from the bar set at FROM BAR.",
     "Knob movements: ADD A MOVEMENT picks a control from a list, or light REC KNOBS, let it play and turn any knob.",
     "Click a movement in the list to open it in the big editor; draw with the mouse or use RISE, FALL, HILL, STEPS.", nullptr}},
-  {"Library: ready-made material",
-   {"Choose what you are after: whole grooves, synth sounds or drum kits.", "Narrow the list by style, pick an entry and press LOAD.",
-    "A groove goes into the groove that is selected at the top (A to H).", nullptr, nullptr, nullptr}},
+  {"Browse: one example of every style",
+   {"STYLES: a click on a name plays its example. Nothing in your project changes while you listen.",
+    "SOUND sets tempo, key, drum kit, four sounds and their pedals like it. Your grooves keep their notes.",
+    "+ TUNE does that and writes the example into the grooves and onto the SONG page. One UNDO takes it all back.",
+    "Inside a DAW the tempo is the DAW's: set it to the number beside the style to hear it as it is meant.",
+    "GROOVES, SYNTH SOUNDS and DRUM KITS list everything one by one. Pick an entry and press LOAD, or double-click it.", nullptr}},
   {"Loop Master Live: play your set",
    {"The big pads are your grooves. A click starts one at the next bar line, so it is always in time.",
     "Hold an effect pad for as long as you want it: stutter, gate, crush, echo, wash, lo-fi.",
@@ -108,9 +112,30 @@ const GuideText kGuides[7] = {
 class GuideView : public juce::Component {
  public:
   std::function<void()> onClose;
-  void show(int which) { which_ = juce::jlimit(0, 6, which); setVisible(true); toFront(false); repaint(); }
+  void show(int which) { which_ = juce::jlimit(0, 6, which); text_ = nullptr; setVisible(true); toFront(false); repaint(); }
+  void showText(const char* title, const char* text) { title_ = title; text_ = text; setVisible(true); toFront(false); repaint(); }     // plain text instead of steps
   void paint(juce::Graphics& g) override {
     g.fillAll(juce::Colours::black.withAlpha(0.72f));
+    if (text_) {
+      juce::AttributedString as;
+      as.append(juce::String::fromUTF8(text_), juce::Font(juce::FontOptions(14.5f)), col::silk);
+      as.setLineSpacing(4.0f);
+      juce::TextLayout tl;
+      const int w = juce::jmin(720, getWidth() - 40);
+      tl.createLayout(as, float(w - 44));
+      const juce::Rectangle<int> box = juce::Rectangle<int>(w, int(tl.getHeight()) + 92).withCentre(getLocalBounds().getCentre());
+      g.setColour(col::faceplate);
+      g.fillRoundedRectangle(box.toFloat(), 10.0f);
+      g.setColour(col::orange);
+      g.drawRoundedRectangle(box.toFloat().reduced(1.0f), 10.0f, 2.0f);
+      g.setFont(juce::Font(juce::FontOptions(20.0f, juce::Font::bold)));
+      g.drawText(title_, box.reduced(22, 14).removeFromTop(30), juce::Justification::centredLeft, true);
+      tl.draw(g, box.reduced(22, 14).withTrimmedTop(40).withTrimmedBottom(20).toFloat());
+      g.setColour(col::muted);
+      g.setFont(juce::Font(juce::FontOptions(12.0f)));
+      g.drawText("Click anywhere to close.", box.reduced(22, 10).removeFromBottom(18), juce::Justification::centredLeft, true);
+      return;
+    }
     const GuideText& gt = kGuides[which_];
     int count = 0;
     while (count < 6 && gt.steps[count]) ++count;
@@ -132,7 +157,7 @@ class GuideView : public juce::Component {
       g.drawText(juce::String(i + 1), row.getX(), row.getY() + 8, 26, 26, juce::Justification::centred);
       g.setColour(col::silk);
       g.setFont(juce::Font(juce::FontOptions(14.0f)));
-      g.drawFittedText(gt.steps[i], row.withTrimmedLeft(38).reduced(0, 2), juce::Justification::centredLeft, 2);
+      g.drawFittedText(gt.steps[i], row.withTrimmedLeft(38).reduced(0, 2), juce::Justification::centredLeft, 2, 1.0f);
     }
     g.setColour(col::muted);
     g.setFont(juce::Font(juce::FontOptions(12.0f)));
@@ -146,7 +171,17 @@ class GuideView : public juce::Component {
 
  private:
   int which_ = 0;
+  const char *title_ = "", *text_ = nullptr;
 };
+
+// The electric piano's licence asks for its credit to be shown; the others deserve theirs.
+const char* const kCredits =
+  "The real instruments and drums are recordings from free sample libraries, cut, tuned and compressed for this program: Versilian Community Sample Library, "
+  "VSCO 2 Community Edition and Virtuosity Drums (Versilian Studios), Karoryfer Samples (basses, guitars, Big Rusty Drums) and the FreePats Spanish guitar. "
+  "All of these are in the public domain (CC0).\n\n"
+  "The Electric Piano is based on samples from jRhodes3d by Jeffrey Learman, https://github.com/sfzinstruments/jlearman.jRhodes3d, "
+  "licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), changed as described above.\n\n"
+  "Music you make with them needs no credit.";
 
 // ---- Loop Master Live ----
 // One screen to play a set from: big groove pads, effects to hold, a filter, mutes and levels. Everything on it

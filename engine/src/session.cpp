@@ -229,8 +229,9 @@ bool Session::syncSounds(const Project& p) {
 void Session::finishLoading() {
   if (!waiting_) return;
   const Project& p = heard_ ? *heard_ : proj_;
-  for (const auto& pad : p.pads) if (pad.sound) studioPadLoad(pad.sound, engine_.sampleRate());
-  for (const auto& sp : p.synths) if (sp.mode == SynthMode::Studio && sp.studio) studioLoad(int(sp.studio));
+  std::vector<std::shared_ptr<const void>> hold;   // all of them at once, or loading the last could push out the first
+  for (const auto& pad : p.pads) if (pad.sound) hold.push_back(studioPadLoad(pad.sound, engine_.sampleRate()));
+  for (const auto& sp : p.synths) if (sp.mode == SynthMode::Studio && sp.studio) hold.push_back(studioLoad(int(sp.studio)));
   syncSounds(p);
 }
 
@@ -714,12 +715,16 @@ bool Session::previewContent(const std::string& json, std::string& error) {
   ContentInfo info;
   if (!applyContent(json, *tmp, t, error, &info)) return false;
   if (info.kind != "groove") { error = "not a groove"; return false; }
-  for (int i = 1; i < kNumScenes; ++i) tmp->scenes[i] = tmp->scenes[0];
-  for (auto& f : tmp->fx) f.mute = false;          // nothing of the open project's own movements in it
-  for (auto& lf : tmp->lfos) lf = ModLfo{};
-  for (auto& ca : tmp->chainAuto) ca = ChainAuto{};
-  startPreview(std::move(tmp));
+  previewProject(std::move(tmp), 0);
   return true;
+}
+void Session::previewProject(std::unique_ptr<Project> p, int scene) {
+  if (!p || !sceneOk(scene)) return;
+  for (int i = 0; i < kNumScenes; ++i) if (i != scene) p->scenes[i] = p->scenes[scene];
+  for (auto& f : p->fx) f.mute = false;            // nothing of the open project's own movements in it
+  for (auto& lf : p->lfos) lf = ModLfo{};
+  for (auto& ca : p->chainAuto) ca = ChainAuto{};
+  startPreview(std::move(p));
 }
 
 // ---- knob movements inside a groove ----
