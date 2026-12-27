@@ -1531,7 +1531,13 @@ struct LoopMasterEditor::Body : public juce::Component, private juce::Timer, pri
     bpmDown.setBounds(row2.removeFromLeft(30));
     row2.removeFromLeft(84);                                   // the tempo, painted
     bpmUp.setBounds(row2.removeFromLeft(30)); row2.removeFromLeft(14);
-    for (auto& b : sceneBtn) { b.setBounds(row2.removeFromLeft(50)); row2.removeFromLeft(3); }
+#if LOOP_LIVE
+    constexpr int kRest = 8 * 3 + 8 + 66 + 8 + 174 + 58;                                                // what else stands in the row: gaps, SONG, LFOS, REC KNOBS, RIG
+#else
+    constexpr int kRest = 8 * 3 + 8 + 66 + 8 + 174;
+#endif
+    const int gw = juce::jlimit(38, 50, (row2.getWidth() - kRest) / 8);                                   // a small window has narrower grooves
+    for (auto& b : sceneBtn) { b.setBounds(row2.removeFromLeft(gw)); row2.removeFromLeft(3); }
     row2.removeFromLeft(8);
     songBtn.setBounds(row2.removeFromLeft(66));
     recBtn.setBounds(row2.removeFromRight(104));

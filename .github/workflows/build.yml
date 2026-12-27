@@ -253,7 +253,7 @@ jobs:
         run: |
           EXTRA=""
           if [ "${{ runner.os }}" = "macOS" ]; then EXTRA='-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64'; fi
-          if [ "${{ runner.os }}" = "Linux" ]; then EXTRA='-DLOOPMASTER_SELFTEST=ON'; fi
+          if [ "${{ runner.os }}" != "macOS" ]; then EXTRA='-DLOOPMASTER_SELFTEST=ON'; fi
           cmake -S plugin -B plugin/build -DCMAKE_BUILD_TYPE=Release $EXTRA > configure.log 2>&1 || { tail -60 configure.log; exit 1; }
           tail -3 configure.log
       - name: Build
@@ -336,6 +336,42 @@ jobs:
           xvfb-run -a plugin/build/LoopMasterSelfTest | tee report/selftest.txt
           xvfb-run -a plugin/build/LoopPedalsSelfTest | tee report/selftest-pedals.txt
           xvfb-run -a plugin/build/LoopLiveSelfTest | tee report/selftest-live.txt
+      - name: Self-test on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          mkdir -p report
+          for t in LoopMaster LoopPedals LoopLive; do plugin/build/Release/${t}SelfTest.exe | tee report/selftest-$t.txt; done
+      # The windows as Windows draws them, with its own fonts.
+      - name: Pictures on Windows
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "the resolution stays as it is" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Shot($name, $product, $vars) {
+            foreach ($k in $vars.Keys) { Set-Item "env:$k" $vars[$k] }
+            $folder = $product -replace ' ', ''
+            $p = Start-Process "plugin/build/${folder}_artefacts/Release/Standalone/$product.exe" -PassThru
+            Start-Sleep 7
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("$pwd/report/$name.png")
+            "$name $($b.Width)x$($b.Height) window: '$($p.MainWindowTitle)' ended: $($p.HasExited)"
+            if (-not $p.HasExited) { Stop-Process $p -Force }
+            foreach ($k in $vars.Keys) { Remove-Item "env:$k" }
+          }
+          Shot "styles" "Loop Master" @{ LOOPMASTER_TAB = "5" }
+          Shot "drums" "Loop Master" @{ LOOPMASTER_TAB = "0"; LOOPMASTER_STYLE = "Soul" }
+          Shot "notes" "Loop Master" @{ LOOPMASTER_TAB = "1"; LOOPMASTER_STYLE = "Jazz Swing" }
+          Shot "studio" "Loop Master" @{ LOOPMASTER_TAB = "1"; LOOPMASTER_STYLE = "Jazz Swing"; LOOPMASTER_SOUND = "1"; LOOPMASTER_SYNTH = "2" }
+          Shot "real-drums" "Loop Master" @{ LOOPMASTER_TAB = "0"; LOOPMASTER_STYLE = "Rock"; LOOPMASTER_SOUND = "1" }
+          Shot "pedals" "Loop Master" @{ LOOPMASTER_TAB = "2"; LOOPMASTER_STYLE = "Reggae / Dub" }
+          Shot "small" "Loop Master" @{ LOOPMASTER_TAB = "1"; LOOPMASTER_STYLE = "Film Score"; LOOPMASTER_SIZE = "940x620" }
+          Shot "live" "Loop Live" @{ LOOPMASTER_TAB = "1"; LOOPMASTER_STYLE = "Deep House" }
+          Shot "loop-pedals" "Loop Pedals" @{ }
       - name: Pictures of the editor
         if: runner.os == 'Linux'
         continue-on-error: true

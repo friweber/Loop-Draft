@@ -1430,10 +1430,12 @@ fun GhostPianoRoll(
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         for (pg in 0 until bars * 2) {
             val playingHere = s.playing && s.step / 8 == pg
+            val goesRound = s.loopOn && pg / 2 == page / 2          // both halves of the bar are in the loop
             HwButton(
                 "${pg / 2 + 1}" + (if (pg % 2 == 0) "a" else "b"),
-                on = pg == page,
-                ledColor = if (s.loopOn) skin.secondary else if (playingHere) skin.positive else skin.primary,
+                modifier = if (goesRound && pg != page) Modifier.border(1.5.dp, skin.secondary, RoundedCornerShape(skin.buttonRadius)) else Modifier,
+                on = pg == page || playingHere,
+                ledColor = if (goesRound && pg == page) skin.secondary else if (playingHere) skin.positive else skin.primary,
                 height = 27.dp,
                 pad = 7.dp
             ) { s.openPage(pg) }

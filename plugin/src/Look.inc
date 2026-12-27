@@ -11,6 +11,13 @@ const juce::Colour synths[4] = {juce::Colour(0xffff9426), juce::Colour(0xff29d4e
 class Look : public juce::LookAndFeel_V4 {
  public:
   Look() {
+    // Every system has its own standard font, and Verdana on Windows is a good deal wider than the one on Linux: a label that
+    // fits on one is squeezed on the other. Arial has the same widths everywhere (Liberation Sans on Linux is made to match).
+    juce::String font = juce::SystemStats::getEnvironmentVariable("LOOPMASTER_FONT", "");   // for screenshots
+#if ! (JUCE_LINUX || JUCE_BSD)
+    if (font.isEmpty()) font = "Arial";
+#endif
+    if (font.isNotEmpty()) juce::LookAndFeel::getDefaultLookAndFeel().setDefaultSansSerifTypefaceName(font);
     setColour(juce::ResizableWindow::backgroundColourId, col::chassis);
     setColour(juce::TextButton::buttonColourId, col::faceplate);
     setColour(juce::TextButton::buttonOnColourId, col::orange);
@@ -32,6 +39,15 @@ class Look : public juce::LookAndFeel_V4 {
     setColour(juce::ListBox::backgroundColourId, col::recess);
     setColour(juce::ListBox::outlineColourId, col::line);
     setColour(juce::ScrollBar::thumbColourId, col::line);
+  }
+  // As JUCE draws it, but a text may use nearly the whole width of a small button before it is squeezed or cut to "...".
+  void drawButtonText(juce::Graphics& g, juce::TextButton& b, bool, bool) override {
+    g.setFont(getTextButtonFont(b, b.getHeight()));
+    g.setColour(b.findColour(b.getToggleState() ? juce::TextButton::textColourOnId : juce::TextButton::textColourOffId)
+                    .withMultipliedAlpha(b.isEnabled() ? 1.0f : 0.5f));
+    const int in = b.getProperties().contains("list") ? 18 : juce::jmin(4, b.getWidth() / 8);     // room for the triangle of a list
+    const int up = juce::jmin(4, b.proportionOfHeight(0.3f));
+    g.drawFittedText(b.getButtonText(), in, up, b.getWidth() - 2 * in, b.getHeight() - 2 * up, juce::Justification::centred, 2);
   }
   // The knob of a pedal: a cap in the pedal's own colour with a pointer, on a dark skirt.
   void drawRotarySlider(juce::Graphics& g, int x, int y, int w, int h, float pos, float a0, float a1, juce::Slider& sl) override {

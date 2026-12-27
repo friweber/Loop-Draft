@@ -73,7 +73,7 @@ std::vector<int> kitSounds(const std::vector<LibraryEntry>& lib, bool real) {
 class Picker : public juce::Component {
  public:
   juce::TextButton back{"<"}, name, next{">"};
-  Picker() { for (auto* b : {&back, &name, &next}) addAndMakeVisible(b); }
+  Picker() { for (auto* b : {&back, &name, &next}) addAndMakeVisible(b); name.getProperties().set("list", true); }
   void setTitle(const juce::String& t) { if (name.getButtonText() != t) name.setButtonText(t); }
   void say(const juce::String& what, const juce::String& arrows) { help(name, what); help(back, arrows); help(next, arrows); }
   void resized() override {
