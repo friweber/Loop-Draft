@@ -14,7 +14,8 @@ MIDI, a second hardware synth played by hand with a looper, and every pedal on e
 | **MiniFreak** (track 4) | the synth you play by hand, from the other input, with a looper |
 
 Every track has its six pedal slots, fader, mute, sends, LFOs and movements as in Loop Master: the hardware runs
-through the same pedals as everything else. See the Loop Master README for all of that.
+through the same pedals as everything else. See the Loop Master README for all of that. Since 0.10 that includes the 35 real
+instruments, the 41 real drums and one example of every style (BROWSE > STYLES).
 
 ## Wiring
 
@@ -54,3 +55,10 @@ controller with MIDI LEARN. Improvise on the MiniFreak over it, and catch a phra
   record again. Sixteen seconds at 96 kHz, thirty-two at 48 kHz is the longest loop.
 - Swing shifts the clock ticks too; with OWN PATTERNS keep swing at zero if the TD-3 stumbles.
 - Not yet tried with a real TD-3 or MiniFreak: MIDI timing and levels are checked by the automatic tests only.
+
+## Credits for the recordings
+
+The real instruments and drums come from free sample libraries (Versilian Studios, Karoryfer Samples, FreePats; CC0). The
+Electric Piano is based on samples from [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d) by Jeffrey Learman,
+licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cut, tuned and compressed for this program. MENU > Who
+played the real instruments has the full text.

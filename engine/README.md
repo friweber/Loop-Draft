@@ -51,7 +51,7 @@ Portable project files (the autosave is a raw snapshot tied to this version), an
 
 `studio.h` plays recordings from `content/studio/` (format: `docs/STUDIO_FORMAT.md`). They are read and unpacked on a thread of their
 own, shared between tracks, and handed to the audio thread ready to play. Until a sound is there its track is silent; where the
-recordings are missing altogether (iPhone, desktop) a computed synth stands in. An export waits until everything is loaded.
+recordings are missing altogether (iPhone) a computed synth stands in. An export waits until everything is loaded.
 
 ## Measuring the cost
 

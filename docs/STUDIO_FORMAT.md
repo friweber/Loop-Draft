@@ -10,8 +10,9 @@
 | `content/tools/make_studio.py` | writes the presets, drum kits, grooves and style examples around them |
 | `engine/include/loopdraft/studio.h` | the player, the list of sounds, and the library that loads them |
 
-Android ships the packs inside the APK, uncompressed, and reads them from there. The iPhone app and the desktop programs do not
-ship them yet. A track with a real instrument then plays a computed synth that comes close (`studioFallback`), and a pad with a real
+Android ships the packs inside the APK, uncompressed, and reads them from there. Loop Master and Loop Live have them inside every
+plugin file and app (`plugin/src/Content.cpp`), on macOS in the bundle's Resources. The iPhone app does not ship them yet. A track
+with a real instrument then plays a computed synth that comes close (`studioFallback`), and a pad with a real
 drum plays the kit's own sound. The project keeps the real sound, so it comes back on a phone that has it.
 
 ## The controls of a Studio track
@@ -20,7 +21,7 @@ The filter, the envelope, the LFO, slides, chords and pedals work as on every ot
 
 | Control | In a file | What it does |
 |---|---|---|
-| Touch | `vector.x` | how hard it is played. From 0.7 on the loud recordings are used; an accent adds 0.35 |
+| Touch | `vector.x` | how hard it is played. From 0.7 on the loud recordings are used; an accent adds 0.35, a key of a MIDI keyboard up to that much |
 | Width | `vector.y` | 0.5 = as recorded. Above that, instruments recorded with one microphone are played twice, left and right |
 | Tone | `warmth` | darker or brighter |
 | Human | `motion` | small differences in time, tuning and loudness from note to note |

@@ -11,7 +11,8 @@ Version 1 is a native Android app (Kotlin and Compose for the screen, C++ with O
 3. v0.3: hardware look after the design sheets in `docs/ui-reference/`, FM synth mode, per-synth input octave, song automation, jungle break slicer with rolls, export of MIDI, WAV and stems through the share sheet. **Done.**
 4. v0.16 for Android: the phone app caught up with Loop Master. One track bar and six screens (NOTES, SOUND, PEDALS, MIX, SONG, BROWSE), grooves A to H with up to 16 bars, all 37 pedals in six places per track with their own faces and live displays, the seven synths each with its own panel, three LFOs, and the techno database (ten genres: set up the sounds, or build a whole song, in one tap). **Done for Android; the iPhone app follows.**
 5. v0.17 for Android: patterns, sounds and styles one tap away. NOTES has a GROOVES page for every track (tap a drum pattern, bass line, melody or chord pattern to hear it, PUT writes it into the open groove, with or without the sound it was written for). The piano roll writes notes of any length. The SOUND screens open the library's 30 drum kits and 95 instruments directly. BROWSE lists 29 styles with one example each: SOUND sets up how the style sounds, + TUNE also writes the example. 11 new styles came with it (trap, UK garage, dubstep, disco/funk, rock, nu metal, reggae/dub, electro, liquid drum and bass, afro house, neo soul/jazz) with 14 drum kits, 42 instruments and 44 grooves. **Done for Android; the iPhone app follows.**
-6. v0.18 for Android: real instruments and drums, played from free recordings. A synth track can be a **Studio** instrument (35 of them: pianos, guitars, basses, strings, brass, winds, mallets), and a drum pad can play one of 41 real drums. 53 presets, 9 drum kits and 64 grooves use them; eight styles are new and eight older ones are now played by a band. Format and tools: `docs/STUDIO_FORMAT.md`, credits: `content/studio/CREDITS.md`. **Done for Android; the iPhone app and the desktop programs play a computed stand-in until they get them.**
+6. v0.18 for Android: real instruments and drums, played from free recordings. A synth track can be a **Studio** instrument (35 of them: pianos, guitars, basses, strings, brass, winds, mallets), and a drum pad can play one of 41 real drums. 53 presets, 9 drum kits and 64 grooves use them; eight styles are new and eight older ones are now played by a band. Format and tools: `docs/STUDIO_FORMAT.md`, credits: `content/studio/CREDITS.md`. **Done for Android and for Loop Master and Loop Live 0.10; the iPhone app plays a computed stand-in until it gets them.**
+   v0.19 for Android: LOOP, beside PLAY and REC on every screen. One tap and the bar that is open goes round, a tap on another bar takes the loop there, the next tap lets the whole groove (or the song) go on.
 7. Still to do: loading your own WAV samples, the FX from the design sheet that the engine does not have yet (tone, mid EQ, delay time, reverb size), playing on with the screen off.
 8. Polish and tests on real devices.
 
@@ -24,9 +25,9 @@ Every push to `main` builds the app on GitHub, runs it on an emulator, and publi
 Android asks once to allow installs from your browser. New builds install over the old one and keep your project.
 The line under the app title shows the audio path in use (API, sample rate, burst size, output latency as the phone reports it).
 
-### The six screens of the phone app (0.18)
+### The six screens of the phone app (0.19)
 
-Pick a groove (A to H) in the top row and a track (drums or one of up to four synths) in the track bar. NOTES, SOUND and PEDALS then show that track:
+Pick a groove (A to H) in the top row and a track (drums or one of up to four synths) in the track bar. NOTES, SOUND and PEDALS then show that track. PLAY, REC and LOOP (only the open bar goes round) are on every screen:
 
 | Screen | What it is for |
 | :-- | :-- |

@@ -26,7 +26,8 @@ Work from the repository's `main` branch. Do not send changed engine or app code
 
 - Plain JSON, UTF-8, one object per file, at most 2 MB.
 - `"kind"`: `"instrument"`, `"drumkit"` or `"groove"`. Required.
-- `"name"`: shown in the app. Required, at most 48 characters. Make it unique within its kind.
+- `"name"`: shown in the app. Required, at most 48 characters. Make it unique within its kind. An `instrument` or `drumkit` inside a groove may have a
+  `"name"` too: the preset it is, so the screens can say what a track plays. Without one, a sound is called after its groove.
 - `"style"`: a short genre tag, shown under the name. Optional but wanted, for example `"acid techno"`.
 - `"comment"`, `"author"`: free text, ignored by the app.
 - `"format": 1` optional.

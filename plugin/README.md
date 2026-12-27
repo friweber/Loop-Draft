@@ -2,6 +2,28 @@
 
 The Loop Draft engine as an instrument plugin. A project sounds the same here as on the phone.
 
+## New in 0.10: real instruments, and one example of every style
+
+- **BROWSE > STYLES**: 37 styles on one page, 16 of them played by a band. A click on a name plays the example without
+  changing anything. SOUND sets tempo, key, drum kit, four sounds and their pedals like it, and your grooves keep their
+  notes. + TUNE also writes the example into the grooves and onto the SONG page. One UNDO takes either back.
+- **35 real instruments** (pianos, guitars, basses, strings, brass, winds, mallets), recorded note by note: SYNTH > EDIT
+  SOUND > STUDIO, or the list behind the sound's name. Touch, Width, Tone and Human are their own controls; filter,
+  envelope, LFO, pedals and movements work as on the synths.
+- **41 real drums**: nine recorded kits in the kit list, and on DRUMS > EDIT SOUND a real drum for any single pad.
+- **Lists by family, and arrows**: the name of a sound or kit opens the list, `<` and `>` try its neighbours, one click each.
+  The screen always says which sound a track has, also after UNDO or when a style was set up.
+- **Notes of any length**: LENGTH sets how long a new note is; drag a note's end to hold it longer or shorter.
+- **Patterns by style**: the list beside the editors goes style by style. ITS OWN SOUND also brings the kit or instrument
+  a pattern was written for.
+- **From a MIDI keyboard**: 127 levels of touch, the sustain pedal (CC 64) and the pitch wheel (two semitones). A pad with
+  a real drum on it also answers to that drum's General MIDI note. Velocity 100 is as loud as an ordinary note of the grid,
+  127 as an accent.
+- A render waits until every recording is loaded, and several instances share the library.
+
+The recordings are inside every plugin file and inside the app (that is why they are about 30 MB larger): there is nothing
+else to install.
+
 ## Install
 
 Copy the plugin into the folder your host scans, then let the host rescan.
@@ -28,9 +50,11 @@ The builds are not signed. On macOS, remove the download mark once after copying
   Bass, Lead, Syn 3 and Syn 4. "MIDI: ..." in the top right sends every channel to one track instead.
 - **Grooves**: eight of them, A to H, each 1 to 16 bars long. DRUMS and SYNTH are the bar editors: the numbers
   open a bar, `+ BAR`, `- BAR` and `x2` change the length (`x2` repeats what is there). While LOOP BAR is lit, only
-  the bar that is open plays, so you can work on it; unlit, the whole groove plays.
-- **Patterns**: the list beside both editors holds the library's grooves and the `.mid` files of a folder you choose
-  (MIDI FOLDER). A click plays a pattern without changing anything; A to H under the list puts it into that groove.
+  the bar that is open plays, so you can work on it; unlit, the whole groove plays. Opening another bar takes the loop
+  there without missing a beat.
+- **Patterns**: the list beside both editors holds the library's grooves, style by style, the techno database and the
+  `.mid` files of a folder you choose. LISTEN lit, a click plays a pattern without changing anything; A to H under the
+  list puts it into that groove.
   If pattern and groove differ in length, the shorter one is repeated. MIDI drum files are read by General MIDI
   drum notes; melodic files are moved to the nearest notes of the project's scale.
 - **Pedals**: each track has six slots, the sound runs through them from left to right; the strip on top shows the
@@ -45,10 +69,10 @@ The builds are not signed. On macOS, remove the download mark once after copying
   song sounds. After the last block it is silent, or starts over (AFTER THE END).
 - **Sounds**: the lists on DRUMS and SYNTH hold the basic kits and sounds and everything in the library. EDIT SOUND
   swaps the grid for the sound itself.
-  - SYNTH: seven synths, each with its own panel. The row on top is the shelf; a click puts another one on the
-    table: Analog (two oscillators and a filter), FM Two, String (plucked), Vector (four sources, blended), Unison
+  - SYNTH: the real instruments (Studio) and seven synths, each with its own panel. The row on top is the shelf; a click
+    puts another one on the table: Analog (two oscillators and a filter), FM Two, String (plucked), Vector (four sources, blended), Unison
     (seven detuned saws and a sub), Drawbar (organ) and Phase (phase distortion).
-  - DRUMS: the selected pad (volume, pan, pitch, decay, reverse, choke), a drum built from scratch (six starting
+  - DRUMS: the selected pad (volume, pan, pitch, decay, reverse, choke), a real drum in place of the kit's, a drum built from scratch (six starting
     points and eleven knobs), and the **break machine** for jungle and breakbeat: it cuts a breakbeat (the built-in
     one, a WAV of yours, or this groove's own drums) into eight slices, one per pad. WRITE BREAK puts the slices
     into the grid in their original order as a starting point.
@@ -174,3 +198,12 @@ How it listens: the first note counts as beat 1 of bar 1, so cut silence is no p
 A loud note becomes an accent; a new pitch without a new attack (hammer-on, slide) becomes a slide; notes are moved to
 the nearest notes of the project's scale. It hears one note at a time: chords and two strings ringing together
 confuse it. Up to 16 bars. In Loop Live the result on track 1 goes out to the TD-3 like any other bassline.
+
+## Credits for the recordings
+
+The real instruments and drums come from free sample libraries, cut, tuned and compressed for this program: Versilian
+Community Sample Library, VSCO 2 Community Edition and Virtuosity Drums (Versilian Studios), Karoryfer Samples (basses,
+guitars, Big Rusty Drums) and the FreePats Spanish guitar, all in the public domain (CC0). The Electric Piano is based on
+samples from [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d) by Jeffrey Learman, licensed
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed as above. Music you make with them needs no credit.
+MENU > Who played the real instruments shows this in the program; every single source is in `content/studio/CREDITS.md`.
