@@ -873,7 +873,7 @@ class SoundPanel : public juce::Component {
   juce::OwnedArray<Knob> knobs;
   std::vector<Section> sections;
   juce::TextButton wave1Btn, wave2Btn, lfoBtn, octBtn, reverseBtn{"REVERSE"}, chokeBtn, tmplBtn[6], kitSoundBtn{"KIT SOUND"}, useBreakBtn{"SWITCH IT ON"},
-      loadBreakBtn{"YOUR OWN WAV..."}, writeBreakBtn{"WRITE BREAK"}, resliceBtn{"CHOP THIS GROOVE"};
+      loadBreakBtn{"OWN WAV..."}, writeBreakBtn{"WRITE BREAK"}, resliceBtn{"CHOP GROOVE"};
   std::unique_ptr<juce::FileChooser> chooser;
   // the real drums and the real instruments
   static constexpr int kMaxHits = 16, kMaxPresets = 15;

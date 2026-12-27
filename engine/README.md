@@ -32,17 +32,14 @@ Sanitizer builds: `-DLD_SANITIZE=ON` (address + undefined behaviour) and `-DLD_T
 - **Song automation:** two lanes per song slot sweep a filter cutoff, the drum drive or the lead delay send from a start to an end value.
 - **Drum engines:** 808, 909, lo-fi acoustic, FM industrial, and the break slicer.
 - **Break slicer:** the pads play eight slices of a break: the built-in synthesized one, a WAV of your own, or a scene's drums bounced with their effects (at most 24 s). An own break is saved as `<project>.break.wav` next to the project and follows undo.
-- **Project files:** version 5 is a list of named records, so new fields do not break old files. Files of app builds 5 and 7 are converted on load.
+- **Project files:** version 5 is a list of named records, so new fields do not break old files, and projects move between the phone, Loop Master and Loop Live. Files of app builds 5 and 7 are converted on load.
 - **Rolls:** a drum step can play 2, 3 or 4 hits.
-- **Save files:** version 4. Files written by build 5 (version 1) are converted on load.
 
 ## Session
 
 `Session` is what the app's UI thread uses: parameters by id, one undo step per gesture, autosave to a file, and live-recorded hits written into the project.
 
-## Not in yet
-
-Portable project files (the autosave is a raw snapshot tied to this version), and loading samples from the app's storage.
+## Third-party files
 
 `third_party/dr_wav.h` is dr_wav by David Reid (public domain or MIT-0), as chosen in the spec.
 `third_party/stb_vorbis.c` is stb_vorbis by Sean Barrett (public domain or MIT); it reads the recordings of the Studio sounds.
