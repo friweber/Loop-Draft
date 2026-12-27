@@ -279,6 +279,12 @@ jobs:
             if [ "${{ runner.os }}" = "macOS" ]; then
               for b in "out/$N"/*.vst3 "out/$N"/*.component "out/$N"/*.app; do codesign --force --deep -s - "$b"; done
               lipo -archs "out/$N/$N.vst3/Contents/MacOS/$N"
+              if [ "$1" != LoopPedals ]; then             # the recordings lie in every bundle, and the signature covers them
+                for b in "out/$N"/*.vst3 "out/$N"/*.component "out/$N"/*.app; do
+                  n=$(ls "$b/Contents/Resources/studio" | wc -l); echo "$b: $n recordings"; [ "$n" -ge 76 ] || exit 1
+                  codesign --verify --deep "$b"
+                done
+              fi
             fi
             ( cd out
               if [ "${{ runner.os }}" = "Windows" ]; then 7z a -bso0 "../$3-${{ matrix.name }}.zip" "$N";
@@ -367,6 +373,17 @@ jobs:
           LOOPMASTER_TAB=1 LOOPMASTER_GENRE=2 shot browse-synth
           LOOPMASTER_TAB=4 LOOPMASTER_GENRE=7 shot genre-song
           LOOPMASTER_TAB=1 LOOPMASTER_LFO=1 LOOPMASTER_DEMO=1 shot lfos
+          # the real instruments, the styles, and patterns by style
+          LOOPMASTER_TAB=5 shot styles &
+          LOOPMASTER_TAB=5 LOOPMASTER_KIND=1 shot browse-grooves &
+          LOOPMASTER_TAB=1 LOOPMASTER_STYLE="Jazz Swing" LOOPMASTER_SYNTH=2 LOOPMASTER_SOUND=0 shot synth-studio &
+          LOOPMASTER_TAB=0 LOOPMASTER_STYLE="Bossa Nova" LOOPMASTER_PAD=7 LOOPMASTER_SOUND=0 shot real-drums &
+          wait
+          LOOPMASTER_TAB=1 LOOPMASTER_STYLE="Film Score" LOOPMASTER_SYNTH=3 shot notes-film &
+          LOOPMASTER_TAB=0 LOOPMASTER_STYLE="Soul" shot drums-soul &
+          LOOPMASTER_TAB=5 LOOPMASTER_SIZE=940x620 shot styles-small &
+          LOOPMASTER_TAB=0 LOOPMASTER_STYLE="Nu Metal" LOOPMASTER_SOUND=0 LOOPMASTER_SIZE=940x620 shot real-drums-small &
+          wait
           # every pedal once, three to a picture
           n=0
           for set in "1:0,2:0,3:0" "4:0,5:0,6:0" "7:0,8:0,9:0" "10:0,11:0,12:0" "13:0,14:0,15:0" "16:0,17:0,18:0" "19:0,20:0,21:0" "22:0,23:0,24:0" "25:0,26:0,27:0" "28:0,29:0,30:0" "31:0,32:0,7:2"; do

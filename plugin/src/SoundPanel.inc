@@ -407,8 +407,11 @@ class SoundPanel : public juce::Component {
         const float h = juce::jmax(0.5f, wave[i] * half);
         g.fillRect(x, mid - h, juce::jmax(1.0f, float(waveArea.getWidth() - 12) / float(juce::jmax(1, waveN)) - 0.5f), h * 2.0f);
       }
+      const juce::Font small(juce::FontOptions(11.0f, juce::Font::bold));
+      g.setColour(juce::Colour(0xff0d0f10).withAlpha(0.8f));   // readable also over a loud start
+      g.fillRect(waveArea.getX() + 6, waveArea.getY() + 3, juce::GlyphArrangement::getStringWidthInt(small, padTitle) + 8, 15);
       g.setColour(col::muted);
-      g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
+      g.setFont(small);
       g.drawText(padTitle, waveArea.reduced(10, 4), juce::Justification::topLeft, false);
     } else {
       // the shelf

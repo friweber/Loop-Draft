@@ -223,7 +223,7 @@ class Knob : public juce::Component {
     g.setColour(ink_);
     g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
     const juce::String text = dragging_ ? (fmt_ ? fmt_(float(slider_.getValue())) : juce::String(juce::roundToInt(slider_.getValue() * 100.0))) : label_.toUpperCase();
-    g.drawText(text, getLocalBounds().removeFromBottom(16), juce::Justification::centred, false);
+    g.drawFittedText(text, getLocalBounds().removeFromBottom(16), juce::Justification::centred, 1, 0.75f);
   }
 
  private:
