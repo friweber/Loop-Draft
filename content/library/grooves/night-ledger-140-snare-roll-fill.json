@@ -12,6 +12,7 @@
   "bars": 2,
   "drums": {
     "drumkit": {
+      "name": "DR - Trap 808 Sub",
       "kit": "808 Classic",
       "hardness": 0.15,
       "track": {
@@ -132,6 +133,7 @@
     {
       "track": "bass",
       "instrument": {
+        "name": "BS - Trap 808 Glide",
         "engine": "subtractive",
         "osc1": "sine",
         "osc2": "sine",
@@ -208,6 +210,7 @@
     {
       "track": "lead",
       "instrument": {
+        "name": "LD - Trap Bell Pluck",
         "engine": "fm",
         "cutoff": 7000,
         "res": 0.8,
@@ -279,6 +282,7 @@
     {
       "track": "syn3",
       "instrument": {
+        "name": "KY - Trap Dark Piano",
         "engine": "fm",
         "cutoff": 1700,
         "res": 0.8,
@@ -385,6 +389,7 @@
     {
       "track": "syn4",
       "instrument": {
+        "name": "PD - Trap Dark Choir Bed",
         "engine": "subtractive",
         "osc1": "triangle",
         "osc2": "sine",

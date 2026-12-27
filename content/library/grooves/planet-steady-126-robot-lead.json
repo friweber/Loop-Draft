@@ -12,6 +12,7 @@
   "bars": 2,
   "drums": {
     "drumkit": {
+      "name": "DR - Electro Zap 606",
       "kit": "808 Classic",
       "hardness": 0.3,
       "track": {
@@ -141,6 +142,7 @@
     {
       "track": "bass",
       "instrument": {
+        "name": "BS - Electro Square Funk",
         "engine": "subtractive",
         "osc1": "square",
         "osc2": "square",
@@ -266,6 +268,7 @@
     {
       "track": "lead",
       "instrument": {
+        "name": "LD - Electro Robot Saw",
         "engine": "subtractive",
         "osc1": "saw",
         "osc2": "saw",
@@ -353,6 +356,7 @@
     {
       "track": "syn3",
       "instrument": {
+        "name": "PL - Electro Zap Arp",
         "engine": "phase",
         "osc1": "square",
         "cutoff": 5200,
@@ -520,6 +524,7 @@
     {
       "track": "syn4",
       "instrument": {
+        "name": "PD - Solina Horizon",
         "engine": "vector",
         "osc1": "saw",
         "osc2": "triangle",

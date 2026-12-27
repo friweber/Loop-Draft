@@ -12,6 +12,7 @@
   "bars": 4,
   "drums": {
     "drumkit": {
+      "name": "DR - Rock Room Kit",
       "kit": "Lo-Fi Acoustic",
       "hardness": 0.45,
       "track": {
@@ -105,6 +106,7 @@
     {
       "track": "bass",
       "instrument": {
+        "name": "BS - Rock Pick Bass",
         "engine": "pluck",
         "cutoff": 2600,
         "res": 1.0,
@@ -296,6 +298,7 @@
     {
       "track": "lead",
       "instrument": {
+        "name": "LD - Octave Fuzz Lead",
         "engine": "subtractive",
         "osc1": "saw",
         "osc2": "square",
@@ -367,6 +370,7 @@
     {
       "track": "syn3",
       "instrument": {
+        "name": "GT - Crunch Power Chords",
         "engine": "pluck",
         "cutoff": 5200,
         "res": 0.8,
@@ -552,6 +556,7 @@
     {
       "track": "syn4",
       "instrument": {
+        "name": "GT - Clean Chime",
         "engine": "pluck",
         "cutoff": 6500,
         "res": 0.8,

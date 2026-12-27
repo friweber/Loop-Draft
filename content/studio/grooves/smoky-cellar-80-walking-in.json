@@ -12,6 +12,7 @@
   "bars": 4,
   "drums": {
     "drumkit": {
+      "name": "Jazz Kit",
       "kit": "Lo-Fi Acoustic",
       "hardness": 0.0,
       "track": {
@@ -100,6 +101,7 @@
     {
       "track": "bass",
       "instrument": {
+        "name": "Upright Bass",
         "engine": "studio",
         "studio": "Upright Bass",
         "track": {
@@ -294,6 +296,7 @@
     {
       "track": "lead",
       "instrument": {
+        "name": "Muted Trumpet",
         "engine": "studio",
         "studio": "Muted Trumpet",
         "track": {
@@ -313,6 +316,7 @@
     {
       "track": "syn3",
       "instrument": {
+        "name": "Upright Piano",
         "engine": "studio",
         "studio": "Upright Piano",
         "track": {
@@ -627,6 +631,7 @@
     {
       "track": "syn4",
       "instrument": {
+        "name": "Jazz Guitar",
         "engine": "studio",
         "studio": "Jazz Guitar",
         "cutoff": 5200,

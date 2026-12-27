@@ -28,6 +28,7 @@ void sanitize(Project& p) {
   p.octave = clampT(p.octave, 1, 5);
   p.activeSynths = clampT(p.activeSynths, 2, kNumSynths);
   if (uint8_t(p.drumEngine) > uint8_t(DrumEngine::GlitchBreakcore)) p.drumEngine = DrumEngine::Classic808;
+  p.kitName[kNameLen - 1] = 0;
   p.kitHardness = clampT(fin(p.kitHardness, 0.0f), 0.0f, 1.0f);
   for (auto& ds : p.customDrums) {
     ds.baseFreq   = clampT(fin(ds.baseFreq, 52.0f), 25.0f, 1200.0f);
@@ -81,6 +82,7 @@ void sanitize(Project& p) {
     s.feelWarmth = clampT(fin(s.feelWarmth, 0.5f), 0.0f, 1.0f);
     s.feelMotion = clampT(fin(s.feelMotion, 0.3f), 0.0f, 1.0f);
     if (!studioInfo(s.studio, false)) s.studio = 1;
+    s.name[kNameLen - 1] = 0;
   }
   for (auto& f : p.fx) {
     f.level = clampT(fin(f.level, 0.8f), 0.0f, 1.0f); f.drive = clampT(fin(f.drive, 0), 0.0f, 1.0f);
@@ -391,6 +393,7 @@ void Session::setParam(int id, int index, float value) {
       fresh.octaveShift = sp.octaveShift; fresh.chord = sp.chord; fresh.studio = sp.studio;
       sp = fresh;
     }
+    if (id == P_SYN_MODE && v != int(sp.mode)) { sp.name[0] = 0; sp.instrument = InstrumentPreset::Custom; }   // another synth: no longer that preset
   }
   if (id == P_PAD_SOUND) { if (index >= 0 && index < kNumPads) { putPadSound(proj_, index, int(value + 0.5f)); commit(); } return; }
   if (id >= P_DSYN_FREQ && id <= P_DSYN_LEN && index >= 0 && index < kNumPads) { proj_.customDrums[index].enabled = true; proj_.pads[index].sound = 0; }
@@ -598,6 +601,7 @@ static void takePartSound(const Project& src, int part, int to, Project& dst) {
     setDrumEngine(dst, int(src.drumEngine));       // into or out of the break slicer: pads and patterns change places
     dst.junglePitch = src.junglePitch; dst.jungleTight = src.jungleTight; dst.jungleCrunch = src.jungleCrunch;
     dst.kitHardness = src.kitHardness; dst.breakId = src.breakId;
+    std::memcpy(dst.kitName, src.kitName, sizeof(dst.kitName));
     for (int i = 0; i < kNumPads; ++i) { dst.customDrums[i] = src.customDrums[i]; dst.pads[i] = src.pads[i]; }
   } else {
     dst.synths[to - 1] = src.synths[part - 1];
@@ -694,11 +698,28 @@ void Session::preview(const Scene* sc, int part, const Project* soundOf, int sou
       dst = one;                                   // on its own, so you hear what you are choosing
     }
   }
-  sanitize(*tmp);
-  syncSounds(*tmp);                                // also the kit and the instruments it is heard with
-  engine_.setProject(*tmp);
-  heard_ = std::move(tmp);
+  startPreview(std::move(tmp));
+}
+void Session::startPreview(std::unique_ptr<Project> p) {
+  sanitize(*p);
+  syncSounds(*p);                                  // also the kit and the instruments it is heard with
+  engine_.setProject(*p);
+  heard_ = std::move(p);
   previewing_ = true;
+}
+bool Session::previewContent(const std::string& json, std::string& error) {
+  auto tmp = std::make_unique<Project>(proj_);
+  tmp->scenes[0] = Scene{};
+  ContentTarget t;                                 // groove A, with tempo and key
+  ContentInfo info;
+  if (!applyContent(json, *tmp, t, error, &info)) return false;
+  if (info.kind != "groove") { error = "not a groove"; return false; }
+  for (int i = 1; i < kNumScenes; ++i) tmp->scenes[i] = tmp->scenes[0];
+  for (auto& f : tmp->fx) f.mute = false;          // nothing of the open project's own movements in it
+  for (auto& lf : tmp->lfos) lf = ModLfo{};
+  for (auto& ca : tmp->chainAuto) ca = ChainAuto{};
+  startPreview(std::move(tmp));
+  return true;
 }
 
 // ---- knob movements inside a groove ----
@@ -834,6 +855,7 @@ void Session::setActiveSynths(int count) {
 void setInstrumentPreset(SynthParams& sp, int preset) {
   const auto pr = InstrumentPreset(clampT(preset, 0, int(InstrumentPreset::PluckLead)));
   sp.instrument = pr;
+  sp.name[0] = 0;
   switch (pr) {
     case InstrumentPreset::AnalogBass:
       sp.mode = SynthMode::Subtractive; sp.wave1 = Wave::Saw; sp.wave2 = Wave::Square;
@@ -901,6 +923,7 @@ void Session::loadStandardKit() { setDrumEngine(int(DrumEngine::Classic808)); }
 void switchDrumMode(Project& p, bool toJungle) {
   const bool isJungle = p.drumEngine == DrumEngine::JungleSlicer;
   if (isJungle == toJungle) return;
+  p.kitName[0] = 0;
   PadParams pads[kNumPads];
   DrumPattern drums[kNumScenes];
   const float drive = p.fx[0].drive;
@@ -935,6 +958,7 @@ void setDrumEngine(Project& p, int engine) {
   if (toJungle && !wasJungle && !p.altValid && p.breakId == 0) p.bpm = 168.0f;
   switchDrumMode(p, toJungle);                        // the own break (breakId) stays with the project
   p.drumEngine = de;
+  p.kitName[0] = 0;
 }
 void Session::switchDrumMode(bool toJungle) { ld::switchDrumMode(proj_, toJungle); }
 void Session::setDrumEngine(int engine) { beginEdit(); ld::setDrumEngine(proj_, engine); commit(); }

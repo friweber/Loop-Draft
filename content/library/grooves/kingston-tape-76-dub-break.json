@@ -12,6 +12,7 @@
   "bars": 2,
   "drums": {
     "drumkit": {
+      "name": "DR - Reggae One Drop",
       "kit": "Lo-Fi Acoustic",
       "hardness": 0.1,
       "track": {
@@ -130,6 +131,7 @@
     {
       "track": "bass",
       "instrument": {
+        "name": "BS - Reggae Round Sub",
         "engine": "subtractive",
         "osc1": "triangle",
         "osc2": "sine",
@@ -231,6 +233,7 @@
     {
       "track": "lead",
       "instrument": {
+        "name": "LD - Melodica Dub",
         "engine": "subtractive",
         "osc1": "square",
         "osc2": "square",
@@ -296,6 +299,7 @@
     {
       "track": "syn3",
       "instrument": {
+        "name": "KY - Reggae Bubble Organ",
         "engine": "organ",
         "cutoff": 3200,
         "res": 0.8,
@@ -344,6 +348,7 @@
     {
       "track": "syn4",
       "instrument": {
+        "name": "GT - Reggae Chop Clean",
         "engine": "pluck",
         "cutoff": 5200,
         "res": 0.8,

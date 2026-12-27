@@ -12,6 +12,7 @@
   "bars": 4,
   "drums": {
     "drumkit": {
+      "name": "DR - Liquid Roller",
       "kit": "909 Punch",
       "hardness": 0.2,
       "track": {
@@ -145,6 +146,7 @@
     {
       "track": "bass",
       "instrument": {
+        "name": "BS - Liquid Sine Roller",
         "engine": "subtractive",
         "osc1": "sine",
         "osc2": "triangle",
@@ -277,6 +279,7 @@
     {
       "track": "lead",
       "instrument": {
+        "name": "PL - Vibraphone Motor",
         "engine": "fm",
         "cutoff": 5200,
         "res": 0.8,
@@ -365,6 +368,7 @@
     {
       "track": "syn3",
       "instrument": {
+        "name": "KY - Neo Soul Rhodes",
         "engine": "fm",
         "cutoff": 3400,
         "res": 0.8,
@@ -577,6 +581,7 @@
     {
       "track": "syn4",
       "instrument": {
+        "name": "PD - Liquid Air Pad",
         "engine": "unison",
         "osc1": "saw",
         "detune": 22,

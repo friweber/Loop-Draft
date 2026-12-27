@@ -115,6 +115,7 @@ struct PadParams {
   uint16_t sound = 0;      // a real drum hit (studio.h) instead of the kit's own sound; 0 = the kit's
 };
 
+constexpr int kNameLen = 49;   // the name of a preset: at most 48 characters, as in a content file, and the closing zero
 struct SynthParams {
   Wave wave1 = Wave::Saw;
   Wave wave2 = Wave::Triangle;
@@ -145,6 +146,7 @@ struct SynthParams {
   float vecX = 0.5f;         // Vector: position between the four sources. x: Osc 1 / FM  ->  Osc 2 / Sub
   float vecY = 0.5f;         //         y: Osc 1 / Osc 2 (0)  ->  FM / Sub (1)
   uint16_t studio = 1;       // Studio: which instrument (an id from studio.h)
+  char name[kNameLen] = {};  // the preset this sound came from, for the screens. Empty: it has none (see soundName)
 };
 
 struct FxSlot {
@@ -260,6 +262,7 @@ struct Project {
   float jungleTight = 0.65f; // global slice decay (0.08 .. 1.5 s) for Jungle Slicer
   float jungleCrunch = 0.25f;// vintage Akai/E-mu crunch (0 .. 1) for Jungle Slicer
   float kitHardness = 0.0f;  // global drum kit hardness/drive macro (0 .. 1)
+  char kitName[kNameLen] = {};   // the kit file the pads came from. Empty: the drum engine itself
   DrumSynthParams customDrums[kNumPads];
   PadParams pads[kNumPads];
   SynthParams synths[kNumSynths];

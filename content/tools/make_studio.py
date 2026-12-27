@@ -287,7 +287,7 @@ def by_the_band(example, parts, kit=None, sounds=None, lines=None, steps=None):
         g = groove_of("%s: %s" % (example, part))
         if kit:
             g["drums"].pop("kit", None)
-            g["drums"]["drumkit"] = {k: v for k, v in KITS[kit].items() if k not in ("kind", "format", "name", "style", "comment")}
+            g["drums"]["drumkit"] = ms.kit_body(KITS, kit)
         g["drums"].setdefault("steps", {}).update((steps or {}).get(part, {}))
         for s in g["synths"]:
             want = (sounds or {}).get(s["track"])

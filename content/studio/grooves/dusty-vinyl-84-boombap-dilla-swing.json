@@ -50,6 +50,7 @@
     {
       "track": "bass",
       "instrument": {
+        "name": "Upright Bass",
         "engine": "studio",
         "studio": "Upright Bass",
         "track": {
@@ -99,6 +100,7 @@
     {
       "track": "lead",
       "instrument": {
+        "name": "Upright Piano - Dusty Tape",
         "engine": "studio",
         "studio": "Upright Piano",
         "cutoff": 3800,

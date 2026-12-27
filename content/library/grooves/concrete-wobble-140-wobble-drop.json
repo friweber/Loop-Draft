@@ -12,6 +12,7 @@
   "bars": 2,
   "drums": {
     "drumkit": {
+      "name": "DR - Dubstep Halftime",
       "kit": "Neuro Techstep",
       "hardness": 0.4,
       "track": {
@@ -145,6 +146,7 @@
     {
       "track": "bass",
       "instrument": {
+        "name": "BS - Dubstep Wobble",
         "engine": "subtractive",
         "osc1": "saw",
         "osc2": "square",
@@ -253,6 +255,7 @@
     {
       "track": "lead",
       "instrument": {
+        "name": "PL - Music Box Lullaby",
         "engine": "fm",
         "cutoff": 8000,
         "res": 0.8,
@@ -321,6 +324,7 @@
     {
       "track": "syn3",
       "instrument": {
+        "name": "KY - Trap Dark Piano",
         "engine": "fm",
         "cutoff": 1700,
         "res": 0.8,
@@ -397,6 +401,7 @@
     {
       "track": "syn4",
       "instrument": {
+        "name": "PD - Dubstep Dark Drone",
         "engine": "subtractive",
         "osc1": "saw",
         "osc2": "square",

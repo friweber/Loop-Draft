@@ -12,6 +12,7 @@
   "bars": 4,
   "drums": {
     "drumkit": {
+      "name": "Brush Kit",
       "kit": "Lo-Fi Acoustic",
       "hardness": 0.0,
       "track": {
@@ -98,6 +99,7 @@
     {
       "track": "bass",
       "instrument": {
+        "name": "Upright Bass",
         "engine": "studio",
         "studio": "Upright Bass",
         "track": {
@@ -145,6 +147,7 @@
     {
       "track": "lead",
       "instrument": {
+        "name": "Vibraphone",
         "engine": "studio",
         "studio": "Vibraphone",
         "lfo": {
@@ -238,6 +241,7 @@
     {
       "track": "syn3",
       "instrument": {
+        "name": "Electric Piano - Suitcase",
         "engine": "studio",
         "studio": "Electric Piano",
         "track": {
@@ -439,6 +443,7 @@
     {
       "track": "syn4",
       "instrument": {
+        "name": "KY - Jazz Organ Leslie",
         "engine": "organ",
         "cutoff": 5200,
         "res": 0.8,

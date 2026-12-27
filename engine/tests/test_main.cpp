@@ -5,7 +5,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <functional>
+#include <iterator>
 #include <memory>
 #include <new>
 #include <string>
@@ -2440,6 +2442,74 @@ static std::vector<float> hear(Session& s, double seconds) {
   for (size_t at = 0; at < l.size(); at += 256) s.engine().render(l.data() + at, r.data() + at, int(std::min<size_t>(256, l.size() - at)));
   return l;
 }
+// Every sound knows what it is called: after loading, undo, saving, and when the track becomes another synth.
+static void testSoundNames() {
+  Session s(48000.0);
+  std::string err;
+  const auto file = [](const char* path) { std::ifstream f(std::string(LD_CONTENT) + path); return std::string(std::istreambuf_iterator<char>(f), {}); };
+  const auto name = [&](int synth) { return std::string(soundName(s.project().synths[synth])); };
+  ContentTarget t;
+  t.synth = 1;
+  const std::string reese = file("/library/instruments/bs-terrorist-reese.json"), riff = file("/studio/grooves/open-field-108-the-riff.json");
+  CHECK(!reese.empty() && !riff.empty());
+  s.applyInstrument(1, 3);
+  CHECK(name(1) == "Reese DnB");
+  CHECK(s.importContent(reese, t, err));
+  CHECK(name(1) == "BS - Terrorist Reese");
+  s.beginEdit(); s.setParam(P_SYN_CUTOFF, 1, 500.0f);
+  CHECK(name(1) == "BS - Terrorist Reese");        // turned, but still that sound
+  s.beginEdit(); s.setParam(P_SYN_MODE, 1, float(SynthMode::Organ));
+  CHECK(name(1).empty());                          // another synth
+  s.undo();
+  CHECK(name(1) == "BS - Terrorist Reese");
+  s.setStudioInstrument(1, 1);
+  CHECK(name(1) == "Grand Piano");
+  t.scene = 2;
+  CHECK(s.importContent(riff, t, err));
+  CHECK(name(0) == "Rock Bass" && name(1) == "Electric Guitar - Fuzz Lead" && name(3) == "KY - Jazz Organ Leslie");
+  CHECK(std::string(kitName(s.project())) == "Rock Kit");
+  const std::string path = "/tmp/ld_names.ldp";
+  CHECK(s.saveCopy(path.c_str()));
+  Session b(48000.0);
+  CHECK(b.openProject(path.c_str()));
+  CHECK(std::string(soundName(b.project().synths[1])) == "Electric Guitar - Fuzz Lead" && std::string(kitName(b.project())) == "Rock Kit");
+  std::remove(path.c_str());
+  // a groove that is saved with its sounds keeps their names; a sound without one is called after its groove
+  Project back = makeDemoProject();
+  CHECK(applyContent(grooveToJson(s.project(), 2, "Mine: One"), back, ContentTarget{}, err));
+  CHECK(std::string(soundName(back.synths[0])) == "Rock Bass" && std::string(kitName(back)) == "Rock Kit");
+  CHECK(applyContent(R"({"kind":"groove","name":"Night Bus: Main","synths":[{"track":"lead","instrument":{"engine":"fm"},"notes":[]}]})", back, ContentTarget{}, err));
+  CHECK(std::string(soundName(back.synths[1])) == "Night Bus - Lead");
+  s.chooseKit(1);
+  CHECK(std::string(kitName(s.project())) == "909 Punch");
+  char out[kNameLen];
+  setName(out, std::string(47, 'a') + "\xC3\xA4\xC3\xA4");      // cut between letters, not inside one
+  CHECK(std::strlen(out) == 47);
+}
+
+// Listening to a whole groove file: all its tracks with their own sounds, tempo and key. The project stays as it is.
+static void testPreviewWholeGroove() {
+  setStudioFolder(LD_STUDIO);
+  Session s(48000.0);
+  s.resetToDemo();
+  s.setParam(P_FX_MUTE, 1, 1.0f);
+  const size_t depth = s.undoDepth();
+  std::string err;
+  std::ifstream f(std::string(LD_CONTENT) + "/studio/grooves/open-field-108-the-riff.json");
+  const std::string riff{std::istreambuf_iterator<char>(f), {}};
+  CHECK(s.previewContent(riff, err));
+  CHECK(waitForSounds(s));
+  s.engine().play(3);
+  const auto x = hear(s, 4.0);
+  CHECK(rmsOf(x, 0.5, 4.0, 48000.0) > 0.02 && s.previewing());
+  int steps = 0, last = -1;                        // at its own tempo: 108
+  for (int k = 0; k < 480; ++k) { hear(s, 0.01); const int st = s.engine().currentStep(); if (st != last) { ++steps; last = st; } }
+  CHECK(std::abs(steps - int(4.8 * 108.0 / 15.0)) <= 2);
+  s.preview(nullptr);
+  CHECK(!s.previewing() && s.undoDepth() == depth && s.project().synths[0].mode != SynthMode::Studio);
+  CHECK(!s.previewContent(R"({"kind":"instrument","name":"x"})", err) && !err.empty() && !s.previewing());
+}
+
 // Playing from a MIDI keyboard, as the plugin does: touch, the sustain pedal, the pitch wheel, and drum pads.
 static void testKeyboardPlaying() {
   const double sr = 48000.0;
@@ -3021,6 +3091,8 @@ int main(int argc, char** argv) {                // an argument: only the tests 
     {"real drums: their own notes in the MIDI export", testStudioDrumNotes},
     {"real sounds in a session: loading, undo, files, listening, export", testStudioInSession},
     {"played from a MIDI keyboard: touch, pedal, pitch wheel, pads", testKeyboardPlaying},
+    {"every sound knows its name", testSoundNames},
+    {"listening to a whole groove with its own sounds", testPreviewWholeGroove},
     {"without the recordings, and with damaged ones", testStudioWithoutPacks},
     {"a recorded note is as long as it was held", testRecordedNoteLength},
   };

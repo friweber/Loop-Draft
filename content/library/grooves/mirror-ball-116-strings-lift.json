@@ -12,6 +12,7 @@
   "bars": 4,
   "drums": {
     "drumkit": {
+      "name": "DR - Disco Funk Tight",
       "kit": "Lo-Fi Acoustic",
       "hardness": 0.18,
       "track": {
@@ -128,6 +129,7 @@
     {
       "track": "bass",
       "instrument": {
+        "name": "BS - Disco Octave Bass",
         "engine": "subtractive",
         "osc1": "saw",
         "osc2": "square",
@@ -355,6 +357,7 @@
     {
       "track": "lead",
       "instrument": {
+        "name": "PD - Unison String Ensemble",
         "engine": "unison",
         "osc1": "saw",
         "detune": 18.0,
@@ -447,6 +450,7 @@
     {
       "track": "syn3",
       "instrument": {
+        "name": "KY - Disco String Stab",
         "engine": "unison",
         "osc1": "saw",
         "detune": 18,
@@ -569,6 +573,7 @@
     {
       "track": "syn4",
       "instrument": {
+        "name": "KY - FM Clavinet Funk",
         "engine": "fm",
         "osc1": "saw",
         "osc2": "triangle",

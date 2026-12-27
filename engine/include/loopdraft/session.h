@@ -107,6 +107,8 @@ class Session {
   // pedals) onto the track; then its notes stay as written.
   int  putContentPart(const std::string& json, int scene, int from, int to, std::string& error, bool withSound = false);
   bool previewContentPart(const std::string& json, int from, int to, std::string& error, bool withSound = false);
+  // Listening to a whole groove file as it was meant: all its tracks, with their own sounds, key and tempo.
+  bool previewContent(const std::string& json, std::string& error);
   // The sounds of a content file without its patterns: of a groove its kit, instruments, pedals and strips.
   bool importContentSounds(const std::string& json, std::string& error, bool tempoAndKey = false);
   bool previewing() const { return previewing_; }
@@ -143,6 +145,7 @@ class Session {
   void commit();
   void switchDrumMode(bool toJungle);   // swaps pads, drum patterns and drive with the stored set of the other mode
   void playAuditions();
+  void startPreview(std::unique_ptr<Project> p);
   bool syncSounds(const Project& p);    // gives the engine the pad samples and instruments of what is about to sound; true: something new
   uint64_t padKey(const Project& p, int pad) const;
   void useBreak(std::shared_ptr<const Sample> s, uint32_t id = 0);

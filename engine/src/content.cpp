@@ -2,6 +2,7 @@
 #include "loopdraft/content.h"
 #include "loopdraft/studio.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -371,6 +372,7 @@ bool readInstrument(Rd& r, const JV& o, const std::string& path, SynthParams& sp
     if (!readTrack(r, *t, sub(path, "track"), scratch)) return false;
     if (fx) *fx = scratch;
   }
+  if (const JV* nm = o.get("name")) if (nm->t == JV::Str) setName(s.name, nm->s);
   sp = s;
   return true;
 }
@@ -387,7 +389,9 @@ bool readDrumkit(Rd& r, const JV& o, const std::string& path, Project& p) {
       const Project def = makeDemoProject();
       for (int i = 0; i < kNumPads; ++i) { p.pads[i] = def.pads[i]; p.customDrums[i] = DrumSynthParams{}; }
     }
+    setName(p.kitName, "");
   }
+  if (const JV* nm = o.get("name")) if (nm->t == JV::Str) setName(p.kitName, nm->s);
   const bool jungle = p.drumEngine == DrumEngine::JungleSlicer;
   if (const JV* sl = o.get("slicer")) {
     const std::string sp = sub(path, "slicer");
@@ -543,7 +547,15 @@ bool readGroove(Rd& r, const JV& o, const std::string& path, Project& p, const C
         if (!choice(r, e, ep, "preset", kPresets, pr)) return false;
         setInstrumentPreset(p.synths[track], pr);
       }
-      if (const JV* in = e.get("instrument")) if (!readInstrument(r, *in, sub(ep, "instrument"), p.synths[track], &p.fx[track + 1])) return false;
+      if (const JV* in = e.get("instrument")) {
+        SynthParams& sp = p.synths[track];
+        if (!readInstrument(r, *in, sub(ep, "instrument"), sp, &p.fx[track + 1])) return false;
+        const JV* gn = o.get("name");
+        if (!soundName(sp)[0] && gn && gn->t == JV::Str) {   // a sound made for this groove is called after it
+          static const char* const part[kNumSynths] = {" - Bass", " - Lead", " - Syn 3", " - Syn 4"};
+          setName(sp.name, gn->s.substr(0, std::min(gn->s.find(": "), size_t(40))) + part[track]);
+        }
+      }
       if (const JV* ns = e.get("notes")) {
         const std::string np = sub(ep, "notes");
         if (ns->t != JV::Arr) return r.fail(np, "must be a list [ ... ]");
@@ -706,6 +718,25 @@ int midiToDegree(const Project& p, int synth, int midi) {
 }
 
 // ------------------------------------------------------------------ public
+void setName(char (&dst)[kNameLen], const std::string& name) {
+  size_t n = name.size() < size_t(kNameLen - 1) ? name.size() : size_t(kNameLen - 1);
+  while (n > 0 && n < name.size() && (uint8_t(name[n]) & 0xC0) == 0x80) --n;      // never half a letter
+  std::memset(dst, 0, sizeof(dst));
+  std::memcpy(dst, name.data(), n);
+}
+namespace {
+const char* nameOf(const std::initializer_list<Choice>& list, int value) {
+  for (const auto& c : list) if (c.value == value) return c.name;
+  return "";
+}
+}  // namespace
+const char* soundName(const SynthParams& sp) {
+  if (sp.name[0]) return sp.name;
+  if (sp.mode == SynthMode::Studio) { const StudioInfo* i = studioInfo(sp.studio, false); return i ? i->name : ""; }
+  return sp.instrument == InstrumentPreset::Custom ? "" : nameOf(kPresets, int(sp.instrument));
+}
+const char* kitName(const Project& p) { return p.kitName[0] ? p.kitName : nameOf(kKits, int(p.drumEngine)); }
+
 bool applyContent(const std::string& json, Project& p, const ContentTarget& target, std::string& error, ContentInfo* info) {
   JV root;
   Rd r;
@@ -768,7 +799,7 @@ std::string grooveToJson(const Project& p, int scene, const std::string& name, c
   w.str("root", kRootNames[((p.root % 12) + 12) % 12]); w.str("scale", kScaleNames[int(p.scale) & 3]); w.num("octave", p.octave);
   w.num("bars", bars);
   w.open("drums");
-  if (withSounds) { w.open("drumkit"); writeDrumkitBody(w, p); w.close(); }
+  if (withSounds) { w.open("drumkit"); if (p.kitName[0]) w.str("name", p.kitName); writeDrumkitBody(w, p); w.close(); }
   w.open("steps");
   for (int pad = 0; pad < kNumPads; ++pad) {
     bool any = false;
@@ -790,7 +821,7 @@ std::string grooveToJson(const Project& p, int scene, const std::string& name, c
     if (pat.count <= 0 && !withSounds) continue;
     w.open(nullptr);
     w.str("track", kTrackNames[y]);
-    if (withSounds) { w.open("instrument"); writeInstrumentBody(w, p.synths[y], &p.fx[y + 1]); w.close(); }
+    if (withSounds) { w.open("instrument"); if (p.synths[y].name[0]) w.str("name", p.synths[y].name); writeInstrumentBody(w, p.synths[y], &p.fx[y + 1]); w.close(); }
     w.open("notes", '[');
     for (int i = 0; i < pat.count && i < kMaxNotes; ++i) {
       const Note& n = pat.notes[i];

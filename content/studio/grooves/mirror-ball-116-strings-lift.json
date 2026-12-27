@@ -12,6 +12,7 @@
   "bars": 4,
   "drums": {
     "drumkit": {
+      "name": "Soul Kit",
       "kit": "Lo-Fi Acoustic",
       "hardness": 0.0,
       "track": {
@@ -105,6 +106,7 @@
     {
       "track": "bass",
       "instrument": {
+        "name": "Finger Bass",
         "engine": "studio",
         "studio": "Finger Bass",
         "track": {
@@ -315,6 +317,7 @@
     {
       "track": "lead",
       "instrument": {
+        "name": "String Section",
         "engine": "studio",
         "studio": "String Section",
         "track": {
@@ -391,6 +394,7 @@
     {
       "track": "syn3",
       "instrument": {
+        "name": "Horn Section - One Finger",
         "engine": "studio",
         "studio": "Horn Section",
         "chord": true,
@@ -486,6 +490,7 @@
     {
       "track": "syn4",
       "instrument": {
+        "name": "Muted Guitar",
         "engine": "studio",
         "studio": "Muted Guitar",
         "vector": {

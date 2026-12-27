@@ -12,6 +12,7 @@
   "bars": 4,
   "drums": {
     "drumkit": {
+      "name": "DR - Jazz Brush Club",
       "kit": "Lo-Fi Acoustic",
       "hardness": 0.04,
       "track": {
@@ -140,6 +141,7 @@
     {
       "track": "bass",
       "instrument": {
+        "name": "BS - Upright Jazz Walk",
         "engine": "pluck",
         "cutoff": 950,
         "res": 1.0,
@@ -269,6 +271,7 @@
     {
       "track": "lead",
       "instrument": {
+        "name": "PL - Vibraphone Motor",
         "engine": "fm",
         "cutoff": 5200,
         "res": 0.8,
@@ -367,6 +370,7 @@
     {
       "track": "syn3",
       "instrument": {
+        "name": "KY - Neo Soul Rhodes",
         "engine": "fm",
         "cutoff": 3400,
         "res": 0.8,
@@ -579,6 +583,7 @@
     {
       "track": "syn4",
       "instrument": {
+        "name": "KY - Jazz Organ Leslie",
         "engine": "organ",
         "cutoff": 5200,
         "res": 0.8,

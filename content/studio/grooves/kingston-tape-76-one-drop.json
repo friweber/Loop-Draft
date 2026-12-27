@@ -12,6 +12,7 @@
   "bars": 2,
   "drums": {
     "drumkit": {
+      "name": "Soul Kit",
       "kit": "Lo-Fi Acoustic",
       "hardness": 0.0,
       "track": {
@@ -103,6 +104,7 @@
     {
       "track": "bass",
       "instrument": {
+        "name": "Finger Bass - Soul",
         "engine": "studio",
         "studio": "Finger Bass",
         "cutoff": 1100,
@@ -197,6 +199,7 @@
     {
       "track": "lead",
       "instrument": {
+        "name": "LD - Melodica Dub",
         "engine": "subtractive",
         "osc1": "square",
         "osc2": "square",
@@ -241,6 +244,7 @@
     {
       "track": "syn3",
       "instrument": {
+        "name": "KY - Reggae Bubble Organ",
         "engine": "organ",
         "cutoff": 3200,
         "res": 0.8,
@@ -482,6 +486,7 @@
     {
       "track": "syn4",
       "instrument": {
+        "name": "Jazz Guitar - Skank",
         "engine": "studio",
         "studio": "Jazz Guitar",
         "decay": 0.16,

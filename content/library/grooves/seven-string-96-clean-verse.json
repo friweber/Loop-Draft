@@ -12,6 +12,7 @@
   "bars": 2,
   "drums": {
     "drumkit": {
+      "name": "DR - Nu Metal Clicky",
       "kit": "Lo-Fi Acoustic",
       "hardness": 0.66,
       "track": {
@@ -144,6 +145,7 @@
     {
       "track": "bass",
       "instrument": {
+        "name": "BS - Nu Metal Grind",
         "engine": "pluck",
         "cutoff": 3000,
         "res": 1.0,
@@ -221,6 +223,7 @@
     {
       "track": "lead",
       "instrument": {
+        "name": "LD - Octave Fuzz Lead",
         "engine": "subtractive",
         "osc1": "saw",
         "osc2": "square",
@@ -292,6 +295,7 @@
     {
       "track": "syn3",
       "instrument": {
+        "name": "GT - Drop Chug Wall",
         "engine": "pluck",
         "cutoff": 4600,
         "res": 0.8,
@@ -354,6 +358,7 @@
     {
       "track": "syn4",
       "instrument": {
+        "name": "GT - Clean Chime",
         "engine": "pluck",
         "cutoff": 6500,
         "res": 0.8,

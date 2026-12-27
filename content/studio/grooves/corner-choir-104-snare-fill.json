@@ -12,6 +12,7 @@
   "bars": 4,
   "drums": {
     "drumkit": {
+      "name": "Soul Kit",
       "kit": "Lo-Fi Acoustic",
       "hardness": 0.0,
       "track": {
@@ -102,6 +103,7 @@
     {
       "track": "bass",
       "instrument": {
+        "name": "Finger Bass - Soul",
         "engine": "studio",
         "studio": "Finger Bass",
         "cutoff": 1100,
@@ -282,6 +284,7 @@
     {
       "track": "lead",
       "instrument": {
+        "name": "Horn Section",
         "engine": "studio",
         "studio": "Horn Section",
         "track": {
@@ -356,6 +359,7 @@
     {
       "track": "syn3",
       "instrument": {
+        "name": "Upright Piano",
         "engine": "studio",
         "studio": "Upright Piano",
         "track": {
@@ -639,6 +643,7 @@
     {
       "track": "syn4",
       "instrument": {
+        "name": "Jazz Guitar - Skank",
         "engine": "studio",
         "studio": "Jazz Guitar",
         "decay": 0.16,

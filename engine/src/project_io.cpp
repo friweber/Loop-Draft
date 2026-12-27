@@ -212,6 +212,7 @@ template <class V> void fields(V& v, Project& p) {
     LD_F(pre, d, sliceStart); LD_F(pre, d, sliceEnd); LD_F(pre, d, reverse); LD_F(pre, d, sound);
   }
   v.f("kitHardness", p.kitHardness);
+  if (!v.writing || p.kitName[0]) v.blob("kitName", p.kitName, sizeof(p.kitName), uint32_t(std::strlen(p.kitName)));
   for (int i = 0; i < kNumPads; ++i) {
     DrumSynthParams& d = p.customDrums[i];
     if (v.writing && !d.enabled) continue;           // a pad that plays the kit's sound has nothing to save here
@@ -247,6 +248,8 @@ template <class V> void fields(V& v, Project& p) {
     LD_F(pre, s, fmModDecay); LD_F(pre, s, fmFeedback); LD_F(pre, s, instrument); LD_F(pre, s, feelWarmth); LD_F(pre, s, feelMotion);
     LD_F(pre, s, fold); LD_F(pre, s, slideTime); LD_F(pre, s, pluckBright); LD_F(pre, s, vecX); LD_F(pre, s, vecY);
     LD_F(pre, s, studio);
+    std::snprintf(k, sizeof(k), "syn%d.name", i);
+    if (!v.writing || s.name[0]) v.blob(k, s.name, sizeof(s.name), uint32_t(std::strlen(s.name)));
   }
   for (int t = 0; t < kNumTracks; ++t) {
     std::snprintf(pre, sizeof(pre), "fx%d", t);

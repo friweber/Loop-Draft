@@ -12,6 +12,7 @@
   "bars": 4,
   "drums": {
     "drumkit": {
+      "name": "Film Drums",
       "kit": "Lo-Fi Acoustic",
       "hardness": 0.0,
       "track": {
@@ -96,6 +97,7 @@
     {
       "track": "bass",
       "instrument": {
+        "name": "Film Brass",
         "engine": "studio",
         "studio": "Film Brass",
         "track": {
@@ -114,6 +116,7 @@
     {
       "track": "lead",
       "instrument": {
+        "name": "French Horns",
         "engine": "studio",
         "studio": "French Horns",
         "track": {
@@ -158,6 +161,7 @@
     {
       "track": "syn3",
       "instrument": {
+        "name": "Short Strings",
         "engine": "studio",
         "studio": "Short Strings",
         "track": {
@@ -182,6 +186,7 @@
     {
       "track": "syn4",
       "instrument": {
+        "name": "String Section",
         "engine": "studio",
         "studio": "String Section",
         "track": {

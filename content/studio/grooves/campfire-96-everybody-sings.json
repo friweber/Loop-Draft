@@ -12,6 +12,7 @@
   "bars": 4,
   "drums": {
     "drumkit": {
+      "name": "Campfire Kit",
       "kit": "Lo-Fi Acoustic",
       "hardness": 0.0,
       "track": {
@@ -101,6 +102,7 @@
     {
       "track": "bass",
       "instrument": {
+        "name": "Upright Bass",
         "engine": "studio",
         "studio": "Upright Bass",
         "track": {
@@ -196,6 +198,7 @@
     {
       "track": "lead",
       "instrument": {
+        "name": "Harmonica",
         "engine": "studio",
         "studio": "Harmonica",
         "track": {
@@ -285,6 +288,7 @@
     {
       "track": "syn3",
       "instrument": {
+        "name": "Steel Guitar",
         "engine": "studio",
         "studio": "Steel Guitar",
         "vector": {
@@ -478,6 +482,7 @@
     {
       "track": "syn4",
       "instrument": {
+        "name": "Steel Guitar - Strum",
         "engine": "studio",
         "studio": "Steel Guitar",
         "vector": {

@@ -27,6 +27,12 @@ struct ContentTarget {
 // wrong; `p` is then left as it was. Values outside their range are errors, not silently clamped.
 bool applyContent(const std::string& json, Project& p, const ContentTarget& target, std::string& error, ContentInfo* info = nullptr);
 
+// What a sound is called: the preset it came from, the real instrument, or the built-in sound it was. "" for one that
+// was made by hand. A preset that was changed since keeps its name.
+const char* soundName(const SynthParams& sp);
+const char* kitName(const Project& p);              // the kit file, or the drum engine
+void setName(char (&dst)[kNameLen], const std::string& name);
+
 // The scale degree a synth track would play nearest to a MIDI note, in the project's key.
 int midiToDegree(const Project& p, int synth, int midi);
 

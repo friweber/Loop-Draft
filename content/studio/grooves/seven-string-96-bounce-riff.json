@@ -12,6 +12,7 @@
   "bars": 2,
   "drums": {
     "drumkit": {
+      "name": "Metal Kit",
       "kit": "Lo-Fi Acoustic",
       "hardness": 0.12,
       "track": {
@@ -105,6 +106,7 @@
     {
       "track": "bass",
       "instrument": {
+        "name": "Rock Bass - Grind",
         "engine": "studio",
         "studio": "Rock Bass",
         "vector": {
@@ -223,6 +225,7 @@
     {
       "track": "lead",
       "instrument": {
+        "name": "Electric Guitar - Fuzz Lead",
         "engine": "studio",
         "studio": "Electric Guitar",
         "vector": {
@@ -281,6 +284,7 @@
     {
       "track": "syn3",
       "instrument": {
+        "name": "Electric Guitar - Wall",
         "engine": "studio",
         "studio": "Electric Guitar",
         "vector": {
@@ -478,6 +482,7 @@
     {
       "track": "syn4",
       "instrument": {
+        "name": "Electric Guitar - Wide Chorus",
         "engine": "studio",
         "studio": "Electric Guitar",
         "vector": {

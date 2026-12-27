@@ -12,6 +12,7 @@
   "bars": 12,
   "drums": {
     "drumkit": {
+      "name": "Soul Kit",
       "kit": "Lo-Fi Acoustic",
       "hardness": 0.0,
       "track": {
@@ -102,6 +103,7 @@
     {
       "track": "bass",
       "instrument": {
+        "name": "Finger Bass - Soul",
         "engine": "studio",
         "studio": "Finger Bass",
         "cutoff": 1100,
@@ -594,6 +596,7 @@
     {
       "track": "lead",
       "instrument": {
+        "name": "Harmonica - Chicago",
         "engine": "studio",
         "studio": "Harmonica",
         "cutoff": 4200,
@@ -844,6 +847,7 @@
     {
       "track": "syn3",
       "instrument": {
+        "name": "Jazz Guitar",
         "engine": "studio",
         "studio": "Jazz Guitar",
         "cutoff": 5200,
@@ -1605,6 +1609,7 @@
     {
       "track": "syn4",
       "instrument": {
+        "name": "Upright Piano",
         "engine": "studio",
         "studio": "Upright Piano",
         "track": {

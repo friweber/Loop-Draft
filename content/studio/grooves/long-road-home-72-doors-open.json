@@ -12,6 +12,7 @@
   "bars": 4,
   "drums": {
     "drumkit": {
+      "name": "Rock Kit",
       "kit": "Lo-Fi Acoustic",
       "hardness": 0.0,
       "track": {
@@ -104,6 +105,7 @@
     {
       "track": "bass",
       "instrument": {
+        "name": "Finger Bass",
         "engine": "studio",
         "studio": "Finger Bass",
         "track": {
@@ -213,6 +215,7 @@
     {
       "track": "lead",
       "instrument": {
+        "name": "Solo Violin",
         "engine": "studio",
         "studio": "Solo Violin",
         "track": {
@@ -291,6 +294,7 @@
     {
       "track": "syn3",
       "instrument": {
+        "name": "Grand Piano",
         "engine": "studio",
         "studio": "Grand Piano",
         "track": {
@@ -670,6 +674,7 @@
     {
       "track": "syn4",
       "instrument": {
+        "name": "String Section",
         "engine": "studio",
         "studio": "String Section",
         "track": {

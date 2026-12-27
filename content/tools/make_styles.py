@@ -558,7 +558,7 @@ def bars(pattern, roots):
 
 
 def library_instrument(name):
-    """An instrument of this script, or one that is already in the library, without its file header."""
+    """An instrument of this script, or one that is already in the library, without its file header but with its name."""
     src = INSTRUMENTS.get(name)
     if src is None:
         for f in glob.glob(os.path.join(LIB, "instruments", "*.json")):
@@ -566,7 +566,12 @@ def library_instrument(name):
             if j.get("name") == name:
                 src = j
         assert src is not None, "no instrument called '%s'" % name
-    return {k: v for k, v in src.items() if k not in ("kind", "format", "name", "style", "comment", "author")}
+    return dict({"name": name}, **{k: v for k, v in src.items() if k not in ("kind", "format", "name", "style", "comment", "author")})
+
+
+def kit_body(kits, name):
+    """The same for a drum kit."""
+    return dict({"name": name}, **{k: v for k, v in kits[name].items() if k not in ("kind", "format", "name", "style", "comment")})
 
 
 GROOVES = {}
@@ -576,7 +581,7 @@ TRACKS = ["bass", "lead", "syn3", "syn4"]
 
 def style_set(name, style, title, about, bpm, swing, root, scale, kit, sounds, parts, chain):
     """Four grooves that belong together (main, lift, break, fill), with one kit and four sounds."""
-    drumkit = {k: v for k, v in KITS[kit].items() if k not in ("kind", "format", "name", "style", "comment")}
+    drumkit = kit_body(KITS, kit)
     names = []
     for part, nbars, drums, *lines in parts:
         full = "%s: %s" % (name, part)
